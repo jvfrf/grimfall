@@ -1,0 +1,698 @@
+{
+  "classId": "templar",
+  "trees": [
+    {
+      "id": "devotion",
+      "name": "Devotion",
+      "theme": "Holy damage and battle auras"
+    },
+    {
+      "id": "bulwark",
+      "name": "Bulwark",
+      "theme": "Shields, block and faith"
+    },
+    {
+      "id": "retribution",
+      "name": "Retribution",
+      "theme": "Thorns and warding auras"
+    }
+  ],
+  "skills": [
+    {
+      "id": "smite",
+      "name": "Smite",
+      "tree": "devotion",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Your blows carry holy fire.",
+      "statsPerRank": {
+        "holyDamage": 2
+      }
+    },
+    {
+      "id": "might",
+      "name": "Might",
+      "tree": "devotion",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "An aura of strength.",
+      "statsPerRank": {
+        "damageBonus": 5
+      }
+    },
+    {
+      "id": "holy_bolt",
+      "name": "Holy Bolt",
+      "tree": "devotion",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "smite"
+      ],
+      "description": "Every few blows, a bolt of light.",
+      "trigger": {
+        "when": {
+          "on": "hit",
+          "every": 3
+        },
+        "effect": {
+          "do": "damage",
+          "type": "holy",
+          "amount": 9
+        },
+        "text": "Every {every}th hit: {amount} Holy damage",
+        "perRank": {
+          "amount": 3
+        }
+      },
+      "synergies": [
+        {
+          "from": "smite",
+          "percentPerRank": 8
+        }
+      ]
+    },
+    {
+      "id": "zeal",
+      "name": "Zeal",
+      "tree": "devotion",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "might"
+      ],
+      "description": "Strike in a fury of faith.",
+      "statsPerRank": {
+        "attackSpeed": 0.05
+      }
+    },
+    {
+      "id": "holy_fire",
+      "name": "Holy Fire",
+      "tree": "devotion",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "holy_bolt"
+      ],
+      "description": "An aura that sears every enemy near you.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 3
+        },
+        "effect": {
+          "do": "damage",
+          "type": "holy",
+          "amount": 6,
+          "area": true
+        },
+        "text": "Every 3 seconds: {amount} Holy damage to every enemy",
+        "perRank": {
+          "amount": 2
+        }
+      },
+      "synergies": [
+        {
+          "from": "smite",
+          "percentPerRank": 5
+        }
+      ]
+    },
+    {
+      "id": "blessed_hammer",
+      "name": "Blessed Hammer",
+      "tree": "devotion",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "holy_bolt"
+      ],
+      "description": "Every few blows, a spinning hammer of light.",
+      "trigger": {
+        "when": {
+          "on": "hit",
+          "every": 5
+        },
+        "effect": {
+          "do": "damage",
+          "type": "holy",
+          "amount": 14,
+          "area": true
+        },
+        "text": "Every {every}th hit: {amount} Holy damage to every enemy",
+        "perRank": {
+          "amount": 5
+        }
+      },
+      "synergies": [
+        {
+          "from": "holy_bolt",
+          "percentPerRank": 6
+        }
+      ]
+    },
+    {
+      "id": "conviction",
+      "name": "Conviction",
+      "tree": "devotion",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "might"
+      ],
+      "description": "An aura that breaks the enemy's guard.",
+      "trigger": {
+        "when": {
+          "on": "fightStart"
+        },
+        "effect": {
+          "do": "curse",
+          "stat": "armor",
+          "amount": 15,
+          "seconds": 20,
+          "area": true
+        },
+        "text": "Fight start: every enemy loses {amount} armour for {seconds} seconds",
+        "perRank": {
+          "amount": 4
+        }
+      }
+    },
+    {
+      "id": "fist_of_heavens",
+      "name": "Fist of the Heavens",
+      "tree": "devotion",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "blessed_hammer"
+      ],
+      "description": "Heaven strikes the target.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 9
+        },
+        "effect": {
+          "do": "damage",
+          "type": "holy",
+          "amount": 40
+        },
+        "text": "Every 9 seconds: {amount} Holy damage",
+        "perRank": {
+          "amount": 10
+        }
+      },
+      "synergies": [
+        {
+          "from": "blessed_hammer",
+          "percentPerRank": 6
+        },
+        {
+          "from": "holy_bolt",
+          "percentPerRank": 5
+        }
+      ]
+    },
+    {
+      "id": "fanaticism",
+      "name": "Fanaticism",
+      "tree": "devotion",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "zeal"
+      ],
+      "description": "Open the fight in holy frenzy.",
+      "trigger": {
+        "when": {
+          "on": "fightStart"
+        },
+        "effect": {
+          "do": "buff",
+          "stat": "attackSpeed",
+          "amount": 0.25,
+          "seconds": 10
+        },
+        "text": "Fight start: +{amount} attacks per second for {seconds} seconds",
+        "perRank": {
+          "amount": 0.05
+        }
+      }
+    },
+    {
+      "id": "sanctity",
+      "name": "Sanctity",
+      "tree": "devotion",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "holy_fire"
+      ],
+      "description": "Holy power fills you.",
+      "statsPerRank": {
+        "holyDamage": 2,
+        "damageBonus": 4
+      }
+    },
+    {
+      "id": "shield_training",
+      "name": "Shield Training",
+      "tree": "bulwark",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Block more blows.",
+      "statsPerRank": {
+        "blockChance": 2
+      }
+    },
+    {
+      "id": "faith",
+      "name": "Faith",
+      "tree": "bulwark",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Faith keeps you standing.",
+      "statsPerRank": {
+        "maxHp": 15
+      }
+    },
+    {
+      "id": "shield_bash",
+      "name": "Shield Bash",
+      "tree": "bulwark",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "shield_training"
+      ],
+      "description": "Every block, smash back with the shield.",
+      "trigger": {
+        "when": {
+          "on": "block"
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 10
+        },
+        "text": "On a block: {amount} damage",
+        "perRank": {
+          "amount": 3
+        }
+      },
+      "synergies": [
+        {
+          "from": "shield_training",
+          "percentPerRank": 8
+        }
+      ]
+    },
+    {
+      "id": "holy_shield",
+      "name": "Holy Shield",
+      "tree": "bulwark",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "shield_training"
+      ],
+      "description": "Your shield glows with light.",
+      "statsPerRank": {
+        "armor": 8,
+        "blockChance": 1
+      }
+    },
+    {
+      "id": "defiance",
+      "name": "Defiance",
+      "tree": "bulwark",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "faith"
+      ],
+      "description": "An aura of iron.",
+      "statsPerRank": {
+        "armor": 10
+      }
+    },
+    {
+      "id": "vengeance",
+      "name": "Vengeance",
+      "tree": "bulwark",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "shield_bash"
+      ],
+      "description": "Every block calls down judgement.",
+      "trigger": {
+        "when": {
+          "on": "block"
+        },
+        "effect": {
+          "do": "damage",
+          "type": "holy",
+          "amount": 12
+        },
+        "text": "On a block: {amount} Holy damage",
+        "perRank": {
+          "amount": 4
+        }
+      },
+      "synergies": [
+        {
+          "from": "shield_bash",
+          "percentPerRank": 6
+        }
+      ]
+    },
+    {
+      "id": "prayer",
+      "name": "Prayer",
+      "tree": "bulwark",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "faith"
+      ],
+      "description": "An aura of healing.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 6
+        },
+        "effect": {
+          "do": "heal",
+          "percent": 2
+        },
+        "text": "Every 6 seconds: heal {percent}% of max HP",
+        "perRank": {
+          "percent": 0.5
+        }
+      },
+      "synergies": [
+        {
+          "from": "faith",
+          "percentPerRank": 6
+        }
+      ]
+    },
+    {
+      "id": "sanctuary",
+      "name": "Sanctuary",
+      "tree": "bulwark",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "holy_shield"
+      ],
+      "description": "Wounded, you are shielded by light.",
+      "trigger": {
+        "when": {
+          "on": "belowHp",
+          "percent": 50
+        },
+        "effect": {
+          "do": "barrier",
+          "percent": 15
+        },
+        "text": "Below 50% HP: a barrier worth {percent}% of max HP",
+        "perRank": {
+          "percent": 3
+        }
+      }
+    },
+    {
+      "id": "aegis",
+      "name": "Aegis",
+      "tree": "bulwark",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "vengeance"
+      ],
+      "description": "Every block mends you.",
+      "trigger": {
+        "when": {
+          "on": "block"
+        },
+        "effect": {
+          "do": "heal",
+          "percent": 1.5
+        },
+        "text": "On a block: heal {percent}% of max HP",
+        "perRank": {
+          "percent": 0.3
+        }
+      }
+    },
+    {
+      "id": "salvation",
+      "name": "Salvation",
+      "tree": "bulwark",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "defiance"
+      ],
+      "description": "An aura against the elements.",
+      "statsPerRank": {
+        "fireResist": 5,
+        "coldResist": 5,
+        "lightningResist": 5,
+        "poisonResist": 5
+      }
+    },
+    {
+      "id": "thorns_aura",
+      "name": "Thorns",
+      "tree": "retribution",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Those who strike you bleed for it.",
+      "statsPerRank": {
+        "thorns": 1.5
+      }
+    },
+    {
+      "id": "warding",
+      "name": "Warding",
+      "tree": "retribution",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "An aura against the elements.",
+      "statsPerRank": {
+        "fireResist": 3,
+        "coldResist": 3,
+        "lightningResist": 3,
+        "poisonResist": 3
+      }
+    },
+    {
+      "id": "spiked_mail",
+      "name": "Spiked Mail",
+      "tree": "retribution",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "thorns_aura"
+      ],
+      "description": "Armour bristling with spikes.",
+      "statsPerRank": {
+        "thorns": 1,
+        "armor": 4
+      }
+    },
+    {
+      "id": "cleansing",
+      "name": "Cleansing",
+      "tree": "retribution",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "warding"
+      ],
+      "description": "Faith burns away poison, fire and wounds.",
+      "trigger": {
+        "when": {
+          "on": "statusStacks",
+          "statuses": [
+            "poison",
+            "burn",
+            "bleed"
+          ],
+          "stacks": 4
+        },
+        "effect": {
+          "do": "cleanse",
+          "statuses": [
+            "poison",
+            "burn",
+            "bleed"
+          ]
+        },
+        "text": "At 4 stacks of Poison, Burn or Bleed: cleanse them"
+      }
+    },
+    {
+      "id": "penance",
+      "name": "Penance",
+      "tree": "retribution",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "spiked_mail"
+      ],
+      "description": "Every block wounds every enemy.",
+      "trigger": {
+        "when": {
+          "on": "block"
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 8,
+          "area": true
+        },
+        "text": "On a block: {amount} damage to every enemy",
+        "perRank": {
+          "amount": 3
+        }
+      },
+      "synergies": [
+        {
+          "from": "thorns_aura",
+          "percentPerRank": 8
+        }
+      ]
+    },
+    {
+      "id": "meditation",
+      "name": "Meditation",
+      "tree": "retribution",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "cleansing"
+      ],
+      "description": "An aura of calm that closes wounds.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 10
+        },
+        "effect": {
+          "do": "heal",
+          "percent": 3
+        },
+        "text": "Every 10 seconds: heal {percent}% of max HP",
+        "perRank": {
+          "percent": 0.6
+        }
+      }
+    },
+    {
+      "id": "redemption",
+      "name": "Redemption",
+      "tree": "retribution",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "warding"
+      ],
+      "description": "Faith steadies you against stuns.",
+      "trigger": {
+        "when": {
+          "on": "fightStart"
+        },
+        "effect": {
+          "do": "immune",
+          "status": "stun",
+          "seconds": 6
+        },
+        "text": "Fight start: immune to Stun for {seconds} seconds",
+        "perRank": {
+          "seconds": 1
+        }
+      }
+    },
+    {
+      "id": "martyrdom",
+      "name": "Martyrdom",
+      "tree": "retribution",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "penance"
+      ],
+      "description": "Wounded, every blow against you is punished.",
+      "trigger": {
+        "when": {
+          "on": "belowHp",
+          "percent": 40
+        },
+        "effect": {
+          "do": "buff",
+          "stat": "thorns",
+          "amount": 15,
+          "seconds": 10
+        },
+        "text": "Below 40% HP: +{amount} thorns for {seconds} seconds",
+        "perRank": {
+          "amount": 4
+        }
+      }
+    },
+    {
+      "id": "hallowed_ground",
+      "name": "Hallowed Ground",
+      "tree": "retribution",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "meditation"
+      ],
+      "description": "An aura that burns the unholy.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 4
+        },
+        "effect": {
+          "do": "damage",
+          "type": "holy",
+          "amount": 5,
+          "area": true
+        },
+        "text": "Every 4 seconds: {amount} Holy damage to every enemy",
+        "perRank": {
+          "amount": 2
+        }
+      },
+      "synergies": [
+        {
+          "from": "warding",
+          "percentPerRank": 5
+        }
+      ]
+    },
+    {
+      "id": "unyielding",
+      "name": "Unyielding",
+      "tree": "retribution",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "redemption"
+      ],
+      "description": "You do not fall.",
+      "statsPerRank": {
+        "maxHp": 20,
+        "armor": 5
+      }
+    }
+  ]
+}

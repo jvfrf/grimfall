@@ -1,0 +1,728 @@
+{
+  "classId": "gravecaller",
+  "trees": [
+    {
+      "id": "bone",
+      "name": "Bone",
+      "theme": "Bone spells and bone armour"
+    },
+    {
+      "id": "curses",
+      "name": "Curses",
+      "theme": "Weaken, amplify and drain"
+    },
+    {
+      "id": "plague",
+      "name": "Plague",
+      "theme": "Poison and rot"
+    }
+  ],
+  "skills": [
+    {
+      "id": "bone_shards",
+      "name": "Bone Shards",
+      "tree": "bone",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Your wand flings splinters of bone.",
+      "statsPerRank": {
+        "minDamage": 2.5,
+        "maxDamage": 4
+      }
+    },
+    {
+      "id": "bone_armor",
+      "name": "Bone Armour",
+      "tree": "bone",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "A cage of bone soaks the first blows.",
+      "trigger": {
+        "when": {
+          "on": "fightStart"
+        },
+        "effect": {
+          "do": "barrier",
+          "percent": 8
+        },
+        "text": "Fight start: a barrier worth {percent}% of max HP",
+        "perRank": {
+          "percent": 2
+        }
+      }
+    },
+    {
+      "id": "bone_spear",
+      "name": "Bone Spear",
+      "tree": "bone",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "bone_shards"
+      ],
+      "description": "Every few casts, a spear of bone.",
+      "trigger": {
+        "when": {
+          "on": "hit",
+          "every": 3
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 13
+        },
+        "text": "Every {every}th hit: {amount} damage",
+        "perRank": {
+          "amount": 5
+        }
+      },
+      "synergies": [
+        {
+          "from": "bone_shards",
+          "percentPerRank": 8
+        }
+      ]
+    },
+    {
+      "id": "bone_wall",
+      "name": "Bone Wall",
+      "tree": "bone",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "bone_armor"
+      ],
+      "description": "Walls of bone between you and harm.",
+      "statsPerRank": {
+        "armor": 6,
+        "maxHp": 10
+      }
+    },
+    {
+      "id": "teeth",
+      "name": "Teeth",
+      "tree": "bone",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "bone_spear"
+      ],
+      "description": "Every few seconds, a spray of teeth.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 5
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 12,
+          "area": true
+        },
+        "text": "Every 5 seconds: {amount} damage to every enemy",
+        "perRank": {
+          "amount": 4
+        }
+      },
+      "synergies": [
+        {
+          "from": "bone_spear",
+          "percentPerRank": 6
+        }
+      ]
+    },
+    {
+      "id": "bone_prison",
+      "name": "Bone Prison",
+      "tree": "bone",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "bone_wall"
+      ],
+      "description": "Cage the target in bone.",
+      "trigger": {
+        "when": {
+          "on": "hit",
+          "every": 7
+        },
+        "effect": {
+          "do": "applyStatus",
+          "status": "stun",
+          "stacks": 1
+        },
+        "text": "Every {every}th hit: Stun",
+        "perRank": {
+          "every": -0.5
+        }
+      }
+    },
+    {
+      "id": "marrow",
+      "name": "Marrow",
+      "tree": "bone",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "bone_shards"
+      ],
+      "description": "Splinters that find the heart.",
+      "statsPerRank": {
+        "critChance": 2,
+        "critMultiplier": 8
+      }
+    },
+    {
+      "id": "bone_spirit",
+      "name": "Bone Spirit",
+      "tree": "bone",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "teeth"
+      ],
+      "description": "A spirit of bone hunts the target.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 8
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 35
+        },
+        "text": "Every 8 seconds: {amount} damage",
+        "perRank": {
+          "amount": 10
+        }
+      },
+      "synergies": [
+        {
+          "from": "bone_spear",
+          "percentPerRank": 6
+        },
+        {
+          "from": "teeth",
+          "percentPerRank": 6
+        }
+      ]
+    },
+    {
+      "id": "bone_mastery",
+      "name": "Bone Mastery",
+      "tree": "bone",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "marrow"
+      ],
+      "description": "Every bone spell hits harder.",
+      "statsPerRank": {
+        "damageBonus": 8
+      }
+    },
+    {
+      "id": "ossuary",
+      "name": "Ossuary",
+      "tree": "bone",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "bone_prison"
+      ],
+      "description": "Wounded, you vanish into a tomb of bone.",
+      "trigger": {
+        "when": {
+          "on": "belowHp",
+          "percent": 40
+        },
+        "effect": {
+          "do": "barrier",
+          "percent": 15
+        },
+        "text": "Below 40% HP: a barrier worth {percent}% of max HP",
+        "perRank": {
+          "percent": 3
+        }
+      },
+      "synergies": [
+        {
+          "from": "bone_armor",
+          "percentPerRank": 6
+        }
+      ]
+    },
+    {
+      "id": "amplify_damage",
+      "name": "Amplify Damage",
+      "tree": "curses",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Curse the target: its armour fails.",
+      "trigger": {
+        "when": {
+          "on": "fightStart"
+        },
+        "effect": {
+          "do": "curse",
+          "stat": "armor",
+          "amount": 20,
+          "seconds": 20
+        },
+        "text": "Fight start: the target loses {amount} armour for {seconds} seconds",
+        "perRank": {
+          "amount": 6
+        }
+      }
+    },
+    {
+      "id": "life_tap",
+      "name": "Life Tap",
+      "tree": "curses",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Every few casts, drink the target's life.",
+      "trigger": {
+        "when": {
+          "on": "hit",
+          "every": 2
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 11,
+          "drain": 50
+        },
+        "text": "Every {every}nd hit: {amount} damage, half of it healing you",
+        "perRank": {
+          "amount": 3
+        }
+      }
+    },
+    {
+      "id": "weaken",
+      "name": "Weaken",
+      "tree": "curses",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "amplify_damage"
+      ],
+      "description": "Curse the target: its blows land softer.",
+      "trigger": {
+        "when": {
+          "on": "fightStart"
+        },
+        "effect": {
+          "do": "curse",
+          "stat": "damageBonus",
+          "amount": 15,
+          "seconds": 20
+        },
+        "text": "Fight start: the target deals {amount}% less attack damage for {seconds} seconds",
+        "perRank": {
+          "amount": 3
+        }
+      }
+    },
+    {
+      "id": "iron_maiden",
+      "name": "Iron Maiden",
+      "tree": "curses",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "amplify_damage"
+      ],
+      "description": "Those who strike you feel their own blows.",
+      "statsPerRank": {
+        "thorns": 2
+      }
+    },
+    {
+      "id": "decrepify",
+      "name": "Decrepify",
+      "tree": "curses",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "weaken"
+      ],
+      "description": "Every few seconds, age the target.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 10
+        },
+        "effect": {
+          "do": "curse",
+          "stat": "attackSpeed",
+          "amount": 0.1,
+          "seconds": 5
+        },
+        "text": "Every 10 seconds: the target attacks {amount} times per second slower for {seconds} seconds",
+        "perRank": {
+          "amount": 0.03
+        }
+      }
+    },
+    {
+      "id": "lower_resist",
+      "name": "Lower Resist",
+      "tree": "curses",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "amplify_damage"
+      ],
+      "description": "Strip the enemy's protection against poison.",
+      "trigger": {
+        "when": {
+          "on": "fightStart"
+        },
+        "effect": {
+          "do": "curse",
+          "stat": "poisonResist",
+          "amount": 15,
+          "seconds": 15,
+          "area": true
+        },
+        "text": "Fight start: every enemy loses {amount}% Poison resistance for {seconds} seconds",
+        "perRank": {
+          "amount": 4
+        }
+      }
+    },
+    {
+      "id": "dim_vision",
+      "name": "Dim Vision",
+      "tree": "curses",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "weaken"
+      ],
+      "description": "Every few seconds, blind the enemy.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 8
+        },
+        "effect": {
+          "do": "curse",
+          "stat": "critChance",
+          "amount": 10,
+          "seconds": 5,
+          "area": true
+        },
+        "text": "Every 8 seconds: every enemy loses {amount}% critical chance for {seconds} seconds",
+        "perRank": {
+          "amount": 2
+        }
+      }
+    },
+    {
+      "id": "terror",
+      "name": "Terror",
+      "tree": "curses",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "dim_vision"
+      ],
+      "description": "Wounded, you send the enemy reeling.",
+      "trigger": {
+        "when": {
+          "on": "belowHp",
+          "percent": 50
+        },
+        "effect": {
+          "do": "applyStatus",
+          "status": "stun",
+          "stacks": 1,
+          "area": true
+        },
+        "text": "Below 50% HP: Stun every enemy",
+        "perRank": {
+          "stacks": 0.5
+        }
+      }
+    },
+    {
+      "id": "curse_mastery",
+      "name": "Curse Mastery",
+      "tree": "curses",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "lower_resist"
+      ],
+      "description": "Your curses and poisons cut deeper.",
+      "statsPerRank": {
+        "elementalBonus": 5,
+        "poisonPower": 5
+      }
+    },
+    {
+      "id": "soul_harvest",
+      "name": "Soul Harvest",
+      "tree": "curses",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "life_tap"
+      ],
+      "description": "Every few seconds, tear out a piece of the target's soul.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 6
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 15,
+          "drain": 60
+        },
+        "text": "Every 6 seconds: {amount} damage, most of it healing you",
+        "perRank": {
+          "amount": 5
+        }
+      },
+      "synergies": [
+        {
+          "from": "life_tap",
+          "percentPerRank": 8
+        }
+      ]
+    },
+    {
+      "id": "corpse_venom",
+      "name": "Corpse Venom",
+      "tree": "plague",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Your wand drips grave poison.",
+      "statsPerRank": {
+        "poisonDamage": 2.5
+      }
+    },
+    {
+      "id": "deathly_air",
+      "name": "Deathly Air",
+      "tree": "plague",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Your Poison eats deeper.",
+      "statsPerRank": {
+        "poisonPower": 10
+      }
+    },
+    {
+      "id": "poison_explosion",
+      "name": "Poison Explosion",
+      "tree": "plague",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "corpse_venom"
+      ],
+      "description": "Every few casts, a burst of venom.",
+      "trigger": {
+        "when": {
+          "on": "hit",
+          "every": 4
+        },
+        "effect": {
+          "do": "damage",
+          "type": "poison",
+          "amount": 9,
+          "area": true
+        },
+        "text": "Every {every}th hit: {amount} Poison damage to every enemy",
+        "perRank": {
+          "amount": 3
+        }
+      },
+      "synergies": [
+        {
+          "from": "corpse_venom",
+          "percentPerRank": 8
+        }
+      ]
+    },
+    {
+      "id": "grave_rot",
+      "name": "Grave Rot",
+      "tree": "plague",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "deathly_air"
+      ],
+      "description": "Rot spreads with every touch.",
+      "trigger": {
+        "when": {
+          "on": "hit",
+          "every": 3
+        },
+        "effect": {
+          "do": "applyStatus",
+          "status": "poison",
+          "stacks": 1
+        },
+        "text": "Every {every}th hit: apply {stacks} Poison",
+        "perRank": {
+          "stacks": 0.5
+        }
+      }
+    },
+    {
+      "id": "poison_nova",
+      "name": "Poison Nova",
+      "tree": "plague",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "poison_explosion"
+      ],
+      "description": "Every few seconds, a ring of poison.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 7
+        },
+        "effect": {
+          "do": "damage",
+          "type": "poison",
+          "amount": 16,
+          "area": true
+        },
+        "text": "Every 7 seconds: {amount} Poison damage to every enemy",
+        "perRank": {
+          "amount": 5
+        }
+      },
+      "synergies": [
+        {
+          "from": "poison_explosion",
+          "percentPerRank": 8
+        }
+      ]
+    },
+    {
+      "id": "blood_pact",
+      "name": "Blood Pact",
+      "tree": "plague",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "grave_rot"
+      ],
+      "description": "What you take, you keep.",
+      "statsPerRank": {
+        "lifeSteal": 2,
+        "maxHp": 8
+      }
+    },
+    {
+      "id": "miasma",
+      "name": "Miasma",
+      "tree": "plague",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "deathly_air"
+      ],
+      "description": "Open the fight in a cloud of plague.",
+      "trigger": {
+        "when": {
+          "on": "fightStart"
+        },
+        "effect": {
+          "do": "applyStatus",
+          "status": "poison",
+          "stacks": 3,
+          "area": true
+        },
+        "text": "Fight start: {stacks} Poison on every enemy",
+        "perRank": {
+          "stacks": 1
+        }
+      }
+    },
+    {
+      "id": "corpse_explosion",
+      "name": "Corpse Explosion",
+      "tree": "plague",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "poison_nova"
+      ],
+      "description": "The dead burst in a shower of rot.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 10
+        },
+        "effect": {
+          "do": "damage",
+          "type": "poison",
+          "amount": 35,
+          "area": true
+        },
+        "text": "Every 10 seconds: {amount} Poison damage to every enemy",
+        "perRank": {
+          "amount": 10
+        }
+      },
+      "synergies": [
+        {
+          "from": "poison_nova",
+          "percentPerRank": 8
+        }
+      ]
+    },
+    {
+      "id": "pestilence",
+      "name": "Pestilence",
+      "tree": "plague",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "miasma"
+      ],
+      "description": "Plague without end.",
+      "statsPerRank": {
+        "poisonPower": 12
+      }
+    },
+    {
+      "id": "leech",
+      "name": "Leech",
+      "tree": "plague",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "blood_pact"
+      ],
+      "description": "Wounded, you drink deep.",
+      "trigger": {
+        "when": {
+          "on": "belowHp",
+          "percent": 50
+        },
+        "effect": {
+          "do": "heal",
+          "percent": 8
+        },
+        "text": "Below 50% HP: heal {percent}% of max HP",
+        "perRank": {
+          "percent": 2
+        }
+      }
+    }
+  ]
+}

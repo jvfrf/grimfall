@@ -1,0 +1,187 @@
+{
+  "cell": 40,
+  "width": 816,
+  "height": 544,
+  "items": {
+    "pyromancer_fire_bolt": {
+      "x": 16,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "pyromancer_kindling": {
+      "x": 96,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "pyromancer_fireball": {
+      "x": 176,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "pyromancer_immolate": {
+      "x": 256,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "pyromancer_inferno": {
+      "x": 336,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "pyromancer_fire_mastery": {
+      "x": 416,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "pyromancer_combust": {
+      "x": 496,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "pyromancer_meteor": {
+      "x": 576,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "pyromancer_pyre": {
+      "x": 656,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "pyromancer_hellfire": {
+      "x": 736,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "pyromancer_ice_bolt": {
+      "x": 16,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "pyromancer_frost_armor": {
+      "x": 96,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "pyromancer_frost_nova": {
+      "x": 176,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "pyromancer_ice_blast": {
+      "x": 256,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "pyromancer_mana_shield": {
+      "x": 336,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "pyromancer_glacial_spike": {
+      "x": 416,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "pyromancer_ice_barrier": {
+      "x": 496,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "pyromancer_cold_mastery": {
+      "x": 576,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "pyromancer_blizzard": {
+      "x": 656,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "pyromancer_arcane_ward": {
+      "x": 736,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "pyromancer_charged_bolt": {
+      "x": 16,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "pyromancer_static": {
+      "x": 96,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "pyromancer_chain_lightning": {
+      "x": 176,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "pyromancer_telekinesis": {
+      "x": 256,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "pyromancer_thunder_storm": {
+      "x": 336,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "pyromancer_energy": {
+      "x": 416,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "pyromancer_conductivity": {
+      "x": 496,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "pyromancer_lightning_mastery": {
+      "x": 576,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "pyromancer_nova": {
+      "x": 656,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "pyromancer_storm_surge": {
+      "x": 736,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    }
+  }
+}

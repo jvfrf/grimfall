@@ -1,0 +1,718 @@
+{
+  "classId": "huntress",
+  "trees": [
+    {
+      "id": "archery",
+      "name": "Archery",
+      "theme": "Bows, crits and range"
+    },
+    {
+      "id": "venom",
+      "name": "Venom",
+      "theme": "Poisoned arrows and javelins"
+    },
+    {
+      "id": "wilds",
+      "name": "Wilds",
+      "theme": "Evasion, snares and the hunt"
+    }
+  ],
+  "skills": [
+    {
+      "id": "precision",
+      "name": "Precision",
+      "tree": "archery",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Your shots find weak spots more often, and strike true.",
+      "statsPerRank": {
+        "critChance": 2,
+        "damageBonus": 4
+      }
+    },
+    {
+      "id": "quick_draw",
+      "name": "Quick Draw",
+      "tree": "archery",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Nock and loose faster.",
+      "statsPerRank": {
+        "attackSpeed": 0.05
+      }
+    },
+    {
+      "id": "multishot",
+      "name": "Multishot",
+      "tree": "archery",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "quick_draw"
+      ],
+      "description": "Every few shots, a spread of arrows hits every enemy.",
+      "trigger": {
+        "when": {
+          "on": "hit",
+          "every": 4
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 10,
+          "area": true
+        },
+        "text": "Every {every}th hit: {amount} damage to every enemy",
+        "perRank": {
+          "amount": 4
+        }
+      },
+      "synergies": [
+        {
+          "from": "quick_draw",
+          "percentPerRank": 8
+        }
+      ]
+    },
+    {
+      "id": "keen_eye",
+      "name": "Keen Eye",
+      "tree": "archery",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "precision"
+      ],
+      "description": "Critical shots hit harder.",
+      "statsPerRank": {
+        "critMultiplier": 10
+      }
+    },
+    {
+      "id": "long_shot",
+      "name": "Long Shot",
+      "tree": "archery",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "precision"
+      ],
+      "description": "Shoot from further off: more free shots before melee foes reach you.",
+      "statsPerRank": {
+        "distance": 0.3,
+        "damageBonus": 2
+      }
+    },
+    {
+      "id": "strafe",
+      "name": "Strafe",
+      "tree": "archery",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "multishot"
+      ],
+      "description": "Every few seconds, sweep the field with arrows.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 6
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 12,
+          "area": true
+        },
+        "text": "Every 6 seconds: {amount} damage to every enemy",
+        "perRank": {
+          "amount": 4
+        }
+      },
+      "synergies": [
+        {
+          "from": "multishot",
+          "percentPerRank": 8
+        }
+      ]
+    },
+    {
+      "id": "piercing_arrow",
+      "name": "Piercing Arrow",
+      "tree": "archery",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "keen_eye"
+      ],
+      "description": "Critical shots punch clean through.",
+      "trigger": {
+        "when": {
+          "on": "crit"
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 10
+        },
+        "text": "On a critical hit: {amount} extra damage",
+        "perRank": {
+          "amount": 4
+        }
+      },
+      "synergies": [
+        {
+          "from": "precision",
+          "percentPerRank": 6
+        }
+      ]
+    },
+    {
+      "id": "guided_arrow",
+      "name": "Guided Arrow",
+      "tree": "archery",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "piercing_arrow"
+      ],
+      "description": "An arrow that never misses its mark.",
+      "trigger": {
+        "when": {
+          "on": "hit",
+          "every": 5
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 25
+        },
+        "text": "Every {every}th hit: {amount} damage",
+        "perRank": {
+          "amount": 8
+        }
+      },
+      "synergies": [
+        {
+          "from": "keen_eye",
+          "percentPerRank": 6
+        },
+        {
+          "from": "long_shot",
+          "percentPerRank": 5
+        }
+      ]
+    },
+    {
+      "id": "deadeye",
+      "name": "Deadeye",
+      "tree": "archery",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "long_shot"
+      ],
+      "description": "Open the fight with lethal focus.",
+      "trigger": {
+        "when": {
+          "on": "fightStart"
+        },
+        "effect": {
+          "do": "buff",
+          "stat": "critChance",
+          "amount": 20,
+          "seconds": 8
+        },
+        "text": "Fight start: +{amount}% critical chance for {seconds} seconds",
+        "perRank": {
+          "amount": 4
+        }
+      }
+    },
+    {
+      "id": "arrow_storm",
+      "name": "Arrow Storm",
+      "tree": "archery",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "strafe"
+      ],
+      "description": "Darken the sky with arrows.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 10
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 30,
+          "area": true
+        },
+        "text": "Every 10 seconds: {amount} damage to every enemy",
+        "perRank": {
+          "amount": 10
+        }
+      },
+      "synergies": [
+        {
+          "from": "strafe",
+          "percentPerRank": 10
+        },
+        {
+          "from": "multishot",
+          "percentPerRank": 5
+        }
+      ]
+    },
+    {
+      "id": "poison_tips",
+      "name": "Poison Tips",
+      "tree": "venom",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Your arrows and javelins carry venom.",
+      "statsPerRank": {
+        "poisonDamage": 2
+      }
+    },
+    {
+      "id": "toxic_coat",
+      "name": "Toxic Coat",
+      "tree": "venom",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Your Poison eats deeper.",
+      "statsPerRank": {
+        "poisonPower": 8
+      }
+    },
+    {
+      "id": "envenom",
+      "name": "Envenom",
+      "tree": "venom",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "poison_tips"
+      ],
+      "description": "Every few hits drive the venom in.",
+      "trigger": {
+        "when": {
+          "on": "hit",
+          "every": 3
+        },
+        "effect": {
+          "do": "applyStatus",
+          "status": "poison",
+          "stacks": 1
+        },
+        "text": "Every {every}th hit: apply {stacks} Poison",
+        "perRank": {
+          "stacks": 0.5
+        }
+      }
+    },
+    {
+      "id": "plague_javelin",
+      "name": "Plague Javelin",
+      "tree": "venom",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "poison_tips"
+      ],
+      "description": "Every few seconds, a javelin bursts into a poison cloud.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 7
+        },
+        "effect": {
+          "do": "damage",
+          "type": "poison",
+          "amount": 10,
+          "area": true
+        },
+        "text": "Every 7 seconds: {amount} Poison damage to every enemy",
+        "perRank": {
+          "amount": 4
+        }
+      },
+      "synergies": [
+        {
+          "from": "poison_tips",
+          "percentPerRank": 8
+        }
+      ]
+    },
+    {
+      "id": "lingering_venom",
+      "name": "Lingering Venom",
+      "tree": "venom",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "toxic_coat"
+      ],
+      "description": "Your Poison lasts in the blood; you shrug off theirs.",
+      "statsPerRank": {
+        "poisonPower": 10,
+        "poisonResist": 4
+      }
+    },
+    {
+      "id": "noxious_cloud",
+      "name": "Noxious Cloud",
+      "tree": "venom",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "plague_javelin"
+      ],
+      "description": "Open the fight in a choking cloud.",
+      "trigger": {
+        "when": {
+          "on": "fightStart"
+        },
+        "effect": {
+          "do": "applyStatus",
+          "status": "poison",
+          "stacks": 3,
+          "area": true
+        },
+        "text": "Fight start: {stacks} Poison on every enemy",
+        "perRank": {
+          "stacks": 1
+        }
+      }
+    },
+    {
+      "id": "weakening_toxin",
+      "name": "Weakening Toxin",
+      "tree": "venom",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "envenom"
+      ],
+      "description": "Venom that softens flesh and armour.",
+      "trigger": {
+        "when": {
+          "on": "hit",
+          "every": 5
+        },
+        "effect": {
+          "do": "curse",
+          "stat": "armor",
+          "amount": 15,
+          "seconds": 4
+        },
+        "text": "Every {every}th hit: the target loses {amount} armour for {seconds} seconds",
+        "perRank": {
+          "amount": 5
+        }
+      }
+    },
+    {
+      "id": "blight",
+      "name": "Blight",
+      "tree": "venom",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "noxious_cloud"
+      ],
+      "description": "Every few seconds, a cloud of rot rolls over the enemy.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 9
+        },
+        "effect": {
+          "do": "damage",
+          "type": "poison",
+          "amount": 25,
+          "area": true
+        },
+        "text": "Every 9 seconds: {amount} Poison damage to every enemy",
+        "perRank": {
+          "amount": 8
+        }
+      },
+      "synergies": [
+        {
+          "from": "plague_javelin",
+          "percentPerRank": 8
+        },
+        {
+          "from": "toxic_coat",
+          "percentPerRank": 5
+        }
+      ]
+    },
+    {
+      "id": "rot",
+      "name": "Rot",
+      "tree": "venom",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "lingering_venom"
+      ],
+      "description": "Critical hits leave festering wounds.",
+      "trigger": {
+        "when": {
+          "on": "crit"
+        },
+        "effect": {
+          "do": "applyStatus",
+          "status": "poison",
+          "stacks": 2
+        },
+        "text": "On a critical hit: apply {stacks} Poison",
+        "perRank": {
+          "stacks": 0.5
+        }
+      }
+    },
+    {
+      "id": "venom_mastery",
+      "name": "Venom Mastery",
+      "tree": "venom",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "weakening_toxin"
+      ],
+      "description": "Master of every poison of the wild.",
+      "statsPerRank": {
+        "poisonDamage": 3,
+        "elementalBonus": 6
+      }
+    },
+    {
+      "id": "evasion",
+      "name": "Evasion",
+      "tree": "wilds",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Step out of the way.",
+      "statsPerRank": {
+        "dodgeChance": 2
+      }
+    },
+    {
+      "id": "hide_armor",
+      "name": "Hide Armour",
+      "tree": "wilds",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Tough leathers and tougher skin.",
+      "statsPerRank": {
+        "maxHp": 12,
+        "armor": 3
+      }
+    },
+    {
+      "id": "fleet_foot",
+      "name": "Fleet Foot",
+      "tree": "wilds",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "evasion"
+      ],
+      "description": "Every dodge quickens your hands.",
+      "trigger": {
+        "when": {
+          "on": "dodge"
+        },
+        "effect": {
+          "do": "buff",
+          "stat": "attackSpeed",
+          "amount": 0.2,
+          "seconds": 3
+        },
+        "text": "On a dodge: +{amount} attacks per second for {seconds} seconds",
+        "perRank": {
+          "amount": 0.04
+        }
+      }
+    },
+    {
+      "id": "snare_trap",
+      "name": "Snare Trap",
+      "tree": "wilds",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "hide_armor"
+      ],
+      "description": "The enemy blunders into your snares.",
+      "trigger": {
+        "when": {
+          "on": "fightStart"
+        },
+        "effect": {
+          "do": "applyStatus",
+          "status": "chill",
+          "stacks": 2,
+          "area": true
+        },
+        "text": "Fight start: {stacks} Chill on every enemy",
+        "perRank": {
+          "stacks": 0.5
+        }
+      }
+    },
+    {
+      "id": "counter_shot",
+      "name": "Counter Shot",
+      "tree": "wilds",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "fleet_foot"
+      ],
+      "description": "Answer every miss with an arrow.",
+      "trigger": {
+        "when": {
+          "on": "dodge"
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 10
+        },
+        "text": "On a dodge: {amount} damage",
+        "perRank": {
+          "amount": 4
+        }
+      },
+      "synergies": [
+        {
+          "from": "evasion",
+          "percentPerRank": 8
+        }
+      ]
+    },
+    {
+      "id": "hunters_mark",
+      "name": "Hunter's Mark",
+      "tree": "wilds",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "snare_trap"
+      ],
+      "description": "Mark your prey: its guard falls.",
+      "trigger": {
+        "when": {
+          "on": "fightStart"
+        },
+        "effect": {
+          "do": "curse",
+          "stat": "armor",
+          "amount": 20,
+          "seconds": 12
+        },
+        "text": "Fight start: the target loses {amount} armour for {seconds} seconds",
+        "perRank": {
+          "amount": 5
+        }
+      }
+    },
+    {
+      "id": "second_skin",
+      "name": "Second Skin",
+      "tree": "wilds",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "hide_armor"
+      ],
+      "description": "The wild has hardened you.",
+      "statsPerRank": {
+        "fireResist": 5,
+        "coldResist": 5,
+        "lightningResist": 5,
+        "poisonResist": 5
+      }
+    },
+    {
+      "id": "wild_instinct",
+      "name": "Wild Instinct",
+      "tree": "wilds",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "counter_shot"
+      ],
+      "description": "Wounded, you are hard to pin down.",
+      "trigger": {
+        "when": {
+          "on": "belowHp",
+          "percent": 50
+        },
+        "effect": {
+          "do": "buff",
+          "stat": "dodgeChance",
+          "amount": 15,
+          "seconds": 8
+        },
+        "text": "Below 50% HP: +{amount}% dodge for {seconds} seconds",
+        "perRank": {
+          "amount": 3
+        }
+      }
+    },
+    {
+      "id": "mend_wounds",
+      "name": "Mend Wounds",
+      "tree": "wilds",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "second_skin"
+      ],
+      "description": "Herbs and grit close your wounds.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 8
+        },
+        "effect": {
+          "do": "heal",
+          "percent": 3
+        },
+        "text": "Every 8 seconds: heal {percent}% of max HP",
+        "perRank": {
+          "percent": 0.5
+        }
+      },
+      "synergies": [
+        {
+          "from": "hide_armor",
+          "percentPerRank": 8
+        }
+      ]
+    },
+    {
+      "id": "predator",
+      "name": "Predator",
+      "tree": "wilds",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "hunters_mark"
+      ],
+      "description": "The hunt makes you deadly.",
+      "statsPerRank": {
+        "damageBonus": 5,
+        "critChance": 1
+      }
+    }
+  ]
+}

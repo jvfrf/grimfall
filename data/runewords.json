@@ -1,0 +1,180 @@
+[
+  {
+    "id": "kindling", "name": "Kindling", "category": "weapon", "runes": ["ash", "vor"], "levelReq": 3,
+    "stats": { "fireDamage": 4 },
+    "triggers": [
+      { "when": { "on": "crit" }, "effect": { "do": "damage", "type": "fire", "amount": 12 }, "text": "On crit: deal 12 Fire damage" }
+    ]
+  },
+  {
+    "id": "bloodrite", "name": "Bloodrite", "category": "weapon", "runes": ["keth", "dren", "keth"], "levelReq": 4,
+    "stats": { "bleedChance": 15, "lifeSteal": 3 },
+    "triggers": [
+      { "when": { "on": "hit", "every": 3 }, "effect": { "do": "applyStatus", "status": "bleed", "stacks": 2 }, "text": "Every 3rd hit: apply 2 Bleed" }
+    ]
+  },
+  {
+    "id": "stonewall", "name": "Stonewall", "category": "armor", "runes": ["vor", "ix"], "levelReq": 5,
+    "stats": { "blockChance": 8, "armor": 20 },
+    "triggers": [
+      { "when": { "on": "block" }, "effect": { "do": "heal", "percent": 2 }, "text": "On block: heal 2% of max HP" }
+    ]
+  },
+  {
+    "id": "plaguebearer", "name": "Plaguebearer", "category": "weapon", "runes": ["mur", "wyrd", "mur"], "levelReq": 6,
+    "stats": { "poisonDamage": 5, "poisonPower": 25 }
+  },
+  {
+    "id": "gravecall", "name": "Gravecall", "category": "armor", "runes": ["ossa", "grael"], "levelReq": 8,
+    "stats": { "maxHp": 50 },
+    "triggers": [
+      { "when": { "on": "belowHp", "percent": 35 }, "effect": { "do": "heal", "percent": 15 }, "text": "Below 35% HP: heal 15% of max HP" }
+    ]
+  },
+  {
+    "id": "wrath", "name": "Wrath", "category": "weapon", "runes": ["bael", "ix", "dren", "ossa"], "levelReq": 10,
+    "stats": { "damageBonus": 25, "critChance": 5, "attackSpeed": 0.1 },
+    "triggers": [
+      { "when": { "on": "crit" }, "effect": { "do": "damage", "type": "physical", "amount": 20 }, "text": "On crit: deal 20 damage" }
+    ]
+  },
+  {
+    "id": "stormsong", "name": "Stormsong", "category": "weapon", "runes": ["sorn", "dren"], "levelReq": 6,
+    "stats": { "lightningDamage": 10, "attackSpeed": 0.1 },
+    "triggers": [
+      { "when": { "on": "hit", "every": 4 }, "effect": { "do": "damage", "type": "lightning", "amount": 15, "area": true }, "text": "Every 4th hit: deal 15 Lightning damage to every enemy" }
+    ]
+  },
+  {
+    "id": "hush", "name": "Hush", "category": "weapon", "runes": ["ix", "siv"], "levelReq": 10,
+    "stats": { "critChance": 6, "critMultiplier": 25 },
+    "triggers": [
+      { "when": { "on": "crit" }, "effect": { "do": "applyStatus", "status": "bleed", "stacks": 2 }, "text": "On crit: apply 2 Bleed" }
+    ]
+  },
+  {
+    "id": "pyrebrand", "name": "Pyrebrand", "category": "weapon", "runes": ["ash", "hask", "ash"], "levelReq": 10,
+    "stats": { "fireDamage": 8, "burnPower": 40 },
+    "triggers": [
+      { "when": { "on": "hit", "every": 3 }, "effect": { "do": "applyStatus", "status": "burn", "stacks": 2 }, "text": "Every 3rd hit: apply 2 Burn" }
+    ]
+  },
+  {
+    "id": "frostbind", "name": "Frostbind", "category": "weapon", "runes": ["wyrd", "cael"], "levelReq": 7,
+    "stats": { "coldDamage": 7 },
+    "triggers": [
+      { "when": { "on": "every", "seconds": 5 }, "effect": { "do": "curse", "stat": "attackSpeed", "amount": 0.2, "seconds": 4 }, "text": "Every 5 seconds: the enemy loses 0.2 attacks per second for 4 seconds" }
+    ]
+  },
+  {
+    "id": "bloodtide", "name": "Bloodtide", "category": "weapon", "runes": ["skar", "keth", "zeth"], "levelReq": 12,
+    "stats": { "bleedChance": 25, "bleedPower": 35, "lifeSteal": 4 }
+  },
+  {
+    "id": "dawnlight", "name": "Dawnlight", "category": "weapon", "runes": ["uln", "vor", "uln"], "levelReq": 5,
+    "stats": { "holyDamage": 6, "damageBonus": 15 },
+    "triggers": [
+      { "when": { "on": "hit", "every": 5 }, "effect": { "do": "heal", "percent": 2 }, "text": "Every 5th hit: heal 2% of max HP" }
+    ]
+  },
+  {
+    "id": "witchroot", "name": "Witchroot", "category": "weapon", "runes": ["mur", "oru"], "levelReq": 8,
+    "stats": { "poisonDamage": 6, "poisonPower": 30 },
+    "triggers": [
+      { "when": { "on": "crit" }, "effect": { "do": "applyStatus", "status": "poison", "stacks": 3 }, "text": "On crit: apply 3 Poison" }
+    ]
+  },
+  {
+    "id": "ruin", "name": "Ruin", "category": "weapon", "runes": ["graw", "brak", "ossa"], "levelReq": 13,
+    "stats": { "damageBonus": 45, "minDamage": 3, "maxDamage": 6 },
+    "triggers": [
+      { "when": { "on": "hit", "every": 5 }, "effect": { "do": "damage", "type": "physical", "amount": 35, "area": true }, "text": "Every 5th hit: deal 35 damage to every enemy" }
+    ]
+  },
+  {
+    "id": "silence", "name": "Silence", "category": "weapon", "runes": ["morv", "nim", "morv", "ilm"], "levelReq": 14,
+    "stats": { "elementalBonus": 25, "critChance": 6, "cleave": 20, "attackSpeed": 0.1 },
+    "triggers": [
+      { "when": { "on": "every", "seconds": 6 }, "effect": { "do": "damage", "type": "lightning", "amount": 30, "area": true }, "text": "Every 6 seconds: deal 30 Lightning damage to every enemy" }
+    ]
+  },
+  {
+    "id": "thunderclap", "name": "Thunderclap", "category": "weapon", "runes": ["sorn", "brak", "sorn"], "levelReq": 9,
+    "stats": { "lightningDamage": 12 },
+    "triggers": [
+      { "when": { "on": "hit", "every": 4 }, "effect": { "do": "applyStatus", "status": "stun", "stacks": 1 }, "text": "Every 4th hit: apply 1 Stun" }
+    ]
+  },
+  {
+    "id": "arcanum", "name": "Arcanum", "category": "weapon", "runes": ["thren", "ilm", "thren"], "levelReq": 13,
+    "stats": { "elementalBonus": 40, "maxHp": 20 }
+  },
+  {
+    "id": "hunters_moon", "name": "Hunter's Moon", "category": "weapon", "runes": ["siv", "nim", "keth"], "levelReq": 11,
+    "stats": { "attackSpeed": 0.15, "critChance": 6, "bleedChance": 15 }
+  },
+  {
+    "id": "gravebloom", "name": "Gravebloom", "category": "weapon", "runes": ["oru", "grael", "mur"], "levelReq": 9,
+    "stats": { "poisonDamage": 8, "lifeSteal": 4 }
+  },
+  {
+    "id": "sundering", "name": "Sundering", "category": "weapon", "runes": ["brak", "ix"], "levelReq": 9,
+    "stats": { "damageBonus": 20 },
+    "rules": ["ignoreArmor"]
+  },
+  {
+    "id": "requiem", "name": "Requiem", "category": "weapon", "runes": ["dren", "morv", "dren"], "levelReq": 11,
+    "stats": { "attackSpeed": 0.2, "cleave": 25 }
+  },
+  {
+    "id": "bastion", "name": "Bastion", "category": "armor", "runes": ["vor", "graw"], "levelReq": 12,
+    "stats": { "armor": 40, "damageTaken": -6, "maxHp": 30 }
+  },
+  {
+    "id": "ember_ward", "name": "Ember Ward", "category": "armor", "runes": ["ash", "hask"], "levelReq": 9,
+    "stats": { "fireResist": 35 },
+    "triggers": [
+      { "when": { "on": "statusApplied", "status": "burn" }, "effect": { "do": "damage", "type": "fire", "amount": 20, "area": true }, "text": "When set on fire: deal 20 Fire damage to every enemy" }
+    ]
+  },
+  {
+    "id": "wintermantle", "name": "Wintermantle", "category": "armor", "runes": ["wyrd", "cael", "wyrd"], "levelReq": 7,
+    "stats": { "coldResist": 35, "armor": 20 },
+    "triggers": [
+      { "when": { "on": "belowHp", "percent": 50 }, "effect": { "do": "barrier", "percent": 15 }, "text": "Below 50% HP: a barrier of 15% of max HP" }
+    ]
+  },
+  {
+    "id": "sanctuary", "name": "Sanctuary", "category": "armor", "runes": ["uln", "grael"], "levelReq": 6,
+    "stats": { "maxHp": 40, "lifeRegen": 0.4 }
+  },
+  {
+    "id": "shadowveil", "name": "Shadowveil", "category": "armor", "runes": ["siv", "bael"], "levelReq": 9,
+    "stats": { "dodgeChance": 10 },
+    "triggers": [
+      { "when": { "on": "dodge" }, "effect": { "do": "damage", "type": "physical", "amount": 15 }, "text": "On dodge: deal 15 damage" }
+    ]
+  },
+  {
+    "id": "thornwall", "name": "Thornwall", "category": "armor", "runes": ["brak", "dren", "brak"], "levelReq": 8,
+    "stats": { "thorns": 12, "armor": 15 }
+  },
+  {
+    "id": "covenant", "name": "Covenant", "category": "armor", "runes": ["zeth", "keth", "zeth"], "levelReq": 11,
+    "stats": { "lifeBonus": 12, "maxHp": 30 }
+  },
+  {
+    "id": "stormwall", "name": "Stormwall", "category": "armor", "runes": ["sorn", "ix", "sorn"], "levelReq": 7,
+    "stats": { "lightningResist": 35, "blockChance": 8 },
+    "triggers": [
+      { "when": { "on": "block" }, "effect": { "do": "damage", "type": "lightning", "amount": 18 }, "text": "On block: deal 18 Lightning damage" }
+    ]
+  },
+  {
+    "id": "last_rites", "name": "Last Rites", "category": "armor", "runes": ["morv", "ossa", "quor"], "levelReq": 14,
+    "stats": { "maxHp": 60, "fireResist": 15, "coldResist": 15, "lightningResist": 15, "poisonResist": 15 },
+    "triggers": [
+      { "when": { "on": "belowHp", "percent": 30 }, "effect": { "do": "heal", "percent": 25 }, "text": "Below 30% HP: heal 25% of max HP" }
+    ]
+  }
+]

@@ -1,0 +1,911 @@
+[
+  {
+    "id": "fallen_ghoul",
+    "name": "Fallen Ghoul",
+    "kind": "mob",
+    "level": 1,
+    "undead": true,
+    "stats": {
+      "maxHp": 180,
+      "armor": 5,
+      "attackSpeed": 1.1,
+      "minDamage": 7,
+      "maxDamage": 11,
+      "critChance": 0,
+      "critMultiplier": 150
+    }
+  },
+  {
+    "id": "bone_archer",
+    "name": "Bone Archer",
+    "kind": "mob",
+    "level": 2,
+    "undead": true,
+    "stats": {
+      "maxHp": 150,
+      "attackSpeed": 0.9,
+      "minDamage": 10,
+      "maxDamage": 15,
+      "dodgeChance": 10,
+      "critChance": 5,
+      "critMultiplier": 150
+    }
+  },
+  {
+    "id": "blighted_brute",
+    "name": "Blighted Brute",
+    "kind": "mob",
+    "level": 4,
+    "stats": {
+      "maxHp": 420,
+      "armor": 20,
+      "attackSpeed": 0.7,
+      "minDamage": 24,
+      "maxDamage": 34,
+      "critChance": 5,
+      "critMultiplier": 150
+    }
+  },
+  {
+    "id": "the_bonelord",
+    "name": "The Bonelord",
+    "kind": "boss",
+    "level": 5,
+    "undead": true,
+    "traits": [
+      "Heavy poison",
+      "Immune to poison",
+      "At 50% HP: summons 2 Skeleton Guards and enrages"
+    ],
+    "stats": {
+      "maxHp": 690,
+      "armor": 25,
+      "attackSpeed": 0.8,
+      "minDamage": 19,
+      "maxDamage": 27,
+      "poisonDamage": 6,
+      "poisonResist": 75,
+      "critChance": 5,
+      "critMultiplier": 150
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "belowHp",
+          "percent": 50
+        },
+        "effect": {
+          "do": "summon",
+          "monster": "skeleton_guard",
+          "count": 2
+        },
+        "text": "At 50% HP: summon 2 Skeleton Guards"
+      },
+      {
+        "when": {
+          "on": "belowHp",
+          "percent": 50
+        },
+        "effect": {
+          "do": "buff",
+          "stat": "attackSpeed",
+          "amount": 0.3,
+          "seconds": 999
+        },
+        "text": "At 50% HP: enrage, +0.3 attacks per second"
+      }
+    ]
+  },
+  {
+    "id": "fallen_runt",
+    "name": "Fallen Runt",
+    "kind": "mob",
+    "level": 1,
+    "stats": {
+      "maxHp": 70,
+      "attackSpeed": 1.0,
+      "minDamage": 4,
+      "maxDamage": 6,
+      "critChance": 0,
+      "critMultiplier": 150
+    }
+  },
+  {
+    "id": "plague_rat",
+    "name": "Plague Rat",
+    "kind": "mob",
+    "level": 2,
+    "stats": {
+      "maxHp": 50,
+      "attackSpeed": 1.3,
+      "minDamage": 3,
+      "maxDamage": 5,
+      "poisonDamage": 2,
+      "critChance": 0,
+      "critMultiplier": 150
+    }
+  },
+  {
+    "id": "skeleton_guard",
+    "name": "Skeleton Guard",
+    "kind": "summon",
+    "level": 5,
+    "undead": true,
+    "stats": {
+      "maxHp": 80,
+      "armor": 20,
+      "attackSpeed": 0.9,
+      "minDamage": 6,
+      "maxDamage": 9,
+      "poisonResist": 75,
+      "critChance": 0,
+      "critMultiplier": 150
+    }
+  },
+  {
+    "id": "gravewarden",
+    "name": "The Gravewarden",
+    "kind": "elite",
+    "level": 9,
+    "undead": true,
+    "traits": [
+      "Thorns: hurts fast attackers",
+      "Cold attacks slow you",
+      "Phase 1 at 66% HP: summons 2 Skeleton Guards",
+      "Phase 2 at 33% HP: +0.5 attacks per second",
+      "Enrage after 45 s: +10% damage every 3 s"
+    ],
+    "stats": {
+      "maxHp": 2200,
+      "armor": 40,
+      "attackSpeed": 0.8,
+      "minDamage": 21,
+      "maxDamage": 31,
+      "thorns": 4,
+      "coldDamage": 9,
+      "coldResist": 50,
+      "critChance": 5,
+      "critMultiplier": 150
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "belowHp",
+          "percent": 66
+        },
+        "effect": {
+          "do": "summon",
+          "monster": "skeleton_guard",
+          "count": 2
+        },
+        "text": "At 66% HP: summon 2 Skeleton Guards"
+      },
+      {
+        "when": {
+          "on": "belowHp",
+          "percent": 33
+        },
+        "effect": {
+          "do": "buff",
+          "stat": "attackSpeed",
+          "amount": 0.5,
+          "seconds": 999
+        },
+        "text": "At 33% HP: +0.5 attacks per second"
+      },
+      {
+        "when": {
+          "on": "every",
+          "seconds": 3,
+          "after": 45
+        },
+        "effect": {
+          "do": "buff",
+          "stat": "damageBonus",
+          "amount": 10,
+          "seconds": 999
+        },
+        "text": "Enraged: +10% damage"
+      }
+    ]
+  },
+  {
+    "id": "rotwood_wolf",
+    "name": "Rotwood Wolf",
+    "kind": "mob",
+    "level": 1,
+    "stats": {
+      "maxHp": 65,
+      "attackSpeed": 1.2,
+      "minDamage": 3,
+      "maxDamage": 5,
+      "bleedChance": 10,
+      "critChance": 0,
+      "critMultiplier": 150
+    }
+  },
+  {
+    "id": "fungal_shambler",
+    "name": "Fungal Shambler",
+    "kind": "mob",
+    "level": 1,
+    "traits": [
+      "Every 6 s: bursts spores (2 Poison)"
+    ],
+    "stats": {
+      "maxHp": 180,
+      "armor": 5,
+      "attackSpeed": 0.9,
+      "minDamage": 6,
+      "maxDamage": 10,
+      "poisonDamage": 1,
+      "critChance": 0,
+      "critMultiplier": 150
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "every",
+          "seconds": 6
+        },
+        "effect": {
+          "do": "applyStatus",
+          "status": "poison",
+          "stacks": 2,
+          "area": true
+        },
+        "text": "Spore burst: 2 Poison"
+      }
+    ]
+  },
+  {
+    "id": "drowned_thrall",
+    "name": "Drowned Thrall",
+    "kind": "mob",
+    "level": 1,
+    "undead": true,
+    "stats": {
+      "maxHp": 190,
+      "armor": 5,
+      "attackSpeed": 1.0,
+      "minDamage": 6,
+      "maxDamage": 10,
+      "coldResist": 40,
+      "critChance": 0,
+      "critMultiplier": 150
+    }
+  },
+  {
+    "id": "drowned_harpooner",
+    "name": "Drowned Harpooner",
+    "kind": "mob",
+    "level": 2,
+    "undead": true,
+    "traits": [
+      "Strikes from a distance"
+    ],
+    "stats": {
+      "maxHp": 140,
+      "attackSpeed": 0.85,
+      "minDamage": 10,
+      "maxDamage": 15,
+      "distance": 1.0,
+      "critChance": 0,
+      "critMultiplier": 150
+    }
+  },
+  {
+    "id": "rotmother",
+    "name": "The Rotmother",
+    "kind": "boss",
+    "level": 5,
+    "traits": [
+      "Heavy poison",
+      "Resists poison",
+      "Every 5 s: spore cloud (2 Poison)",
+      "At 50% HP: heals and calls 2 Rotwood Wolves"
+    ],
+    "stats": {
+      "maxHp": 720,
+      "armor": 15,
+      "attackSpeed": 0.75,
+      "minDamage": 18,
+      "maxDamage": 26,
+      "poisonDamage": 4,
+      "poisonResist": 50,
+      "critChance": 5,
+      "critMultiplier": 150
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "every",
+          "seconds": 5
+        },
+        "effect": {
+          "do": "applyStatus",
+          "status": "poison",
+          "stacks": 2,
+          "area": true
+        },
+        "text": "Spore cloud: 2 Poison"
+      },
+      {
+        "when": {
+          "on": "belowHp",
+          "percent": 50
+        },
+        "effect": {
+          "do": "heal",
+          "percent": 10
+        },
+        "text": "At 50% HP: heal 10%"
+      },
+      {
+        "when": {
+          "on": "belowHp",
+          "percent": 50
+        },
+        "effect": {
+          "do": "summon",
+          "monster": "rotwood_wolf",
+          "count": 2
+        },
+        "text": "At 50% HP: call 2 Rotwood Wolves"
+      }
+    ]
+  },
+  {
+    "id": "tide_witch",
+    "name": "The Tide Witch",
+    "kind": "boss",
+    "level": 5,
+    "undead": true,
+    "traits": [
+      "Cold attacks slow you",
+      "Resists cold and lightning",
+      "Starts behind a ward (12% HP)",
+      "Every 6 s: lightning (13)",
+      "At 50% HP: raises 2 Drowned Thralls"
+    ],
+    "stats": {
+      "maxHp": 640,
+      "armor": 10,
+      "attackSpeed": 0.85,
+      "minDamage": 15,
+      "maxDamage": 21,
+      "coldDamage": 3,
+      "coldResist": 50,
+      "lightningResist": 50,
+      "distance": 1.5,
+      "critChance": 5,
+      "critMultiplier": 150
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "fightStart"
+        },
+        "effect": {
+          "do": "barrier",
+          "percent": 12
+        },
+        "text": "Tide ward: barrier 12% HP"
+      },
+      {
+        "when": {
+          "on": "every",
+          "seconds": 6
+        },
+        "effect": {
+          "do": "damage",
+          "type": "lightning",
+          "amount": 13
+        },
+        "text": "Storm call: 13 Lightning"
+      },
+      {
+        "when": {
+          "on": "belowHp",
+          "percent": 50
+        },
+        "effect": {
+          "do": "summon",
+          "monster": "drowned_thrall",
+          "count": 2
+        },
+        "text": "At 50% HP: raise 2 Drowned Thralls"
+      }
+    ]
+  },
+  {
+    "id": "ash_monk",
+    "name": "Ash Monk",
+    "kind": "mob",
+    "level": 4,
+    "stats": {
+      "maxHp": 360,
+      "armor": 15,
+      "attackSpeed": 1.3,
+      "minDamage": 13,
+      "maxDamage": 19,
+      "dodgeChance": 15,
+      "fireDamage": 3,
+      "critChance": 0,
+      "critMultiplier": 150
+    }
+  },
+  {
+    "id": "flame_zealot",
+    "name": "Flame Zealot",
+    "kind": "mob",
+    "level": 4,
+    "traits": [
+      "Casts from a distance"
+    ],
+    "stats": {
+      "maxHp": 300,
+      "armor": 10,
+      "attackSpeed": 0.8,
+      "minDamage": 14,
+      "maxDamage": 20,
+      "fireDamage": 6,
+      "fireResist": 50,
+      "distance": 1.5,
+      "critChance": 0,
+      "critMultiplier": 150
+    }
+  },
+  {
+    "id": "grave_hound",
+    "name": "Grave Hound",
+    "kind": "mob",
+    "level": 4,
+    "undead": true,
+    "stats": {
+      "maxHp": 280,
+      "attackSpeed": 1.4,
+      "minDamage": 10,
+      "maxDamage": 15,
+      "bleedChance": 25,
+      "critChance": 0,
+      "critMultiplier": 150
+    }
+  },
+  {
+    "id": "corpse_hulk",
+    "name": "Corpse Hulk",
+    "kind": "mob",
+    "level": 4,
+    "undead": true,
+    "traits": [
+      "Thorns: hurts fast attackers"
+    ],
+    "stats": {
+      "maxHp": 520,
+      "armor": 25,
+      "attackSpeed": 0.6,
+      "minDamage": 26,
+      "maxDamage": 38,
+      "thorns": 4,
+      "poisonResist": 50,
+      "critChance": 0,
+      "critMultiplier": 150
+    }
+  },
+  {
+    "id": "burning_abbot",
+    "name": "The Burning Abbot",
+    "kind": "elite",
+    "level": 9,
+    "traits": [
+      "Fire attacks burn you",
+      "Immune to fire",
+      "Every 6 s: fire wave (18)",
+      "Phase 1 at 66% HP: calls a Flame Zealot",
+      "Phase 2 at 33% HP: wards himself (20% HP)",
+      "Enrage after 45 s: +10% damage every 3 s"
+    ],
+    "stats": {
+      "maxHp": 1700,
+      "armor": 35,
+      "attackSpeed": 0.8,
+      "minDamage": 20,
+      "maxDamage": 29,
+      "fireDamage": 9,
+      "fireResist": 75,
+      "burnPower": 30,
+      "critChance": 5,
+      "critMultiplier": 150
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "every",
+          "seconds": 6
+        },
+        "effect": {
+          "do": "damage",
+          "type": "fire",
+          "amount": 26,
+          "area": true
+        },
+        "text": "Fire wave: 18 Fire"
+      },
+      {
+        "when": {
+          "on": "belowHp",
+          "percent": 66
+        },
+        "effect": {
+          "do": "summon",
+          "monster": "flame_zealot",
+          "count": 1
+        },
+        "text": "At 66% HP: call a Flame Zealot"
+      },
+      {
+        "when": {
+          "on": "belowHp",
+          "percent": 33
+        },
+        "effect": {
+          "do": "barrier",
+          "percent": 20
+        },
+        "text": "At 33% HP: ward of ash, barrier 20% HP"
+      },
+      {
+        "when": {
+          "on": "every",
+          "seconds": 3,
+          "after": 45
+        },
+        "effect": {
+          "do": "buff",
+          "stat": "damageBonus",
+          "amount": 10,
+          "seconds": 999
+        },
+        "text": "Enraged: +10% damage"
+      }
+    ]
+  },
+  {
+    "id": "bone_mother",
+    "name": "The Bone Mother",
+    "kind": "elite",
+    "level": 9,
+    "undead": true,
+    "traits": [
+      "Curses your armour (-20 for 20 s)",
+      "Immune to poison",
+      "Phase 1 at 66% HP: births 2 Grave Hounds",
+      "Phase 2 at 33% HP: heals and quickens",
+      "Enrage after 45 s: +10% damage every 3 s"
+    ],
+    "stats": {
+      "maxHp": 1750,
+      "armor": 40,
+      "attackSpeed": 0.75,
+      "minDamage": 21,
+      "maxDamage": 31,
+      "poisonResist": 75,
+      "critChance": 5,
+      "critMultiplier": 150
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "fightStart"
+        },
+        "effect": {
+          "do": "curse",
+          "stat": "armor",
+          "amount": 20,
+          "seconds": 20
+        },
+        "text": "Bone curse: -20 Armour for 20 s"
+      },
+      {
+        "when": {
+          "on": "belowHp",
+          "percent": 66
+        },
+        "effect": {
+          "do": "summon",
+          "monster": "grave_hound",
+          "count": 2
+        },
+        "text": "At 66% HP: birth 2 Grave Hounds"
+      },
+      {
+        "when": {
+          "on": "belowHp",
+          "percent": 33
+        },
+        "effect": {
+          "do": "heal",
+          "percent": 10
+        },
+        "text": "At 33% HP: heal 10%"
+      },
+      {
+        "when": {
+          "on": "belowHp",
+          "percent": 33
+        },
+        "effect": {
+          "do": "buff",
+          "stat": "attackSpeed",
+          "amount": 0.4,
+          "seconds": 999
+        },
+        "text": "At 33% HP: +0.4 attacks per second"
+      },
+      {
+        "when": {
+          "on": "every",
+          "seconds": 3,
+          "after": 45
+        },
+        "effect": {
+          "do": "buff",
+          "stat": "damageBonus",
+          "amount": 10,
+          "seconds": 999
+        },
+        "text": "Enraged: +10% damage"
+      }
+    ]
+  },
+  {
+    "id": "rat_king",
+    "name": "The Rat King",
+    "kind": "boss",
+    "level": 5,
+    "traits": [
+      "Fast, festering bites (Poison)",
+      "Resists poison",
+      "Every 7 s: calls a Plague Rat",
+      "At 50% HP: frenzy, +0.4 attacks per second"
+    ],
+    "stats": {
+      "maxHp": 680,
+      "armor": 12,
+      "attackSpeed": 1.05,
+      "minDamage": 13,
+      "maxDamage": 19,
+      "poisonDamage": 4,
+      "poisonResist": 50,
+      "critChance": 5,
+      "critMultiplier": 150
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "every",
+          "seconds": 7
+        },
+        "effect": {
+          "do": "summon",
+          "monster": "plague_rat",
+          "count": 1
+        },
+        "text": "The swarm answers: a Plague Rat joins"
+      },
+      {
+        "when": {
+          "on": "belowHp",
+          "percent": 50
+        },
+        "effect": {
+          "do": "buff",
+          "stat": "attackSpeed",
+          "amount": 0.4,
+          "seconds": 999
+        },
+        "text": "At 50% HP: frenzy, +0.4 attacks per second"
+      }
+    ]
+  },
+  {
+    "id": "grimfang",
+    "name": "Grimfang",
+    "kind": "boss",
+    "level": 5,
+    "traits": [
+      "Savage bites (Bleed)",
+      "Hard to pin down (dodge 15%)",
+      "Fight start: a howl (+20% damage for 10 s)",
+      "At 50% HP: calls 2 Rotwood Wolves"
+    ],
+    "stats": {
+      "maxHp": 760,
+      "armor": 14,
+      "attackSpeed": 1.0,
+      "minDamage": 16,
+      "maxDamage": 24,
+      "bleedChance": 30,
+      "dodgeChance": 15,
+      "critChance": 5,
+      "critMultiplier": 150
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "fightStart"
+        },
+        "effect": {
+          "do": "buff",
+          "stat": "damageBonus",
+          "amount": 20,
+          "seconds": 10
+        },
+        "text": "Howl: +20% damage for 10 s"
+      },
+      {
+        "when": {
+          "on": "belowHp",
+          "percent": 50
+        },
+        "effect": {
+          "do": "summon",
+          "monster": "rotwood_wolf",
+          "count": 2
+        },
+        "text": "At 50% HP: call 2 Rotwood Wolves"
+      }
+    ]
+  },
+  {
+    "id": "old_gullet",
+    "name": "Old Gullet",
+    "kind": "boss",
+    "level": 5,
+    "undead": true,
+    "traits": [
+      "Huge and slow, crushing blows",
+      "Resists cold",
+      "Every 3rd hit stuns",
+      "At 50% HP: spews brine (heals 12%) and raises 2 Drowned Thralls"
+    ],
+    "stats": {
+      "maxHp": 1000,
+      "armor": 20,
+      "attackSpeed": 0.6,
+      "minDamage": 27,
+      "maxDamage": 38,
+      "coldResist": 50,
+      "critChance": 5,
+      "critMultiplier": 150
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "hit",
+          "every": 3
+        },
+        "effect": {
+          "do": "applyStatus",
+          "status": "stun",
+          "stacks": 1
+        },
+        "text": "Every 3rd hit: stun"
+      },
+      {
+        "when": {
+          "on": "belowHp",
+          "percent": 50
+        },
+        "effect": {
+          "do": "heal",
+          "percent": 12
+        },
+        "text": "At 50% HP: heal 12%"
+      },
+      {
+        "when": {
+          "on": "belowHp",
+          "percent": 50
+        },
+        "effect": {
+          "do": "summon",
+          "monster": "drowned_thrall",
+          "count": 2
+        },
+        "text": "At 50% HP: raise 2 Drowned Thralls"
+      }
+    ]
+  },
+  {
+    "id": "pale_regent",
+    "name": "The Pale Regent",
+    "kind": "elite",
+    "level": 9,
+    "undead": true,
+    "traits": [
+      "Cold attacks slow you",
+      "Immune to cold",
+      "Starts behind a bone ward (20% HP)",
+      "Every 6 s: frost nova (22 Cold to all, slows)",
+      "Phase 1 at 66% HP: raises 2 Skeleton Guards",
+      "Phase 2 at 33% HP: a new ward (25% HP)",
+      "Enrage after 45 s: +10% damage every 3 s"
+    ],
+    "stats": {
+      "maxHp": 2250,
+      "armor": 35,
+      "attackSpeed": 0.9,
+      "minDamage": 22,
+      "maxDamage": 32,
+      "coldDamage": 6,
+      "coldResist": 75,
+      "distance": 1.5,
+      "critChance": 5,
+      "critMultiplier": 150
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "fightStart"
+        },
+        "effect": {
+          "do": "barrier",
+          "percent": 20
+        },
+        "text": "Bone ward: barrier 20% HP"
+      },
+      {
+        "when": {
+          "on": "every",
+          "seconds": 6
+        },
+        "effect": {
+          "do": "damage",
+          "type": "cold",
+          "amount": 22,
+          "area": true
+        },
+        "text": "Frost nova: 22 Cold"
+      },
+      {
+        "when": {
+          "on": "belowHp",
+          "percent": 66
+        },
+        "effect": {
+          "do": "summon",
+          "monster": "skeleton_guard",
+          "count": 2
+        },
+        "text": "At 66% HP: raise 2 Skeleton Guards"
+      },
+      {
+        "when": {
+          "on": "belowHp",
+          "percent": 33
+        },
+        "effect": {
+          "do": "barrier",
+          "percent": 25
+        },
+        "text": "At 33% HP: a new ward, barrier 25% HP"
+      },
+      {
+        "when": {
+          "on": "every",
+          "seconds": 3,
+          "after": 45
+        },
+        "effect": {
+          "do": "buff",
+          "stat": "damageBonus",
+          "amount": 10,
+          "seconds": 999
+        },
+        "text": "Enraged: +10% damage"
+      }
+    ]
+  }
+]

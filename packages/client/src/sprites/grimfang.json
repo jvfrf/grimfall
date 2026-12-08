@@ -1,0 +1,49 @@
+{
+  "cell": 144,
+  "anchor": [
+    72,
+    112
+  ],
+  "top": 48,
+  "fps": {
+    "idle": 8,
+    "attack": 18,
+    "hit": 14,
+    "death": 11
+  },
+  "impact": 3,
+  "rows": {
+    "dl:idle": {
+      "row": 0,
+      "frames": 8
+    },
+    "dl:attack": {
+      "row": 1,
+      "frames": 7
+    },
+    "dl:hit": {
+      "row": 2,
+      "frames": 4
+    },
+    "dl:death": {
+      "row": 3,
+      "frames": 8
+    },
+    "front:idle": {
+      "row": 4,
+      "frames": 8
+    },
+    "front:attack": {
+      "row": 5,
+      "frames": 7
+    },
+    "front:hit": {
+      "row": 6,
+      "frames": 4
+    },
+    "front:death": {
+      "row": 7,
+      "frames": 8
+    }
+  }
+}

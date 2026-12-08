@@ -1,0 +1,321 @@
+[
+  {
+    "id": "starter_reaver",
+    "name": "Starter Reaver",
+    "classId": "reaver",
+    "level": 1,
+    "items": [
+      "rusty_cleaver",
+      "iron_buckler",
+      "bone_helm",
+      "chain_hauberk",
+      "heavy_belt"
+    ],
+    "relics": [
+      "vial_of_mending"
+    ],
+    "skills": {
+      "brute_force": 1
+    }
+  },
+  {
+    "id": "midway_reaver",
+    "name": "Midway Reaver",
+    "classId": "reaver",
+    "level": 5,
+    "items": [
+      "twin_hatchets",
+      "iron_buckler",
+      "bone_helm",
+      "chain_hauberk",
+      "gauntlets_of_fury",
+      "heavy_belt",
+      "ember_band"
+    ],
+    "relics": [
+      "vial_of_mending",
+      "rage_draught"
+    ],
+    "skills": {
+      "frenzy": 2,
+      "rend": 1,
+      "toughness": 1,
+      "brute_force": 1
+    }
+  },
+  {
+    "id": "depths_reaver",
+    "name": "Depths Reaver",
+    "classId": "reaver",
+    "level": 9,
+    "items": [
+      "bloodletter_axe",
+      "iron_buckler",
+      "bone_helm",
+      "chain_hauberk",
+      "gauntlets_of_fury",
+      "heavy_belt",
+      "greaves_of_haste",
+      "ember_band"
+    ],
+    "relics": [
+      "vial_of_mending",
+      "purifying_salts",
+      "rage_draught"
+    ],
+    "skills": {
+      "rend": 2,
+      "lacerate": 2,
+      "frenzy": 2,
+      "whirling_blades": 1,
+      "toughness": 2
+    }
+  },
+  {
+    "id": "bleed_reaver",
+    "name": "The Bleeder",
+    "classId": "reaver",
+    "level": 10,
+    "items": [
+      "bloodletter_axe",
+      "bone_helm",
+      "chain_hauberk",
+      "gauntlets_of_fury",
+      "heavy_belt",
+      "greaves_of_haste",
+      "amulet_of_the_butcher"
+    ],
+    "relics": [
+      "vial_of_mending",
+      "rage_draught",
+      "mirror_shard"
+    ],
+    "skills": {
+      "rend": 2,
+      "lacerate": 2,
+      "hemorrhage": 2,
+      "frenzy": 1,
+      "open_wounds": 1,
+      "feast": 1,
+      "exsanguinate": 1
+    }
+  },
+  {
+    "id": "thornwall_reaver",
+    "name": "The Thornwall",
+    "classId": "reaver",
+    "level": 10,
+    "items": [
+      "rusty_cleaver",
+      "spiked_kite_shield",
+      "bone_helm",
+      "thornmail",
+      "heavy_belt",
+      "gauntlets_of_fury"
+    ],
+    "relics": [
+      "vial_of_mending",
+      "purifying_salts",
+      "hex_bone"
+    ],
+    "skills": {
+      "toughness": 2,
+      "shield_mastery": 2,
+      "spikes": 2,
+      "retaliate": 2,
+      "barbed_hide": 1,
+      "bulwark": 1
+    }
+  },
+  {
+    "id": "pyre_reaver",
+    "name": "The Pyre",
+    "classId": "reaver",
+    "level": 10,
+    "items": [
+      "embercleave",
+      "iron_buckler",
+      "warlords_visage",
+      "chain_hauberk",
+      "gauntlets_of_fury",
+      "ember_band",
+      "pyre_heart"
+    ],
+    "relics": [
+      "vial_of_mending",
+      "frost_ward",
+      "rage_draught"
+    ],
+    "skills": {
+      "brute_force": 2,
+      "crushing_blow": 2,
+      "mighty_swing": 2,
+      "battle_cry": 2,
+      "toughness": 2
+    }
+  },
+  {
+    "id": "maul_reaver",
+    "name": "The Skullcrusher",
+    "classId": "reaver",
+    "level": 10,
+    "items": [
+      "skullcrusher_maul",
+      "bone_helm",
+      "chain_hauberk",
+      "heavy_belt",
+      "greaves_of_haste",
+      "serpent_coil"
+    ],
+    "relics": [
+      "vial_of_mending",
+      "hex_bone",
+      "rage_draught"
+    ],
+    "skills": {
+      "brute_force": 3,
+      "crushing_blow": 1,
+      "mighty_swing": 2,
+      "earthshaker": 2,
+      "berserk": 1,
+      "toughness": 1
+    }
+  },
+  {
+    "id": "venom_huntress",
+    "name": "Venom Huntress",
+    "classId": "huntress",
+    "level": 10,
+    "items": [
+      "base:long_bow",
+      "bone_helm",
+      "chain_hauberk",
+      "gauntlets_of_fury",
+      "heavy_belt",
+      "greaves_of_haste",
+      "serpent_coil"
+    ],
+    "relics": [
+      "vial_of_mending",
+      "rage_draught",
+      "mirror_shard"
+    ],
+    "skills": {
+      "poison_tips": 2,
+      "toxic_coat": 1,
+      "envenom": 2,
+      "plague_javelin": 2,
+      "lingering_venom": 1,
+      "noxious_cloud": 1,
+      "weakening_toxin": 1
+    }
+  },
+  {
+    "id": "inferno_pyromancer",
+    "name": "Inferno Pyromancer",
+    "classId": "pyromancer",
+    "level": 10,
+    "items": [
+      "base:battle_staff",
+      "bone_helm",
+      "chain_hauberk",
+      "heavy_belt",
+      "ember_band",
+      "pyre_heart"
+    ],
+    "relics": [
+      "vial_of_mending",
+      "frost_ward",
+      "hex_bone"
+    ],
+    "skills": {
+      "fire_bolt": 2,
+      "kindling": 1,
+      "fireball": 2,
+      "immolate": 1,
+      "fire_mastery": 2,
+      "inferno": 2
+    }
+  },
+  {
+    "id": "plague_gravecaller",
+    "name": "Plague Gravecaller",
+    "classId": "gravecaller",
+    "level": 10,
+    "items": [
+      "base:grim_wand",
+      "base:demon_head",
+      "bone_helm",
+      "chain_hauberk",
+      "heavy_belt",
+      "serpent_coil"
+    ],
+    "relics": [
+      "vial_of_mending",
+      "purifying_salts",
+      "rage_draught"
+    ],
+    "skills": {
+      "corpse_venom": 2,
+      "deathly_air": 2,
+      "poison_explosion": 2,
+      "grave_rot": 1,
+      "poison_nova": 2,
+      "miasma": 1
+    }
+  },
+  {
+    "id": "zealot_templar",
+    "name": "Zealot Templar",
+    "classId": "templar",
+    "level": 10,
+    "items": [
+      "base:war_scepter",
+      "spiked_kite_shield",
+      "bone_helm",
+      "chain_hauberk",
+      "heavy_belt"
+    ],
+    "relics": [
+      "vial_of_mending",
+      "purifying_salts",
+      "hex_bone"
+    ],
+    "skills": {
+      "smite": 2,
+      "might": 1,
+      "shield_training": 2,
+      "holy_bolt": 2,
+      "holy_fire": 1,
+      "shield_bash": 1,
+      "faith": 1
+    }
+  },
+  {
+    "id": "blade_shadowblade",
+    "name": "Trapper Shadowblade",
+    "classId": "shadowblade",
+    "level": 10,
+    "items": [
+      "base:scissors_katar",
+      "bone_helm",
+      "chain_hauberk",
+      "gauntlets_of_fury",
+      "heavy_belt",
+      "greaves_of_haste"
+    ],
+    "relics": [
+      "vial_of_mending",
+      "rage_draught",
+      "mirror_shard"
+    ],
+    "skills": {
+      "fire_blast": 2,
+      "wake_of_fire": 2,
+      "trap_mastery": 1,
+      "claw_mastery": 2,
+      "dragon_claw": 2,
+      "tiger_strike": 1
+    }
+  }
+]

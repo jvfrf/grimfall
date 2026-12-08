@@ -1,0 +1,88 @@
+{
+  "note": "Who each character sheet shows, for the re-render prompts (tools/sprites/characters-sheet.mjs). A class sheet is <class>_<tier>[_<weapon>][_camp]: its words are the class's, then the tier's, then the weapon's. Edit freely; run npm run characters:sheet -- --set=<name> --force to rewrite a kit's prompt.",
+  "classes": {
+    "reaver": {
+      "base": "the Reaver, a hulking male barbarian warrior with a shaved head and a braided beard, scarred bare arms",
+      "light": "in furs and a leather kilt",
+      "medium": "in studded leather and a horned iron helm",
+      "heavy": "in dark plate armour with a horned great helm and spiked pauldrons",
+      "default": "holding a bearded axe in his right hand"
+    },
+    "huntress": {
+      "base": "the Huntress, a lithe female archer",
+      "light": "with red hair, in brown leathers",
+      "medium": "in a green hooded studded leather",
+      "heavy": "in scale mail with a winged helm",
+      "default": "holding a longbow in her left hand, a quiver of arrows on her back; she draws and looses"
+    },
+    "pyromancer": {
+      "base": "the Pyromancer, a female fire sorceress",
+      "light": "in ember-red robes",
+      "medium": "in richer ember-red robes with a corset and mantle",
+      "heavy": "in ember-red robes with gold pauldrons, a high collar and a gold crown",
+      "default": "holding a staff topped with a burning crystal in her right hand and a flame orb in her left; she raises the staff and thrusts the orb"
+    },
+    "gravecaller": {
+      "base": "the Gravecaller, a gaunt pale male necromancer with glowing green eyes",
+      "light": "in grey rags",
+      "medium": "in a violet hood with bone ribs over the chest",
+      "heavy": "in a bone ribcage armour with skull pauldrons and a horned bone crown",
+      "default": "holding a bone wand in his right hand and a skull with glowing eyes in his left; he raises the skull and casts"
+    },
+    "templar": {
+      "base": "the Templar, a male holy warrior",
+      "light": "in a white tabard with a crimson cross",
+      "medium": "in mail and a helm under a white tabard with a crimson cross",
+      "heavy": "in white-and-gold plate with a crest and a cape",
+      "default": "holding a flanged mace in his right hand and a kite shield with a crimson cross on his left arm; he brings the mace down"
+    },
+    "shadowblade": {
+      "base": "the Shadowblade, a slender female assassin",
+      "light": "in black wraps and a hood",
+      "medium": "in black leather and a mask",
+      "heavy": "in black-iron plate with a horned mask and spiked pauldrons",
+      "default": "with a katar (punch dagger) on each fist; she stabs with both blades"
+    }
+  },
+  "weapons": {
+    "axe": "holding a bearded axe in his right hand",
+    "sword": "holding a straight sword in his right hand",
+    "dagger": "holding a dagger in his right hand",
+    "great_axe": "swinging a great axe overhead with both hands",
+    "maul": "swinging a heavy maul overhead with both hands",
+    "javelin": "holding a javelin overhead in her right hand and throwing it overhand (it leaves her hand for a few frames)",
+    "rod": "holding a short rod with a burning gem in an iron claw in her right hand and a flame orb in her left",
+    "scepter": "holding a gold winged scepter with a cross in his right hand and a kite shield with a crimson cross on his left arm",
+    "mace": "holding a flanged iron mace in the right hand"
+  },
+  "camp": "standing idle at the camp fire, seen from the front",
+  "others": {
+    "fallen_ghoul": "a Fallen Ghoul: a hunched, emaciated grey-green corpse with long arms and clawed hands, lurching",
+    "fallen_runt": "a Fallen Runt: a small, scrawny brown ghoul with pointed ears and long arms, skittering",
+    "plague_rat": "a Plague Rat: a huge dark-furred rat with a hairless tail and glowing ember eyes",
+    "bone_archer": "a Bone Archer: a bare skeleton with a short wooden bow and a quiver",
+    "skeleton_guard": "a Skeleton Guard: a bare skeleton with a short sword and a round wooden shield",
+    "blighted_brute": "the Blighted Brute: a huge bloated olive-skinned brute with sores, a mask and a wooden club",
+    "the_bonelord": "the Bonelord: a tall skeleton king in a crimson robe and mantle with a gold crown and a staff topped with a glowing green orb",
+    "gravewarden": "the Gravewarden: a towering undead knight in black plate with a horned helm and a long sword",
+    "rotwood_wolf": "a Rotwood Wolf: a shaggy dark-furred forest wolf with long fangs and glowing ember-orange eyes",
+    "grave_hound": "a Grave Hound: an emaciated undead hound, hide stretched over its ribs and spine, a bare skull-like head, ghostly green eyes",
+    "fungal_shambler": "a Fungal Shambler: a rotting corpse overgrown with red-capped mushrooms, mottled olive flesh, glowing green spores",
+    "drowned_thrall": "a Drowned Thrall: a drowned villager risen from the flood, grey-green waterlogged skin, seaweed and barnacles, pale frost-blue eyes",
+    "drowned_harpooner": "a Drowned Harpooner: a bloated drowned fisherman with a sagging brimmed hat, seaweed and barnacles, and a rusted barbed harpoon",
+    "rotmother": "the Rotmother: an enormous bloated fungal brute with a crown and shoulders of red-capped mushrooms and a glowing green spore sac",
+    "corpse_hulk": "the Corpse Hulk: a huge stitched-together corpse brute, grey dead skin crossed by leather straps, bone spikes from its back, an iron mask",
+    "tide_witch": "the Tide Witch: a gaunt drowned sea-witch in a dark sea-green hooded robe trimmed with seaweed, a glowing frost orb in her hand",
+    "ash_monk": "an Ash Monk: a lean, soot-blackened warrior monk with a shaved head, ember eyes and fists wreathed in flame",
+    "flame_zealot": "a Flame Zealot: a gaunt cultist in an ash-grey robe and a pointed red hood with a charred mask, swinging a burning censer",
+    "burning_abbot": "the Burning Abbot: a heavy-set abbot in crimson and gold vestments with a tall gold mitre, gold spiked pauldrons and flames on his shoulders",
+    "bone_mother": "the Bone Mother: a towering skeletal matriarch with a crown of rib-bone spikes, a hood of grey rags and green soul-fire in her ribcage",
+    "rat_king": "the Rat King: a giant bloated plague rat wearing a crown of finger bones, a ragged cloak and green festering sores",
+    "grimfang": "Grimfang: an enormous black forest wolf, the pack's alpha, with a ridge of bristles, a scarred flank and a collar of bone",
+    "old_gullet": "Old Gullet: a hulking bloated drowned brute with a tiny head between huge shoulders, seaweed and barnacles, a fishing net on his back",
+    "pale_regent": "the Pale Regent: a crowned skeleton king with a gold crown set with a frost-blue gem, gold pauldrons, a crimson mantle and a glowing frost orb in his hand",
+    "camp_seer": "the Seer: a hooded woman in deep blue robes with a gold sash, holding a staff crowned by a pale crystal, seen from the front",
+    "camp_merchant": "the Merchant: a stout trader in a leather apron over a cream shirt and a red cap, hands on his belly, seen from the front",
+    "camp_gambler": "the Gambler: a lean man in a red coat and a wide-brimmed dark hat, seen from the front"
+  }
+}

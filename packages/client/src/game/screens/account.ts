@@ -1,0 +1,194 @@
+/**
+ * The online screen: sign in (guest, email and password, magic link, Google,
+ * Discord), unlock the online game with a key code, and start or continue an
+ * online run. The free offline game never needs any of it.
+ */
+import { CLASSES, cycleOf, loadRun } from '@grimfall/core';
+import { esc } from '../format';
+import { nav } from '../nav';
+import {
+  ApiError,
+  currentRun,
+  enterRun,
+  loadConfig,
+  online,
+  redeemKey,
+  refreshMe,
+  sendMagicLink,
+  signIn,
+  signInGuest,
+  signInWith,
+  signOut,
+  signUp,
+  type RunView,
+} from '../online';
+import { store } from '../store';
+import { confirm, toast } from '../ui';
+
+const view = {
+  loading: false,
+  error: '',
+  current: null as RunView | null,
+};
+
+/** Opens the online screen and fetches who is signed in. */
+export async function openOnline(): Promise<void> {
+  nav.go('online');
+  await refresh();
+}
+
+async function refresh(): Promise<void> {
+  view.loading = true;
+  view.error = '';
+  nav.render();
+  try {
+    if (!online.config) await loadConfig();
+    const me = await refreshMe();
+    view.current = me?.ownsOnline ? await currentRun() : null;
+  } catch (err) {
+    view.error = err instanceof ApiError && err.status >= 500 ? 'The server is having trouble. Try again in a minute.' : 'Can\'t reach the server. Check your connection and try again.';
+  } finally {
+    view.loading = false;
+    if (nav.view === 'online') nav.render();
+  }
+}
+
+function socialButtons(): string {
+  const s = online.config?.signIn;
+  return [
+    s?.google ? '<button data-action="acc-google">Continue with Google</button>' : '',
+    s?.discord ? '<button data-action="acc-discord">Continue with Discord</button>' : '',
+  ].join('');
+}
+
+function passwordForm(signUpOnly: boolean): string {
+  const magic = online.config?.signIn.magicLink;
+  return `<div class="acc-form">
+    ${signUpOnly ? '<input id="acc-name" type="text" placeholder="Display name" maxlength="32" autocomplete="nickname" />' : ''}
+    <input id="acc-email" type="email" placeholder="Email" autocomplete="email" />
+    <input id="acc-pass" type="password" placeholder="Password (8 or more characters)" autocomplete="${signUpOnly ? 'new-password' : 'current-password'}" />
+    <div class="acc-row">
+      ${signUpOnly ? '' : '<button data-action="acc-sign-in">Sign in</button>'}
+      <button data-action="acc-sign-up">${signUpOnly ? 'Save my account' : 'Create account'}</button>
+      ${magic ? '<button data-action="acc-magic">Email me a sign-in link</button>' : ''}
+    </div>
+  </div>`;
+}
+
+export function onlineHtml(): string {
+  const me = online.me;
+  let body: string;
+  if (view.loading && !me) {
+    body = `<p class="muted">${online.waking ? 'Waking the server. It sleeps when nobody plays, so this can take up to a minute…' : 'Connecting…'}</p>`;
+  } else if (view.error) {
+    body = `<p class="warn">${esc(view.error)}</p><div class="menu"><button class="primary" data-action="acc-retry">Try again</button></div>`;
+  } else if (!me) {
+    body = `<p>Sign in to play online. Your purchase, Codex and runs are kept on your account, on any device.</p>
+      <div class="menu">
+        <button class="primary" data-action="acc-guest">Play as a guest</button>
+        ${socialButtons()}
+      </div>
+      ${passwordForm(false)}`;
+  } else {
+    const who = me.user.guest ? 'a guest' : esc(me.user.name || me.user.email || 'you');
+    const keep = me.user.guest
+      ? `<div class="acc-box"><p class="warn small">A guest account lives only in this browser: clearing its data loses it. Save it with a login to keep everything:</p>${socialButtons()}${passwordForm(true)}</div>`
+      : '';
+    const unlock = me.ownsOnline
+      ? ''
+      : `<div class="acc-box">
+          <p>The online game (real Kings, seasons, Hardcore) is a one-time purchase. Enter your key code:</p>
+          <div class="acc-row"><input id="acc-key" type="text" placeholder="GRIM-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" /><button class="primary" data-action="acc-redeem">Unlock</button></div>
+          ${online.config?.buyUrl ? `<p class="small"><a href="${esc(online.config.buyUrl)}" target="_blank" rel="noopener">Buy Grimfall online on itch.io</a>: your key code comes with it.</p>` : ''}
+        </div>`;
+    const cur = view.current ? loadRun(view.current.state) : null;
+    const play = me.ownsOnline
+      ? `<div class="menu">
+          ${cur ? `<button class="primary big" data-action="acc-continue">Continue online run<span class="small muted">${esc(CLASSES[cur.classId]?.name ?? cur.classId)} · Round ${cur.round} (cycle ${cycleOf(cur.round)}) · Level ${cur.level}</span></button>` : ''}
+          <button class="${cur ? '' : 'primary '}big" data-action="acc-new">New online run</button>
+        </div>
+        <p class="muted small">${me.stats.runs} online run${me.stats.runs === 1 ? '' : 's'} · ${me.stats.crowns} crown${me.stats.crowns === 1 ? '' : 's'} · best round ${me.stats.bestRound || '–'} · ${me.stats.codex} runeword${me.stats.codex === 1 ? '' : 's'} in your Codex</p>`
+      : '';
+    body = `<p>Signed in as ${who}.</p>${play}${unlock}${keep}`;
+  }
+  return `<div class="screen title-screen online-screen">
+    <div class="title-block">
+      <h1 class="logo small-logo">GRIMFALL ONLINE</h1>
+      ${body}
+      <div class="acc-row acc-foot">
+        <button data-action="acc-back">Back</button>
+        ${me ? '<button data-action="acc-sign-out">Sign out</button>' : ''}
+      </div>
+    </div>
+  </div>`;
+}
+
+function field(id: string): string {
+  return (document.getElementById(id) as HTMLInputElement | null)?.value.trim() ?? '';
+}
+
+/** Runs a call, showing its error as a message instead of failing silently. */
+async function attempt(fn: () => Promise<unknown>, done?: string): Promise<boolean> {
+  try {
+    await fn();
+    if (done) toast(done, 'good');
+    return true;
+  } catch (err) {
+    toast(err instanceof Error ? err.message : 'That did not work', 'error');
+    return false;
+  }
+}
+
+export async function onOnlineClick(target: HTMLElement): Promise<boolean> {
+  const action = target.closest<HTMLElement>('[data-action]')?.dataset.action;
+  switch (action) {
+    case 'acc-back':
+      nav.go('title');
+      return true;
+    case 'acc-retry':
+      await refresh();
+      return true;
+    case 'acc-guest':
+      if (await attempt(signInGuest)) await refresh();
+      return true;
+    case 'acc-google':
+    case 'acc-discord':
+      await attempt(() => signInWith(action === 'acc-google' ? 'google' : 'discord'));
+      return true;
+    case 'acc-sign-in':
+      if (await attempt(() => signIn(field('acc-email'), field('acc-pass')))) await refresh();
+      return true;
+    case 'acc-sign-up':
+      if (await attempt(() => signUp(field('acc-name'), field('acc-email'), field('acc-pass')), 'Account saved')) await refresh();
+      return true;
+    case 'acc-magic':
+      await attempt(() => sendMagicLink(field('acc-email')), 'Check your email for the sign-in link');
+      return true;
+    case 'acc-redeem':
+      if (await attempt(() => redeemKey(field('acc-key')), 'Unlocked: welcome to Grimfall online')) await refresh();
+      return true;
+    case 'acc-sign-out':
+      if (await attempt(signOut)) {
+        if (store.onlineRun) store.leaveToTitle();
+        await refresh();
+      }
+      return true;
+    case 'acc-continue':
+      if (view.current) {
+        try {
+          store.enterOnline(enterRun(view.current));
+          nav.go('run');
+        } catch (err) {
+          toast(err instanceof Error ? err.message : 'That run can\'t be continued', 'error');
+        }
+      }
+      return true;
+    case 'acc-new':
+      if (view.current && !(await confirm('Start a new online run?', '<p>Your online run in progress will be abandoned.</p>', 'Abandon it'))) return true;
+      nav.onlinePick = true;
+      nav.go('classPick');
+      return true;
+    default:
+      return false;
+  }
+}

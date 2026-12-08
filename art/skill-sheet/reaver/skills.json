@@ -1,0 +1,187 @@
+{
+  "cell": 40,
+  "width": 816,
+  "height": 544,
+  "items": {
+    "reaver_rend": {
+      "x": 16,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "reaver_frenzy": {
+      "x": 96,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "reaver_lacerate": {
+      "x": 176,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "reaver_blood_frenzy": {
+      "x": 256,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "reaver_hemorrhage": {
+      "x": 336,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "reaver_feast": {
+      "x": 416,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "reaver_whirling_blades": {
+      "x": 496,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "reaver_open_wounds": {
+      "x": 576,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "reaver_bloodbath": {
+      "x": 656,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "reaver_exsanguinate": {
+      "x": 736,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "reaver_brute_force": {
+      "x": 16,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "reaver_battle_cry": {
+      "x": 96,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "reaver_shout": {
+      "x": 176,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "reaver_crushing_blow": {
+      "x": 256,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "reaver_mighty_swing": {
+      "x": 336,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "reaver_intimidate": {
+      "x": 416,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "reaver_war_drums": {
+      "x": 496,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "reaver_earthshaker": {
+      "x": 576,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "reaver_warlords_presence": {
+      "x": 656,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "reaver_berserk": {
+      "x": 736,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "reaver_toughness": {
+      "x": 16,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "reaver_shield_mastery": {
+      "x": 96,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "reaver_spikes": {
+      "x": 176,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "reaver_iron_skin": {
+      "x": 256,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "reaver_retaliate": {
+      "x": 336,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "reaver_resilience": {
+      "x": 416,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "reaver_second_wind": {
+      "x": 496,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "reaver_bulwark": {
+      "x": 576,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "reaver_barbed_hide": {
+      "x": 656,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "reaver_unbreakable": {
+      "x": 736,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    }
+  }
+}

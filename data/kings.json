@@ -1,0 +1,6 @@
+{
+  "note": "Dev-made Kings for the offline throne room. Each tier picks one build at random and fights at the tier's level.",
+  "pretender": { "level": 10, "builds": ["bleed_reaver", "thornwall_reaver", "pyre_reaver", "maul_reaver", "venom_huntress", "inferno_pyromancer", "plague_gravecaller", "zealot_templar", "blade_shadowblade"] },
+  "challenger": { "level": 11, "builds": ["bleed_reaver", "thornwall_reaver", "pyre_reaver", "maul_reaver", "venom_huntress", "inferno_pyromancer", "plague_gravecaller", "zealot_templar", "blade_shadowblade"] },
+  "king": { "level": 12, "builds": ["bleed_reaver", "thornwall_reaver", "pyre_reaver", "maul_reaver", "venom_huntress", "inferno_pyromancer", "plague_gravecaller", "zealot_templar", "blade_shadowblade"] }
+}

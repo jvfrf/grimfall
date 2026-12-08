@@ -1,0 +1,187 @@
+{
+  "cell": 40,
+  "width": 816,
+  "height": 544,
+  "items": {
+    "huntress_precision": {
+      "x": 16,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "huntress_quick_draw": {
+      "x": 96,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "huntress_multishot": {
+      "x": 176,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "huntress_keen_eye": {
+      "x": 256,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "huntress_long_shot": {
+      "x": 336,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "huntress_strafe": {
+      "x": 416,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "huntress_piercing_arrow": {
+      "x": 496,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "huntress_guided_arrow": {
+      "x": 576,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "huntress_deadeye": {
+      "x": 656,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "huntress_arrow_storm": {
+      "x": 736,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "huntress_poison_tips": {
+      "x": 16,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "huntress_toxic_coat": {
+      "x": 96,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "huntress_envenom": {
+      "x": 176,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "huntress_plague_javelin": {
+      "x": 256,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "huntress_lingering_venom": {
+      "x": 336,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "huntress_noxious_cloud": {
+      "x": 416,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "huntress_weakening_toxin": {
+      "x": 496,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "huntress_blight": {
+      "x": 576,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "huntress_rot": {
+      "x": 656,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "huntress_venom_mastery": {
+      "x": 736,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "huntress_evasion": {
+      "x": 16,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "huntress_hide_armor": {
+      "x": 96,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "huntress_fleet_foot": {
+      "x": 176,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "huntress_snare_trap": {
+      "x": 256,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "huntress_counter_shot": {
+      "x": 336,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "huntress_hunters_mark": {
+      "x": 416,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "huntress_second_skin": {
+      "x": 496,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "huntress_wild_instinct": {
+      "x": 576,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "huntress_mend_wounds": {
+      "x": 656,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "huntress_predator": {
+      "x": 736,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    }
+  }
+}

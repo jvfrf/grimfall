@@ -1,0 +1,2190 @@
+[
+  {
+    "id": "jagged",
+    "name": "Jagged",
+    "kind": "prefix",
+    "levelReq": 1,
+    "slots": [
+      "mainHand",
+      "charm"
+    ],
+    "tags": [],
+    "stats": {
+      "minDamage": [
+        1,
+        3
+      ],
+      "maxDamage": [
+        2,
+        5
+      ]
+    }
+  },
+  {
+    "id": "cruel",
+    "name": "Cruel",
+    "kind": "prefix",
+    "levelReq": 5,
+    "slots": [
+      "mainHand"
+    ],
+    "tags": [],
+    "stats": {
+      "damageBonus": [
+        10,
+        25
+      ]
+    }
+  },
+  {
+    "id": "sturdy",
+    "name": "Sturdy",
+    "kind": "prefix",
+    "levelReq": 1,
+    "slots": [
+      "helm",
+      "armor",
+      "offHand",
+      "gloves",
+      "boots",
+      "belt"
+    ],
+    "tags": [],
+    "stats": {
+      "armor": [
+        4,
+        12
+      ]
+    }
+  },
+  {
+    "id": "fortified",
+    "name": "Fortified",
+    "kind": "prefix",
+    "levelReq": 6,
+    "slots": [
+      "armor",
+      "offHand",
+      "helm"
+    ],
+    "tags": [],
+    "stats": {
+      "armor": [
+        12,
+        25
+      ]
+    }
+  },
+  {
+    "id": "vital",
+    "name": "Vital",
+    "kind": "prefix",
+    "levelReq": 1,
+    "slots": [
+      "helm",
+      "armor",
+      "offHand",
+      "gloves",
+      "boots",
+      "belt",
+      "ring",
+      "amulet",
+      "charm"
+    ],
+    "tags": [],
+    "stats": {
+      "maxHp": [
+        10,
+        30
+      ]
+    }
+  },
+  {
+    "id": "burning",
+    "name": "Burning",
+    "kind": "prefix",
+    "levelReq": 2,
+    "slots": [
+      "mainHand",
+      "gloves",
+      "ring",
+      "amulet",
+      "charm"
+    ],
+    "tags": [
+      "fire"
+    ],
+    "stats": {
+      "fireDamage": [
+        1,
+        4
+      ]
+    }
+  },
+  {
+    "id": "frozen",
+    "name": "Frozen",
+    "kind": "prefix",
+    "levelReq": 3,
+    "slots": [
+      "mainHand",
+      "ring",
+      "amulet",
+      "charm"
+    ],
+    "tags": [
+      "cold"
+    ],
+    "stats": {
+      "coldDamage": [
+        1,
+        3
+      ]
+    }
+  },
+  {
+    "id": "shocking",
+    "name": "Shocking",
+    "kind": "prefix",
+    "levelReq": 3,
+    "slots": [
+      "mainHand",
+      "gloves",
+      "ring",
+      "amulet",
+      "charm"
+    ],
+    "tags": [
+      "lightning"
+    ],
+    "stats": {
+      "lightningDamage": [
+        2,
+        6
+      ]
+    }
+  },
+  {
+    "id": "venomous",
+    "name": "Venomous",
+    "kind": "prefix",
+    "levelReq": 3,
+    "slots": [
+      "mainHand",
+      "ring",
+      "amulet",
+      "charm"
+    ],
+    "tags": [
+      "poison"
+    ],
+    "stats": {
+      "poisonDamage": [
+        1,
+        4
+      ]
+    }
+  },
+  {
+    "id": "serrated",
+    "name": "Serrated",
+    "kind": "prefix",
+    "levelReq": 2,
+    "slots": [
+      "mainHand",
+      "gloves",
+      "charm"
+    ],
+    "tags": [
+      "bleed"
+    ],
+    "stats": {
+      "bleedChance": [
+        5,
+        12
+      ]
+    }
+  },
+  {
+    "id": "spiked",
+    "name": "Spiked",
+    "kind": "prefix",
+    "levelReq": 3,
+    "slots": [
+      "armor",
+      "offHand",
+      "helm"
+    ],
+    "tags": [
+      "thorns"
+    ],
+    "stats": {
+      "thorns": [
+        1,
+        3
+      ]
+    }
+  },
+  {
+    "id": "cleaving",
+    "name": "Cleaving",
+    "kind": "prefix",
+    "levelReq": 4,
+    "slots": [
+      "mainHand"
+    ],
+    "tags": [
+      "area"
+    ],
+    "stats": {
+      "cleave": [
+        15,
+        30
+      ]
+    }
+  },
+  {
+    "id": "of_haste",
+    "name": "of Haste",
+    "kind": "suffix",
+    "levelReq": 2,
+    "slots": [
+      "mainHand",
+      "gloves",
+      "boots",
+      "ring"
+    ],
+    "tags": [
+      "speed"
+    ],
+    "stats": {
+      "attackSpeed": [
+        0.05,
+        0.12
+      ]
+    }
+  },
+  {
+    "id": "of_precision",
+    "name": "of Precision",
+    "kind": "suffix",
+    "levelReq": 2,
+    "slots": [
+      "helm",
+      "gloves",
+      "ring",
+      "amulet",
+      "charm"
+    ],
+    "tags": [
+      "crit"
+    ],
+    "stats": {
+      "critChance": [
+        2,
+        5
+      ]
+    }
+  },
+  {
+    "id": "of_slaughter",
+    "name": "of Slaughter",
+    "kind": "suffix",
+    "levelReq": 5,
+    "slots": [
+      "mainHand",
+      "amulet"
+    ],
+    "tags": [
+      "crit"
+    ],
+    "stats": {
+      "critMultiplier": [
+        10,
+        25
+      ]
+    }
+  },
+  {
+    "id": "of_the_leech",
+    "name": "of the Leech",
+    "kind": "suffix",
+    "levelReq": 4,
+    "slots": [
+      "mainHand",
+      "gloves",
+      "ring",
+      "amulet"
+    ],
+    "tags": [],
+    "stats": {
+      "lifeSteal": [
+        2,
+        5
+      ]
+    }
+  },
+  {
+    "id": "of_warding",
+    "name": "of Warding",
+    "kind": "suffix",
+    "levelReq": 1,
+    "slots": [
+      "offHand"
+    ],
+    "tags": [
+      "block"
+    ],
+    "stats": {
+      "blockChance": [
+        3,
+        8
+      ]
+    }
+  },
+  {
+    "id": "of_evasion",
+    "name": "of Evasion",
+    "kind": "suffix",
+    "levelReq": 3,
+    "slots": [
+      "boots",
+      "belt",
+      "armor"
+    ],
+    "tags": [],
+    "stats": {
+      "dodgeChance": [
+        3,
+        7
+      ]
+    }
+  },
+  {
+    "id": "of_life",
+    "name": "of Life",
+    "kind": "suffix",
+    "levelReq": 3,
+    "slots": [
+      "armor",
+      "belt",
+      "amulet",
+      "helm",
+      "charm"
+    ],
+    "tags": [],
+    "stats": {
+      "maxHp": [
+        15,
+        40
+      ]
+    }
+  },
+  {
+    "id": "of_the_salamander",
+    "name": "of the Salamander",
+    "kind": "suffix",
+    "levelReq": 1,
+    "slots": [
+      "helm",
+      "armor",
+      "offHand",
+      "boots",
+      "belt",
+      "ring",
+      "amulet",
+      "charm"
+    ],
+    "tags": [],
+    "stats": {
+      "fireResist": [
+        10,
+        25
+      ]
+    },
+    "weight": 4
+  },
+  {
+    "id": "of_the_viper",
+    "name": "of the Viper",
+    "kind": "suffix",
+    "levelReq": 1,
+    "slots": [
+      "helm",
+      "armor",
+      "offHand",
+      "boots",
+      "belt",
+      "ring",
+      "amulet",
+      "charm"
+    ],
+    "tags": [],
+    "stats": {
+      "poisonResist": [
+        10,
+        25
+      ]
+    },
+    "weight": 4
+  },
+  {
+    "id": "of_resistance",
+    "name": "of Resistance",
+    "kind": "suffix",
+    "levelReq": 6,
+    "slots": [
+      "armor",
+      "offHand",
+      "amulet",
+      "ring",
+      "charm"
+    ],
+    "tags": [],
+    "stats": {
+      "fireResist": [
+        5,
+        12
+      ],
+      "coldResist": [
+        5,
+        12
+      ],
+      "lightningResist": [
+        5,
+        12
+      ],
+      "poisonResist": [
+        5,
+        12
+      ]
+    },
+    "weight": 6
+  },
+  {
+    "id": "of_embers",
+    "name": "of Embers",
+    "kind": "suffix",
+    "levelReq": 4,
+    "slots": [
+      "mainHand",
+      "gloves"
+    ],
+    "tags": [
+      "fire",
+      "crit"
+    ],
+    "trigger": {
+      "when": {
+        "on": "crit"
+      },
+      "effect": {
+        "do": "damage",
+        "type": "fire",
+        "amount": 0
+      },
+      "text": "On crit: deal {value} Fire damage",
+      "roll": [
+        6,
+        14
+      ]
+    }
+  },
+  {
+    "id": "of_retribution",
+    "name": "of Retribution",
+    "kind": "suffix",
+    "levelReq": 3,
+    "slots": [
+      "offHand"
+    ],
+    "tags": [
+      "block"
+    ],
+    "trigger": {
+      "when": {
+        "on": "block"
+      },
+      "effect": {
+        "do": "damage",
+        "type": "physical",
+        "amount": 0
+      },
+      "text": "On block: deal {value} damage",
+      "roll": [
+        6,
+        14
+      ]
+    }
+  },
+  {
+    "id": "of_rending",
+    "name": "of Rending",
+    "kind": "suffix",
+    "levelReq": 3,
+    "slots": [
+      "mainHand"
+    ],
+    "tags": [
+      "bleed"
+    ],
+    "trigger": {
+      "when": {
+        "on": "hit",
+        "every": 3
+      },
+      "effect": {
+        "do": "applyStatus",
+        "status": "bleed",
+        "stacks": 0
+      },
+      "text": "Every 3rd hit: apply {value} Bleed",
+      "roll": [
+        1,
+        2
+      ]
+    }
+  },
+  {
+    "id": "of_second_wind",
+    "name": "of Second Wind",
+    "kind": "suffix",
+    "levelReq": 5,
+    "slots": [
+      "armor",
+      "amulet",
+      "belt"
+    ],
+    "tags": [],
+    "trigger": {
+      "when": {
+        "on": "belowHp",
+        "percent": 40
+      },
+      "effect": {
+        "do": "heal",
+        "percent": 0
+      },
+      "text": "Below 40% HP: heal {value}% of max HP",
+      "roll": [
+        6,
+        12
+      ]
+    }
+  },
+  {
+    "id": "of_fury",
+    "name": "of Fury",
+    "kind": "suffix",
+    "levelReq": 4,
+    "slots": [
+      "helm",
+      "gloves"
+    ],
+    "tags": [
+      "speed"
+    ],
+    "trigger": {
+      "when": {
+        "on": "belowHp",
+        "percent": 50
+      },
+      "effect": {
+        "do": "buff",
+        "stat": "attackSpeed",
+        "amount": 0,
+        "seconds": 6
+      },
+      "text": "Below 50% HP: +{value} attacks per second for 6 seconds",
+      "roll": [
+        0.2,
+        0.4
+      ]
+    }
+  },
+  {
+    "id": "deadly",
+    "name": "Deadly",
+    "kind": "prefix",
+    "levelReq": 6,
+    "slots": [
+      "mainHand",
+      "charm"
+    ],
+    "tags": [],
+    "stats": {
+      "minDamage": [
+        2,
+        5
+      ],
+      "maxDamage": [
+        4,
+        9
+      ]
+    }
+  },
+  {
+    "id": "vicious",
+    "name": "Vicious",
+    "kind": "prefix",
+    "levelReq": 10,
+    "slots": [
+      "mainHand"
+    ],
+    "tags": [],
+    "stats": {
+      "minDamage": [
+        4,
+        8
+      ],
+      "maxDamage": [
+        7,
+        14
+      ]
+    }
+  },
+  {
+    "id": "savage",
+    "name": "Savage",
+    "kind": "prefix",
+    "levelReq": 1,
+    "slots": [
+      "mainHand"
+    ],
+    "tags": [],
+    "stats": {
+      "damageBonus": [
+        5,
+        12
+      ]
+    }
+  },
+  {
+    "id": "merciless",
+    "name": "Merciless",
+    "kind": "prefix",
+    "levelReq": 10,
+    "slots": [
+      "mainHand"
+    ],
+    "tags": [],
+    "stats": {
+      "damageBonus": [
+        25,
+        40
+      ]
+    }
+  },
+  {
+    "id": "ironclad",
+    "name": "Ironclad",
+    "kind": "prefix",
+    "levelReq": 10,
+    "slots": [
+      "armor",
+      "offHand",
+      "helm"
+    ],
+    "tags": [],
+    "stats": {
+      "armor": [
+        25,
+        45
+      ]
+    }
+  },
+  {
+    "id": "robust",
+    "name": "Robust",
+    "kind": "prefix",
+    "levelReq": 5,
+    "slots": [
+      "mainHand",
+      "offHand",
+      "helm",
+      "armor",
+      "gloves",
+      "belt",
+      "boots",
+      "ring",
+      "amulet",
+      "charm"
+    ],
+    "tags": [],
+    "stats": {
+      "maxHp": [
+        25,
+        45
+      ]
+    }
+  },
+  {
+    "id": "titans",
+    "name": "Titan's",
+    "kind": "prefix",
+    "levelReq": 10,
+    "slots": [
+      "armor",
+      "helm",
+      "belt",
+      "amulet",
+      "offHand"
+    ],
+    "tags": [],
+    "stats": {
+      "maxHp": [
+        45,
+        70
+      ]
+    }
+  },
+  {
+    "id": "blazing",
+    "name": "Blazing",
+    "kind": "prefix",
+    "levelReq": 6,
+    "slots": [
+      "mainHand",
+      "gloves",
+      "ring",
+      "amulet",
+      "charm"
+    ],
+    "tags": [
+      "fire"
+    ],
+    "stats": {
+      "fireDamage": [
+        3,
+        7
+      ]
+    }
+  },
+  {
+    "id": "infernal",
+    "name": "Infernal",
+    "kind": "prefix",
+    "levelReq": 10,
+    "slots": [
+      "mainHand",
+      "gloves",
+      "ring",
+      "amulet"
+    ],
+    "tags": [
+      "fire"
+    ],
+    "stats": {
+      "fireDamage": [
+        6,
+        12
+      ]
+    }
+  },
+  {
+    "id": "glacial",
+    "name": "Glacial",
+    "kind": "prefix",
+    "levelReq": 8,
+    "slots": [
+      "mainHand",
+      "ring",
+      "amulet",
+      "charm"
+    ],
+    "tags": [
+      "cold"
+    ],
+    "stats": {
+      "coldDamage": [
+        3,
+        7
+      ]
+    }
+  },
+  {
+    "id": "thundering",
+    "name": "Thundering",
+    "kind": "prefix",
+    "levelReq": 8,
+    "slots": [
+      "mainHand",
+      "gloves",
+      "ring",
+      "amulet",
+      "charm"
+    ],
+    "tags": [
+      "lightning"
+    ],
+    "stats": {
+      "lightningDamage": [
+        4,
+        12
+      ]
+    }
+  },
+  {
+    "id": "pestilent",
+    "name": "Pestilent",
+    "kind": "prefix",
+    "levelReq": 8,
+    "slots": [
+      "mainHand",
+      "ring",
+      "amulet",
+      "charm"
+    ],
+    "tags": [
+      "poison"
+    ],
+    "stats": {
+      "poisonDamage": [
+        3,
+        8
+      ]
+    }
+  },
+  {
+    "id": "barbed",
+    "name": "Barbed",
+    "kind": "prefix",
+    "levelReq": 7,
+    "slots": [
+      "mainHand",
+      "gloves",
+      "charm"
+    ],
+    "tags": [
+      "bleed"
+    ],
+    "stats": {
+      "bleedChance": [
+        12,
+        20
+      ]
+    }
+  },
+  {
+    "id": "thorned",
+    "name": "Thorned",
+    "kind": "prefix",
+    "levelReq": 8,
+    "slots": [
+      "armor",
+      "offHand",
+      "helm"
+    ],
+    "tags": [
+      "thorns"
+    ],
+    "stats": {
+      "thorns": [
+        3,
+        7
+      ]
+    }
+  },
+  {
+    "id": "sweeping",
+    "name": "Sweeping",
+    "kind": "prefix",
+    "levelReq": 9,
+    "slots": [
+      "mainHand"
+    ],
+    "tags": [
+      "area"
+    ],
+    "stats": {
+      "cleave": [
+        25,
+        45
+      ]
+    }
+  },
+  {
+    "id": "hallowed",
+    "name": "Hallowed",
+    "kind": "prefix",
+    "levelReq": 3,
+    "slots": [
+      "mainHand",
+      "offHand",
+      "amulet"
+    ],
+    "tags": [
+      "holy"
+    ],
+    "stats": {
+      "holyDamage": [
+        1,
+        3
+      ]
+    },
+    "weight": 6
+  },
+  {
+    "id": "sanctified",
+    "name": "Sanctified",
+    "kind": "prefix",
+    "levelReq": 8,
+    "slots": [
+      "mainHand",
+      "offHand",
+      "amulet"
+    ],
+    "tags": [
+      "holy"
+    ],
+    "stats": {
+      "holyDamage": [
+        3,
+        7
+      ]
+    },
+    "weight": 6
+  },
+  {
+    "id": "arcane",
+    "name": "Arcane",
+    "kind": "prefix",
+    "levelReq": 4,
+    "slots": [
+      "mainHand",
+      "offHand",
+      "amulet",
+      "ring",
+      "charm"
+    ],
+    "tags": [],
+    "stats": {
+      "elementalBonus": [
+        5,
+        12
+      ]
+    },
+    "weight": 7
+  },
+  {
+    "id": "sorcerous",
+    "name": "Sorcerous",
+    "kind": "prefix",
+    "levelReq": 10,
+    "slots": [
+      "mainHand",
+      "offHand",
+      "amulet"
+    ],
+    "tags": [],
+    "stats": {
+      "elementalBonus": [
+        12,
+        25
+      ]
+    },
+    "weight": 7
+  },
+  {
+    "id": "smoldering",
+    "name": "Smoldering",
+    "kind": "prefix",
+    "levelReq": 4,
+    "slots": [
+      "mainHand",
+      "gloves",
+      "amulet",
+      "charm"
+    ],
+    "tags": [
+      "fire"
+    ],
+    "stats": {
+      "burnPower": [
+        10,
+        25
+      ]
+    },
+    "weight": 5
+  },
+  {
+    "id": "festering",
+    "name": "Festering",
+    "kind": "prefix",
+    "levelReq": 4,
+    "slots": [
+      "mainHand",
+      "gloves",
+      "amulet",
+      "charm"
+    ],
+    "tags": [
+      "poison"
+    ],
+    "stats": {
+      "poisonPower": [
+        10,
+        25
+      ]
+    },
+    "weight": 5
+  },
+  {
+    "id": "hemorrhaging",
+    "name": "Hemorrhaging",
+    "kind": "prefix",
+    "levelReq": 5,
+    "slots": [
+      "mainHand",
+      "gloves",
+      "amulet",
+      "charm"
+    ],
+    "tags": [
+      "bleed"
+    ],
+    "stats": {
+      "bleedPower": [
+        10,
+        25
+      ]
+    },
+    "weight": 5
+  },
+  {
+    "id": "far_sighted",
+    "name": "Far-Sighted",
+    "kind": "prefix",
+    "levelReq": 5,
+    "slots": [
+      "mainHand",
+      "offHand"
+    ],
+    "tags": [
+      "ranged"
+    ],
+    "stats": {
+      "distance": [
+        0.25,
+        0.5
+      ]
+    },
+    "looks": [
+      "bow",
+      "quiver"
+    ]
+  },
+  {
+    "id": "stonehide",
+    "name": "Stonehide",
+    "kind": "prefix",
+    "levelReq": 8,
+    "slots": [
+      "armor",
+      "offHand",
+      "helm",
+      "belt"
+    ],
+    "tags": [],
+    "stats": {
+      "damageTaken": [
+        -6,
+        -3
+      ]
+    },
+    "weight": 6
+  },
+  {
+    "id": "of_swiftness",
+    "name": "of Swiftness",
+    "kind": "suffix",
+    "levelReq": 8,
+    "slots": [
+      "mainHand",
+      "gloves",
+      "boots",
+      "ring"
+    ],
+    "tags": [
+      "speed"
+    ],
+    "stats": {
+      "attackSpeed": [
+        0.1,
+        0.2
+      ]
+    }
+  },
+  {
+    "id": "of_deadliness",
+    "name": "of Deadliness",
+    "kind": "suffix",
+    "levelReq": 8,
+    "slots": [
+      "helm",
+      "gloves",
+      "ring",
+      "amulet",
+      "mainHand"
+    ],
+    "tags": [
+      "crit"
+    ],
+    "stats": {
+      "critChance": [
+        5,
+        9
+      ]
+    }
+  },
+  {
+    "id": "of_carnage",
+    "name": "of Carnage",
+    "kind": "suffix",
+    "levelReq": 10,
+    "slots": [
+      "mainHand",
+      "amulet"
+    ],
+    "tags": [
+      "crit"
+    ],
+    "stats": {
+      "critMultiplier": [
+        25,
+        50
+      ]
+    }
+  },
+  {
+    "id": "of_the_vampire",
+    "name": "of the Vampire",
+    "kind": "suffix",
+    "levelReq": 9,
+    "slots": [
+      "mainHand",
+      "gloves",
+      "ring",
+      "amulet"
+    ],
+    "tags": [],
+    "stats": {
+      "lifeSteal": [
+        5,
+        9
+      ]
+    }
+  },
+  {
+    "id": "of_the_bulwark",
+    "name": "of the Bulwark",
+    "kind": "suffix",
+    "levelReq": 7,
+    "slots": [
+      "offHand"
+    ],
+    "tags": [
+      "block"
+    ],
+    "stats": {
+      "blockChance": [
+        8,
+        14
+      ]
+    }
+  },
+  {
+    "id": "of_the_wind",
+    "name": "of the Wind",
+    "kind": "suffix",
+    "levelReq": 8,
+    "slots": [
+      "boots",
+      "belt",
+      "armor"
+    ],
+    "tags": [],
+    "stats": {
+      "dodgeChance": [
+        6,
+        11
+      ]
+    }
+  },
+  {
+    "id": "of_the_giant",
+    "name": "of the Giant",
+    "kind": "suffix",
+    "levelReq": 9,
+    "slots": [
+      "armor",
+      "belt",
+      "amulet",
+      "helm"
+    ],
+    "tags": [],
+    "stats": {
+      "maxHp": [
+        40,
+        70
+      ]
+    }
+  },
+  {
+    "id": "of_the_yeti",
+    "name": "of the Yeti",
+    "kind": "suffix",
+    "levelReq": 1,
+    "slots": [
+      "mainHand",
+      "offHand",
+      "helm",
+      "armor",
+      "gloves",
+      "belt",
+      "boots",
+      "ring",
+      "amulet",
+      "charm"
+    ],
+    "tags": [],
+    "stats": {
+      "coldResist": [
+        10,
+        25
+      ]
+    },
+    "weight": 4
+  },
+  {
+    "id": "of_grounding",
+    "name": "of Grounding",
+    "kind": "suffix",
+    "levelReq": 1,
+    "slots": [
+      "mainHand",
+      "offHand",
+      "helm",
+      "armor",
+      "gloves",
+      "belt",
+      "boots",
+      "ring",
+      "amulet",
+      "charm"
+    ],
+    "tags": [],
+    "stats": {
+      "lightningResist": [
+        10,
+        25
+      ]
+    },
+    "weight": 4
+  },
+  {
+    "id": "of_the_phoenix",
+    "name": "of the Phoenix",
+    "kind": "suffix",
+    "levelReq": 8,
+    "slots": [
+      "armor",
+      "helm",
+      "offHand",
+      "gloves",
+      "belt",
+      "boots",
+      "ring",
+      "amulet",
+      "charm"
+    ],
+    "tags": [],
+    "stats": {
+      "fireResist": [
+        25,
+        40
+      ]
+    },
+    "weight": 4
+  },
+  {
+    "id": "of_the_glacier",
+    "name": "of the Glacier",
+    "kind": "suffix",
+    "levelReq": 8,
+    "slots": [
+      "armor",
+      "helm",
+      "offHand",
+      "gloves",
+      "belt",
+      "boots",
+      "ring",
+      "amulet",
+      "charm"
+    ],
+    "tags": [],
+    "stats": {
+      "coldResist": [
+        25,
+        40
+      ]
+    },
+    "weight": 4
+  },
+  {
+    "id": "of_the_thunderhead",
+    "name": "of the Thunderhead",
+    "kind": "suffix",
+    "levelReq": 8,
+    "slots": [
+      "armor",
+      "helm",
+      "offHand",
+      "gloves",
+      "belt",
+      "boots",
+      "ring",
+      "amulet",
+      "charm"
+    ],
+    "tags": [],
+    "stats": {
+      "lightningResist": [
+        25,
+        40
+      ]
+    },
+    "weight": 4
+  },
+  {
+    "id": "of_the_cobra",
+    "name": "of the Cobra",
+    "kind": "suffix",
+    "levelReq": 8,
+    "slots": [
+      "armor",
+      "helm",
+      "offHand",
+      "gloves",
+      "belt",
+      "boots",
+      "ring",
+      "amulet",
+      "charm"
+    ],
+    "tags": [],
+    "stats": {
+      "poisonResist": [
+        25,
+        40
+      ]
+    },
+    "weight": 4
+  },
+  {
+    "id": "of_the_prism",
+    "name": "of the Prism",
+    "kind": "suffix",
+    "levelReq": 11,
+    "slots": [
+      "armor",
+      "offHand",
+      "amulet",
+      "ring",
+      "charm"
+    ],
+    "tags": [],
+    "stats": {
+      "fireResist": [
+        12,
+        20
+      ],
+      "coldResist": [
+        12,
+        20
+      ],
+      "lightningResist": [
+        12,
+        20
+      ],
+      "poisonResist": [
+        12,
+        20
+      ]
+    },
+    "weight": 6
+  },
+  {
+    "id": "of_regeneration",
+    "name": "of Regeneration",
+    "kind": "suffix",
+    "levelReq": 5,
+    "slots": [
+      "armor",
+      "helm",
+      "belt",
+      "amulet",
+      "ring"
+    ],
+    "tags": [],
+    "stats": {
+      "lifeRegen": [
+        0.2,
+        0.4
+      ]
+    },
+    "weight": 6
+  },
+  {
+    "id": "of_the_whale",
+    "name": "of the Whale",
+    "kind": "suffix",
+    "levelReq": 7,
+    "slots": [
+      "armor",
+      "belt",
+      "helm",
+      "amulet"
+    ],
+    "tags": [],
+    "stats": {
+      "lifeBonus": [
+        5,
+        10
+      ]
+    },
+    "weight": 6
+  },
+  {
+    "id": "of_frostbite",
+    "name": "of Frostbite",
+    "kind": "suffix",
+    "levelReq": 3,
+    "slots": [
+      "mainHand",
+      "gloves"
+    ],
+    "tags": [
+      "cold"
+    ],
+    "trigger": {
+      "when": {
+        "on": "hit",
+        "every": 4
+      },
+      "effect": {
+        "do": "applyStatus",
+        "status": "chill",
+        "stacks": 1
+      },
+      "text": "Every 4th hit: apply {value} Chill",
+      "roll": [
+        1,
+        2
+      ]
+    },
+    "weight": 5
+  },
+  {
+    "id": "of_sparks",
+    "name": "of Sparks",
+    "kind": "suffix",
+    "levelReq": 3,
+    "slots": [
+      "mainHand",
+      "gloves",
+      "ring"
+    ],
+    "tags": [
+      "lightning",
+      "crit"
+    ],
+    "trigger": {
+      "when": {
+        "on": "crit"
+      },
+      "effect": {
+        "do": "damage",
+        "type": "lightning",
+        "amount": 8
+      },
+      "text": "On crit: deal {value} Lightning damage",
+      "roll": [
+        8,
+        18
+      ]
+    },
+    "weight": 5
+  },
+  {
+    "id": "of_venom",
+    "name": "of Venom",
+    "kind": "suffix",
+    "levelReq": 3,
+    "slots": [
+      "mainHand",
+      "gloves"
+    ],
+    "tags": [
+      "poison"
+    ],
+    "trigger": {
+      "when": {
+        "on": "hit",
+        "every": 3
+      },
+      "effect": {
+        "do": "applyStatus",
+        "status": "poison",
+        "stacks": 2
+      },
+      "text": "Every 3rd hit: apply {value} Poison",
+      "roll": [
+        2,
+        3
+      ]
+    },
+    "weight": 5
+  },
+  {
+    "id": "of_the_pyre",
+    "name": "of the Pyre",
+    "kind": "suffix",
+    "levelReq": 7,
+    "slots": [
+      "mainHand"
+    ],
+    "tags": [
+      "fire",
+      "area"
+    ],
+    "trigger": {
+      "when": {
+        "on": "hit",
+        "every": 5
+      },
+      "effect": {
+        "do": "damage",
+        "type": "fire",
+        "amount": 8,
+        "area": true
+      },
+      "text": "Every 5th hit: deal {value} Fire damage to every enemy",
+      "roll": [
+        8,
+        16
+      ]
+    },
+    "weight": 5
+  },
+  {
+    "id": "of_thunder",
+    "name": "of Thunder",
+    "kind": "suffix",
+    "levelReq": 6,
+    "slots": [
+      "mainHand",
+      "amulet"
+    ],
+    "tags": [
+      "lightning"
+    ],
+    "trigger": {
+      "when": {
+        "on": "every",
+        "seconds": 6
+      },
+      "effect": {
+        "do": "damage",
+        "type": "lightning",
+        "amount": 10
+      },
+      "text": "Every 6 seconds: deal {value} Lightning damage",
+      "roll": [
+        10,
+        22
+      ]
+    },
+    "weight": 5
+  },
+  {
+    "id": "of_smiting",
+    "name": "of Smiting",
+    "kind": "suffix",
+    "levelReq": 4,
+    "slots": [
+      "mainHand",
+      "offHand"
+    ],
+    "tags": [
+      "holy"
+    ],
+    "trigger": {
+      "when": {
+        "on": "hit",
+        "every": 4
+      },
+      "effect": {
+        "do": "damage",
+        "type": "holy",
+        "amount": 6
+      },
+      "text": "Every 4th hit: deal {value} Holy damage",
+      "roll": [
+        6,
+        14
+      ]
+    },
+    "weight": 5
+  },
+  {
+    "id": "of_the_bastion",
+    "name": "of the Bastion",
+    "kind": "suffix",
+    "levelReq": 5,
+    "slots": [
+      "offHand",
+      "armor"
+    ],
+    "tags": [],
+    "trigger": {
+      "when": {
+        "on": "fightStart"
+      },
+      "effect": {
+        "do": "barrier",
+        "percent": 5
+      },
+      "text": "At the start of the fight: a barrier of {value}% of max HP",
+      "roll": [
+        5,
+        12
+      ]
+    },
+    "weight": 5
+  },
+  {
+    "id": "of_stoneskin",
+    "name": "of Stoneskin",
+    "kind": "suffix",
+    "levelReq": 4,
+    "slots": [
+      "armor",
+      "helm"
+    ],
+    "tags": [],
+    "trigger": {
+      "when": {
+        "on": "belowHp",
+        "percent": 50
+      },
+      "effect": {
+        "do": "buff",
+        "stat": "armor",
+        "amount": 15,
+        "seconds": 8
+      },
+      "text": "Below 50% HP: +{value} armor for 8 seconds",
+      "roll": [
+        15,
+        35
+      ]
+    },
+    "weight": 5
+  },
+  {
+    "id": "of_spite",
+    "name": "of Spite",
+    "kind": "suffix",
+    "levelReq": 4,
+    "slots": [
+      "offHand"
+    ],
+    "tags": [
+      "block",
+      "bleed"
+    ],
+    "trigger": {
+      "when": {
+        "on": "block"
+      },
+      "effect": {
+        "do": "applyStatus",
+        "status": "bleed",
+        "stacks": 1
+      },
+      "text": "On block: apply {value} Bleed",
+      "roll": [
+        1,
+        2
+      ]
+    },
+    "weight": 5
+  },
+  {
+    "id": "of_shadows",
+    "name": "of Shadows",
+    "kind": "suffix",
+    "levelReq": 5,
+    "slots": [
+      "boots",
+      "armor"
+    ],
+    "tags": [],
+    "trigger": {
+      "when": {
+        "on": "dodge"
+      },
+      "effect": {
+        "do": "buff",
+        "stat": "damageBonus",
+        "amount": 10,
+        "seconds": 4
+      },
+      "text": "On dodge: +{value}% damage for 4 seconds",
+      "roll": [
+        10,
+        20
+      ]
+    },
+    "weight": 5
+  },
+  {
+    "id": "of_the_fox",
+    "name": "of the Fox",
+    "kind": "suffix",
+    "levelReq": 3,
+    "slots": [
+      "boots"
+    ],
+    "tags": [],
+    "trigger": {
+      "when": {
+        "on": "dodge"
+      },
+      "effect": {
+        "do": "damage",
+        "type": "physical",
+        "amount": 6
+      },
+      "text": "On dodge: deal {value} damage",
+      "roll": [
+        6,
+        14
+      ]
+    },
+    "weight": 5
+  },
+  {
+    "id": "of_mending",
+    "name": "of Mending",
+    "kind": "suffix",
+    "levelReq": 6,
+    "slots": [
+      "belt",
+      "amulet",
+      "ring"
+    ],
+    "tags": [],
+    "trigger": {
+      "when": {
+        "on": "every",
+        "seconds": 10
+      },
+      "effect": {
+        "do": "heal",
+        "percent": 2
+      },
+      "text": "Every 10 seconds: heal {value}% of max HP",
+      "roll": [
+        2,
+        4
+      ]
+    },
+    "weight": 5
+  },
+  {
+    "id": "of_the_wolf",
+    "name": "of the Wolf",
+    "kind": "suffix",
+    "levelReq": 3,
+    "slots": [
+      "helm",
+      "gloves"
+    ],
+    "tags": [],
+    "trigger": {
+      "when": {
+        "on": "fightStart"
+      },
+      "effect": {
+        "do": "buff",
+        "stat": "damageBonus",
+        "amount": 10,
+        "seconds": 8
+      },
+      "text": "At the start of the fight: +{value}% damage for 8 seconds",
+      "roll": [
+        10,
+        25
+      ]
+    },
+    "weight": 5
+  },
+  {
+    "id": "of_the_cheetah",
+    "name": "of the Cheetah",
+    "kind": "suffix",
+    "levelReq": 5,
+    "slots": [
+      "boots"
+    ],
+    "tags": [
+      "speed"
+    ],
+    "trigger": {
+      "when": {
+        "on": "fightStart"
+      },
+      "effect": {
+        "do": "buff",
+        "stat": "attackSpeed",
+        "amount": 0.2,
+        "seconds": 6
+      },
+      "text": "At the start of the fight: +{value} attacks per second for 6 seconds",
+      "roll": [
+        0.2,
+        0.4
+      ]
+    },
+    "weight": 5
+  },
+  {
+    "id": "of_withering",
+    "name": "of Withering",
+    "kind": "suffix",
+    "levelReq": 5,
+    "slots": [
+      "mainHand",
+      "amulet"
+    ],
+    "tags": [
+      "curse"
+    ],
+    "trigger": {
+      "when": {
+        "on": "hit",
+        "every": 5
+      },
+      "effect": {
+        "do": "curse",
+        "stat": "armor",
+        "amount": 8,
+        "seconds": 5
+      },
+      "text": "Every 5th hit: the enemy loses {value} armor for 5 seconds",
+      "roll": [
+        8,
+        20
+      ]
+    },
+    "weight": 5
+  },
+  {
+    "id": "of_weakness",
+    "name": "of Weakness",
+    "kind": "suffix",
+    "levelReq": 6,
+    "slots": [
+      "helm",
+      "amulet"
+    ],
+    "tags": [
+      "curse"
+    ],
+    "trigger": {
+      "when": {
+        "on": "fightStart"
+      },
+      "effect": {
+        "do": "curse",
+        "stat": "damageBonus",
+        "amount": 10,
+        "seconds": 10
+      },
+      "text": "At the start of the fight: the enemy loses {value}% damage for 10 seconds",
+      "roll": [
+        10,
+        20
+      ]
+    },
+    "weight": 5
+  },
+  {
+    "id": "of_the_sanctuary",
+    "name": "of the Sanctuary",
+    "kind": "suffix",
+    "levelReq": 6,
+    "slots": [
+      "amulet",
+      "armor"
+    ],
+    "tags": [],
+    "trigger": {
+      "when": {
+        "on": "statusStacks",
+        "statuses": [
+          "bleed",
+          "poison"
+        ],
+        "stacks": 4
+      },
+      "effect": {
+        "do": "heal",
+        "percent": 4
+      },
+      "text": "At 4 Bleed or Poison stacks: heal {value}% of max HP",
+      "roll": [
+        4,
+        8
+      ]
+    },
+    "weight": 5
+  },
+  {
+    "id": "of_cinders",
+    "name": "of Cinders",
+    "kind": "suffix",
+    "levelReq": 4,
+    "slots": [
+      "armor",
+      "helm"
+    ],
+    "tags": [
+      "fire"
+    ],
+    "trigger": {
+      "when": {
+        "on": "statusApplied",
+        "status": "burn"
+      },
+      "effect": {
+        "do": "damage",
+        "type": "fire",
+        "amount": 5
+      },
+      "text": "When set on fire: deal {value} Fire damage",
+      "roll": [
+        5,
+        12
+      ]
+    },
+    "weight": 5
+  },
+  {
+    "id": "of_the_butcher",
+    "name": "of the Butcher",
+    "kind": "suffix",
+    "levelReq": 6,
+    "slots": [
+      "mainHand"
+    ],
+    "tags": [],
+    "trigger": {
+      "when": {
+        "on": "hit",
+        "every": 4
+      },
+      "effect": {
+        "do": "damage",
+        "type": "physical",
+        "amount": 10
+      },
+      "text": "Every 4th hit: deal {value} damage",
+      "roll": [
+        10,
+        20
+      ]
+    },
+    "weight": 5
+  },
+  {
+    "id": "of_the_lamprey",
+    "name": "of the Lamprey",
+    "kind": "suffix",
+    "levelReq": 8,
+    "slots": [
+      "ring",
+      "amulet"
+    ],
+    "tags": [
+      "poison"
+    ],
+    "trigger": {
+      "when": {
+        "on": "every",
+        "seconds": 8
+      },
+      "effect": {
+        "do": "damage",
+        "type": "poison",
+        "amount": 8,
+        "drain": 50
+      },
+      "text": "Every 8 seconds: deal {value} Poison damage, healing 50% of it",
+      "roll": [
+        8,
+        16
+      ]
+    },
+    "weight": 5
+  },
+  {
+    "id": "of_warding_light",
+    "name": "of Warding Light",
+    "kind": "suffix",
+    "levelReq": 8,
+    "slots": [
+      "offHand",
+      "helm"
+    ],
+    "tags": [],
+    "trigger": {
+      "when": {
+        "on": "belowHp",
+        "percent": 35
+      },
+      "effect": {
+        "do": "barrier",
+        "percent": 10
+      },
+      "text": "Below 35% HP: a barrier of {value}% of max HP",
+      "roll": [
+        10,
+        20
+      ]
+    },
+    "weight": 5
+  },
+  {
+    "id": "of_tremors",
+    "name": "of Tremors",
+    "kind": "suffix",
+    "levelReq": 7,
+    "slots": [
+      "mainHand"
+    ],
+    "tags": [],
+    "trigger": {
+      "when": {
+        "on": "hit",
+        "every": 6
+      },
+      "effect": {
+        "do": "applyStatus",
+        "status": "stun",
+        "stacks": 1
+      },
+      "text": "Every 6th hit: apply {value} Stun",
+      "roll": [
+        1,
+        1
+      ]
+    },
+    "weight": 5
+  },
+  {
+    "id": "of_kindling",
+    "name": "of Kindling",
+    "kind": "suffix",
+    "levelReq": 3,
+    "slots": [
+      "gloves",
+      "ring"
+    ],
+    "tags": [
+      "fire",
+      "crit"
+    ],
+    "trigger": {
+      "when": {
+        "on": "crit"
+      },
+      "effect": {
+        "do": "applyStatus",
+        "status": "burn",
+        "stacks": 1
+      },
+      "text": "On crit: apply {value} Burn",
+      "roll": [
+        1,
+        2
+      ]
+    },
+    "weight": 5
+  },
+  {
+    "id": "of_ruin",
+    "name": "of Ruin",
+    "kind": "suffix",
+    "levelReq": 10,
+    "slots": [
+      "mainHand"
+    ],
+    "tags": [
+      "fire",
+      "area"
+    ],
+    "trigger": {
+      "when": {
+        "on": "every",
+        "seconds": 7
+      },
+      "effect": {
+        "do": "damage",
+        "type": "fire",
+        "amount": 10,
+        "area": true
+      },
+      "text": "Every 7 seconds: deal {value} Fire damage to every enemy",
+      "roll": [
+        10,
+        20
+      ]
+    },
+    "weight": 5
+  },
+  {
+    "id": "of_the_glacier_heart",
+    "name": "of the Glacier Heart",
+    "kind": "suffix",
+    "levelReq": 6,
+    "slots": [
+      "helm",
+      "armor"
+    ],
+    "tags": [
+      "cold"
+    ],
+    "trigger": {
+      "when": {
+        "on": "statusApplied",
+        "status": "chill"
+      },
+      "effect": {
+        "do": "buff",
+        "stat": "armor",
+        "amount": 10,
+        "seconds": 5
+      },
+      "text": "When chilled: +{value} armor for 5 seconds",
+      "roll": [
+        10,
+        25
+      ]
+    },
+    "weight": 5
+  }
+]

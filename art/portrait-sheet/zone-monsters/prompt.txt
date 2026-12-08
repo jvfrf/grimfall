@@ -1,0 +1,30 @@
+Re-render this sheet of 16 monster portraits for a dark-fantasy action RPG in the style of Diablo II (1999/2000):
+painterly, gritty, low-key lighting from the upper left, muted earthy colours with small glowing accents (eyes, embers,
+soul-fire), each portrait a head-and-shoulders bust looking slightly to the left. Keep the exact layout: rows of 6, one
+portrait per cell, same positions and sizes as the input, on the same plain background with clear gaps between cells.
+The last row has 4 portraits. No text, no frames, no borders. Match the look of the earlier portraits
+(portraits_reference.png); portraits_guide.png names each cell.
+
+Row 1, left to right:
+1. Ash Monk: a lean, soot-blackened warrior monk with a shaved head, glowing ember eyes, a burn brand on the brow, prayer beads, fists wreathed in flame.
+2. The Bone Mother: a towering skeletal matriarch with a crown of rib-bone spikes, a hood of grey rags, green soul-fire burning inside her ribcage, bone shards floating around her.
+3. The Burning Abbot: a heavy-set abbot in crimson and gold vestments with a tall gold mitre set with a red gem, gold spiked pauldrons, flames rising from his shoulders, charred skin, ember eyes.
+4. Corpse Hulk: a huge stitched-together corpse brute, grey dead skin crossed by leather stitch-straps, bone spikes jutting from its back, an iron mask, ghostly green eyes.
+5. Drowned Harpooner: a bloated drowned fisherman, grey-green waterlogged skin, a sagging brimmed fishing hat, strands of seaweed and barnacles, a rusted barbed harpoon over the shoulder, pale frost-blue eyes.
+6. Drowned Thrall: a drowned villager risen from the flood, grey-green waterlogged skin, gaping jaw, seaweed hanging from the head and shoulders, barnacles on the chest, pale frost-blue eyes.
+
+Row 2:
+7. Flame Zealot: a gaunt cultist in an ash-grey robe and a pointed red hood with a charred mask, glowing ember eyes, holding a burning censer.
+8. Fungal Shambler: a rotting corpse overgrown with red-capped mushrooms sprouting from its head and shoulders, mottled olive fungal flesh, glowing green spores, sickly green eyes.
+9. Grave Hound: an emaciated undead hound, hide stretched over visible ribs and a ridge of vertebrae, bare skull-like head, long fangs, ghostly green eyes.
+10. Grimfang: an enormous black forest wolf, the pack's alpha, matted fur with a ridge of bristles, a scarred flank, a collar of bone with hooks, bared fangs, ember-orange eyes.
+11. Old Gullet: a hulking bloated drowned brute, grey-green waterlogged skin, a tiny head sunk between huge shoulders, seaweed and barnacles all over, a fishing net slung on his back, pale frost-blue eyes.
+12. The Pale Regent: a crowned skeleton king, a tall gold crown with a frost-blue gem, gold pauldrons, a crimson royal mantle, frost-blue light in his eye sockets and ribcage, a glowing frost orb in his hand.
+
+Row 3:
+13. The Rat King: a giant bloated plague rat wearing a crown of finger bones on a gold band, a ragged cloak on its back, green festering sores, glowing ember eyes.
+14. The Rotmother: an enormous bloated fungal brute, olive rotting flesh, a crown and shoulders of large red-capped mushrooms, a glowing green spore sac on her back, moss hanging from her, poisonous green eyes.
+15. Rotwood Wolf: a shaggy dark-furred forest wolf, matted fur, long fangs bared, glowing ember-orange eyes.
+16. The Tide Witch: a gaunt drowned sea-witch in a dark sea-green hooded robe trimmed with seaweed, a string of shells at the throat, wet strands of hair, glowing frost-blue eyes and a glowing frost orb in her hand.
+
+Save the result as a PNG and put it in art/portrait-sheet/zone-monsters/incoming/, then: npm run portraits:import -- --set=zone-monsters

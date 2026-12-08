@@ -1,0 +1,524 @@
+[
+  {
+    "id": "bloodmoon_raiment",
+    "name": "Bloodmoon Raiment",
+    "classId": "reaver",
+    "pieces": [
+      "bloodmoon_visor",
+      "bloodmoon_harness",
+      "bloodmoon_grips"
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "stats": {
+          "bleedChance": 10,
+          "lifeSteal": 3
+        }
+      },
+      {
+        "pieces": 3,
+        "stats": {
+          "bleedPower": 40
+        },
+        "triggers": [
+          {
+            "when": {
+              "on": "hit",
+              "every": 4
+            },
+            "effect": {
+              "do": "applyStatus",
+              "status": "bleed",
+              "stacks": 2
+            },
+            "text": "Every 4th hit: apply 2 Bleed"
+          }
+        ],
+        "plusSkills": {
+          "bloodlust": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "the_iron_legion",
+    "name": "The Iron Legion",
+    "classId": "reaver",
+    "pieces": [
+      "legion_plate",
+      "legion_wall",
+      "legion_helm",
+      "legion_girdle"
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "stats": {
+          "armor": 30,
+          "maxHp": 40
+        }
+      },
+      {
+        "pieces": 3,
+        "stats": {
+          "damageTaken": -8,
+          "thorns": 6
+        }
+      },
+      {
+        "pieces": 4,
+        "triggers": [
+          {
+            "when": {
+              "on": "belowHp",
+              "percent": 40
+            },
+            "effect": {
+              "do": "barrier",
+              "percent": 30
+            },
+            "text": "Below 40% HP: a barrier of 30% of max HP"
+          }
+        ],
+        "plusSkills": {
+          "ironhide": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "fenstalker",
+    "name": "Fenstalker",
+    "classId": "huntress",
+    "pieces": [
+      "fenstalker_jerkin",
+      "fenstalker_boots",
+      "fenstalker_quiver"
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "stats": {
+          "poisonDamage": 3,
+          "dodgeChance": 4
+        }
+      },
+      {
+        "pieces": 3,
+        "stats": {
+          "poisonPower": 30
+        },
+        "triggers": [
+          {
+            "when": {
+              "on": "hit",
+              "every": 3
+            },
+            "effect": {
+              "do": "applyStatus",
+              "status": "poison",
+              "stacks": 2
+            },
+            "text": "Every 3rd hit: apply 2 Poison"
+          }
+        ],
+        "plusSkills": {
+          "venom": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "the_storm_hunt",
+    "name": "The Storm Hunt",
+    "classId": "huntress",
+    "pieces": [
+      "stormhunt_longbow",
+      "stormhunt_quiver",
+      "stormhunt_hood",
+      "stormhunt_gloves"
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "stats": {
+          "lightningDamage": 6,
+          "critChance": 4
+        }
+      },
+      {
+        "pieces": 3,
+        "stats": {
+          "distance": 0.5,
+          "attackSpeed": 0.1
+        }
+      },
+      {
+        "pieces": 4,
+        "triggers": [
+          {
+            "when": {
+              "on": "crit"
+            },
+            "effect": {
+              "do": "damage",
+              "type": "lightning",
+              "amount": 20,
+              "area": true
+            },
+            "text": "On crit: deal 20 Lightning damage to every enemy"
+          }
+        ],
+        "plusSkills": {
+          "archery": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "embersworn",
+    "name": "Embersworn",
+    "classId": "pyromancer",
+    "pieces": [
+      "embersworn_rod",
+      "embersworn_orb",
+      "embersworn_sash"
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "stats": {
+          "fireDamage": 3,
+          "fireResist": 15
+        }
+      },
+      {
+        "pieces": 3,
+        "stats": {
+          "burnPower": 30
+        },
+        "triggers": [
+          {
+            "when": {
+              "on": "every",
+              "seconds": 5
+            },
+            "effect": {
+              "do": "damage",
+              "type": "fire",
+              "amount": 12,
+              "area": true
+            },
+            "text": "Every 5 seconds: deal 12 Fire damage to every enemy"
+          }
+        ],
+        "plusSkills": {
+          "fire": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "the_rime_conclave",
+    "name": "The Rime Conclave",
+    "classId": "pyromancer",
+    "pieces": [
+      "conclave_diadem",
+      "conclave_robes",
+      "conclave_mitts",
+      "conclave_seal"
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "stats": {
+          "coldDamage": 5,
+          "coldResist": 20
+        }
+      },
+      {
+        "pieces": 3,
+        "stats": {
+          "elementalBonus": 25
+        }
+      },
+      {
+        "pieces": 4,
+        "triggers": [
+          {
+            "when": {
+              "on": "every",
+              "seconds": 6
+            },
+            "effect": {
+              "do": "curse",
+              "stat": "attackSpeed",
+              "amount": 0.2,
+              "seconds": 4,
+              "area": true
+            },
+            "text": "Every 6 seconds: every enemy loses 0.2 attacks per second for 4 seconds"
+          }
+        ],
+        "plusSkills": {
+          "frost": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "ossuary_rites",
+    "name": "Ossuary Rites",
+    "classId": "gravecaller",
+    "pieces": [
+      "rite_wand",
+      "rite_totem",
+      "rite_cowl"
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "stats": {
+          "maxHp": 25,
+          "poisonDamage": 2
+        }
+      },
+      {
+        "pieces": 3,
+        "triggers": [
+          {
+            "when": {
+              "on": "fightStart"
+            },
+            "effect": {
+              "do": "barrier",
+              "percent": 12
+            },
+            "text": "At the start of the fight: a barrier of 12% of max HP"
+          }
+        ],
+        "plusSkills": {
+          "bone": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "the_plague_synod",
+    "name": "The Plague Synod",
+    "classId": "gravecaller",
+    "pieces": [
+      "synod_wand",
+      "synod_idol",
+      "synod_shroud",
+      "synod_phylactery"
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "stats": {
+          "poisonPower": 25
+        }
+      },
+      {
+        "pieces": 3,
+        "stats": {
+          "elementalBonus": 20,
+          "poisonResist": 25
+        }
+      },
+      {
+        "pieces": 4,
+        "triggers": [
+          {
+            "when": {
+              "on": "hit",
+              "every": 3
+            },
+            "effect": {
+              "do": "applyStatus",
+              "status": "poison",
+              "stacks": 2,
+              "area": true
+            },
+            "text": "Every 3rd hit: apply 2 Poison to every enemy"
+          }
+        ],
+        "plusSkills": {
+          "plague": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "pilgrims_faith",
+    "name": "Pilgrim's Faith",
+    "classId": "templar",
+    "pieces": [
+      "pilgrims_mace",
+      "pilgrims_ward",
+      "pilgrims_sandals"
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "stats": {
+          "holyDamage": 3,
+          "blockChance": 5
+        }
+      },
+      {
+        "pieces": 3,
+        "triggers": [
+          {
+            "when": {
+              "on": "block"
+            },
+            "effect": {
+              "do": "heal",
+              "percent": 3
+            },
+            "text": "On block: heal 3% of max HP"
+          }
+        ],
+        "plusSkills": {
+          "devotion": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "the_radiant_crusade",
+    "name": "The Radiant Crusade",
+    "classId": "templar",
+    "pieces": [
+      "crusaders_scepter",
+      "crusaders_aegis",
+      "crusaders_plate",
+      "crusaders_helm"
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "stats": {
+          "holyDamage": 6,
+          "armor": 25
+        }
+      },
+      {
+        "pieces": 3,
+        "stats": {
+          "damageTaken": -6,
+          "blockChance": 6
+        }
+      },
+      {
+        "pieces": 4,
+        "triggers": [
+          {
+            "when": {
+              "on": "crit"
+            },
+            "effect": {
+              "do": "damage",
+              "type": "holy",
+              "amount": 30,
+              "area": true
+            },
+            "text": "On crit: deal 30 Holy damage to every enemy"
+          }
+        ],
+        "plusSkills": {
+          "retribution": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "nightstalker",
+    "name": "Nightstalker",
+    "classId": "shadowblade",
+    "pieces": [
+      "nightstalker_claw",
+      "nightstalker_wraps",
+      "nightstalker_treads"
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "stats": {
+          "critChance": 5,
+          "dodgeChance": 4
+        }
+      },
+      {
+        "pieces": 3,
+        "triggers": [
+          {
+            "when": {
+              "on": "dodge"
+            },
+            "effect": {
+              "do": "buff",
+              "stat": "damageBonus",
+              "amount": 25,
+              "seconds": 3
+            },
+            "text": "On dodge: +25% damage for 3 seconds"
+          }
+        ],
+        "plusSkills": {
+          "shadows": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "the_venom_court",
+    "name": "The Venom Court",
+    "classId": "shadowblade",
+    "pieces": [
+      "court_fang",
+      "court_mask",
+      "court_slippers",
+      "court_signet"
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "stats": {
+          "poisonDamage": 5,
+          "attackSpeed": 0.1
+        }
+      },
+      {
+        "pieces": 3,
+        "stats": {
+          "poisonPower": 30,
+          "critChance": 5
+        }
+      },
+      {
+        "pieces": 4,
+        "triggers": [
+          {
+            "when": {
+              "on": "crit"
+            },
+            "effect": {
+              "do": "applyStatus",
+              "status": "poison",
+              "stacks": 3,
+              "area": true
+            },
+            "text": "On crit: apply 3 Poison to every enemy"
+          }
+        ],
+        "plusSkills": {
+          "assassination": 2
+        }
+      }
+    ]
+  }
+]

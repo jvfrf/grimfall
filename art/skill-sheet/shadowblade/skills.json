@@ -1,0 +1,187 @@
+{
+  "cell": 40,
+  "width": 816,
+  "height": 544,
+  "items": {
+    "shadowblade_claw_mastery": {
+      "x": 16,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "shadowblade_tiger_strike": {
+      "x": 96,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "shadowblade_dragon_claw": {
+      "x": 176,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "shadowblade_blade_fury": {
+      "x": 256,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "shadowblade_phoenix_strike": {
+      "x": 336,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "shadowblade_lethality": {
+      "x": 416,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "shadowblade_venom": {
+      "x": 496,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "shadowblade_death_blossom": {
+      "x": 576,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "shadowblade_ambush": {
+      "x": 656,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "shadowblade_shadow_strike": {
+      "x": 736,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "shadowblade_fade": {
+      "x": 16,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "shadowblade_burst_of_speed": {
+      "x": 96,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "shadowblade_weapon_block": {
+      "x": 176,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "shadowblade_cloak_of_shadows": {
+      "x": 256,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "shadowblade_mind_blast": {
+      "x": 336,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "shadowblade_riposte": {
+      "x": 416,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "shadowblade_quickness": {
+      "x": 496,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "shadowblade_shadow_master": {
+      "x": 576,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "shadowblade_smoke_screen": {
+      "x": 656,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "shadowblade_vanish": {
+      "x": 736,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "shadowblade_fire_blast": {
+      "x": 16,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "shadowblade_shock_web": {
+      "x": 96,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "shadowblade_charged_sentry": {
+      "x": 176,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "shadowblade_wake_of_fire": {
+      "x": 256,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "shadowblade_trap_mastery": {
+      "x": 336,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "shadowblade_lightning_sentry": {
+      "x": 416,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "shadowblade_inferno_sentry": {
+      "x": 496,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "shadowblade_blade_sentinel": {
+      "x": 576,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "shadowblade_death_sentry": {
+      "x": 656,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "shadowblade_wake_of_inferno": {
+      "x": 736,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    }
+  }
+}

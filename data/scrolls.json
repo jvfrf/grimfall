@@ -1,0 +1,25 @@
+{
+  "note": "Empower scrolls. Each one raises an item's Empower by its power: every base and affix stat on the item grows by 1 per level (attack speed by 1%). Protection is for armour pieces and shields, Destruction for weapons. From +7 on an attempt can fail; a failure strips all Empower from the item (back to +0). The chance is for the level the item would reach.",
+  "families": {
+    "protection": { "name": "Scroll of Protection", "band": "#a3282b", "slots": ["helm", "armor", "gloves", "boots", "belt", "offHand"], "fits": "armour pieces and shields" },
+    "destruction": { "name": "Scroll of Destruction", "band": "#c9a24a", "slots": ["mainHand"], "fits": "weapons" }
+  },
+  "powers": [
+    { "power": 1, "value": 12, "weights": [80, 75, 65, 55, 45] },
+    { "power": 2, "value": 30, "weights": [18, 21, 27, 33, 38] },
+    { "power": 3, "value": 60, "weights": [2, 4, 8, 12, 17] }
+  ],
+  "chestChance": [0.07, 0.1, 0.15, 0.22, 0.35],
+  "success": [
+    { "upTo": 6, "chance": 1.0 },
+    { "upTo": 8, "chance": 0.9 },
+    { "upTo": 10, "chance": 0.8 },
+    { "upTo": 15, "chance": 0.7 },
+    { "upTo": 20, "chance": 0.6 },
+    { "upTo": 25, "chance": 0.5 },
+    { "upTo": 32, "chance": 0.4 },
+    { "upTo": 39, "chance": 0.3 },
+    { "upTo": 49, "chance": 0.2 },
+    { "upTo": 1000000, "chance": 0.1 }
+  ]
+}

@@ -1,0 +1,27 @@
+Re-render this sheet of 66 inventory item pictures for a dark-fantasy action RPG in the style of Diablo II (1999/2000)
+inventory art: painterly, gritty, worn metal and leather, lit from the upper left, muted colours with small glowing accents
+(runes, gems, embers). Keep every item exactly where it is, at the same size and shape, each on the plain black
+background with the same clear gaps between items. No text, no frames, no shadows on the background. Match the look of
+the earlier item pictures (items_reference.png). items_guide.png names each picture.
+
+What they are, roughly in reading order:
+- Weapons: a wavy-bladed kris dagger; a curved falchion; a double-bladed axe; a giant two-handed axe with a red notch;
+  a great maul with a stone head banded in black iron; a tall black-iron gothic bow with bone tips and brass studs;
+  a pilum (javelin with a long iron neck); two quivers of arrows (plain leather; black-iron bands with barbs and red fletching);
+  an archon staff of black iron and gold with a sapphire; an inferno rod with an ember in a gold claw; an eldritch orb
+  (a green-white soul light in a brass cradle); a lich wand with a horned bone skull and green eyes; a gargoyle head
+  (a stone head with ember eyes and horns, a necromancer's off-hand); a steel aegis shield with gold cross and sapphire;
+  a runic katar with glowing rune marks; a gothic tower shield of steel and black iron with a ruby.
+- Armour: an iron skull cap; a bone death mask with green-glowing eyes; a gold crown with rubies and emeralds;
+  studded leather armour; a steel breast plate over leather; gothic plate armour with spiked pauldrons and gold trim;
+  heavy leather gloves with iron knuckles; spiked steel war gauntlets; a chain mesh belt; a plated belt with a ruby buckle;
+  heavy leather boots; black-iron war boots.
+- 13 runes: dark stones, each with its own glyph glowing orange (keep each glyph's shape).
+- 24 relics (small single-use charms): a phial of fury (orange draught, red wax); crossed bones with a small skull;
+  an ember flask; a thunder jar (a sapphire in glass); a hunter's snare (an iron ring of spikes); a green venom sac;
+  a leech totem; a pouch of smelling salts; a green antivenom phial; a leather tourniquet; a warming stone with ember lines;
+  a lightning rod; a red salamander scale; a white yeti pelt; a hag's finger with a gold ring; a cracked hourglass;
+  a war horn; a black smoke bomb with a lit fuse; an iron tincture bottle; a martyr's gold cross with a ruby;
+  a bloodstone; a gold holy symbol; a pouch of grave dust; an assassin's mark (a small blade with a red dot).
+
+Save the result as a PNG in art/item-sheet/phase4/incoming/, then: npm run items:import -- --set=phase4

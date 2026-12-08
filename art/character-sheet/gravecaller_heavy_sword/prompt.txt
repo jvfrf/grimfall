@@ -1,0 +1,16 @@
+Re-render this sprite sheet of 93 animation frames of one character for a dark-fantasy action RPG in the style of
+Diablo II (1999/2000): painterly, gritty, low-key lighting from the upper left, muted earthy colours with small glowing
+accents. The character: the Gravecaller, a gaunt pale male necromancer with glowing green eyes, in a bone ribcage armour with skull pauldrons and a horned bone crown, holding a straight sword in his right hand.
+
+Every square holds one frame of the same character, from the same camera, in animation order:
+Rows 1–3: facing up-right, away from the viewer: idle (8), attack (9), hit (4), death (10), left to right.
+Rows 4–6: facing down-left, towards the viewer: idle (8), attack (9), hit (4), death (10), left to right.
+Rows 7–9: facing the viewer: idle (8), attack (9), hit (4), death (10), left to right.
+Keep the exact layout: one figure per square, the same pose, size and place as in the input (the feet on the same
+spot in every square), clear gaps between squares, on the same plain pure-black background. Keep the character
+identical in every frame (same armour, colours and weapon). No ground, no shadows, no text, no frames, no borders.
+gravecaller_heavy_sword_guide.png outlines each square: green idle, red attack, yellow hit, grey death.
+
+Save the result as a PNG (or JPEG) in art/character-sheet/gravecaller_heavy_sword/incoming/, then:
+npm run characters:import -- --set=gravecaller_heavy_sword
+(if the background came back blotchy rather than flat and specks remain, add --tolerance=40)

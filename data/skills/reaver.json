@@ -1,0 +1,684 @@
+{
+  "classId": "reaver",
+  "trees": [
+    {
+      "id": "bloodlust",
+      "name": "Bloodlust",
+      "theme": "Bleed, speed and life drain"
+    },
+    {
+      "id": "warlord",
+      "name": "Warlord",
+      "theme": "Raw damage, crits and war cries"
+    },
+    {
+      "id": "ironhide",
+      "name": "Ironhide",
+      "theme": "Armor, block and thorns"
+    }
+  ],
+  "skills": [
+    {
+      "id": "rend",
+      "name": "Rend",
+      "tree": "bloodlust",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Your hits are more likely to cause Bleed.",
+      "statsPerRank": {
+        "bleedChance": 5
+      }
+    },
+    {
+      "id": "frenzy",
+      "name": "Frenzy",
+      "tree": "bloodlust",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Attack faster.",
+      "statsPerRank": {
+        "attackSpeed": 0.05
+      }
+    },
+    {
+      "id": "lacerate",
+      "name": "Lacerate",
+      "tree": "bloodlust",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "rend"
+      ],
+      "description": "Every few hits tear the wound open.",
+      "trigger": {
+        "when": {
+          "on": "hit",
+          "every": 4
+        },
+        "effect": {
+          "do": "applyStatus",
+          "status": "bleed",
+          "stacks": 1
+        },
+        "text": "Every {every}th hit: apply {stacks} Bleed",
+        "perRank": {
+          "stacks": 0.5
+        }
+      }
+    },
+    {
+      "id": "blood_frenzy",
+      "name": "Blood Frenzy",
+      "tree": "bloodlust",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "frenzy"
+      ],
+      "description": "Wounded, you strike in a frenzy.",
+      "trigger": {
+        "when": {
+          "on": "belowHp",
+          "percent": 50
+        },
+        "effect": {
+          "do": "buff",
+          "stat": "attackSpeed",
+          "amount": 0.3,
+          "seconds": 8
+        },
+        "text": "Below 50% HP: +{amount} attacks per second for {seconds} seconds",
+        "perRank": {
+          "amount": 0.05
+        }
+      }
+    },
+    {
+      "id": "hemorrhage",
+      "name": "Hemorrhage",
+      "tree": "bloodlust",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "lacerate"
+      ],
+      "description": "Your Bleeds deal more damage.",
+      "statsPerRank": {
+        "bleedPower": 10
+      }
+    },
+    {
+      "id": "feast",
+      "name": "Feast",
+      "tree": "bloodlust",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "rend"
+      ],
+      "description": "Drink deep from every wound.",
+      "statsPerRank": {
+        "lifeSteal": 2
+      }
+    },
+    {
+      "id": "whirling_blades",
+      "name": "Whirling Blades",
+      "tree": "bloodlust",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "frenzy"
+      ],
+      "description": "A flurry of cuts that hits every enemy.",
+      "trigger": {
+        "when": {
+          "on": "hit",
+          "every": 5
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 15,
+          "area": true
+        },
+        "text": "Every {every}th hit: deal {amount} damage to all enemies",
+        "perRank": {
+          "amount": 5
+        }
+      },
+      "synergies": [
+        {
+          "from": "frenzy",
+          "percentPerRank": 8
+        }
+      ]
+    },
+    {
+      "id": "open_wounds",
+      "name": "Open Wounds",
+      "tree": "bloodlust",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "hemorrhage"
+      ],
+      "description": "Critical hits leave deep wounds.",
+      "trigger": {
+        "when": {
+          "on": "crit"
+        },
+        "effect": {
+          "do": "applyStatus",
+          "status": "bleed",
+          "stacks": 2
+        },
+        "text": "On crit: apply {stacks} Bleed",
+        "perRank": {
+          "stacks": 0.5
+        }
+      }
+    },
+    {
+      "id": "bloodbath",
+      "name": "Bloodbath",
+      "tree": "bloodlust",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "feast"
+      ],
+      "description": "The blood you spill keeps you standing.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 6
+        },
+        "effect": {
+          "do": "heal",
+          "percent": 3
+        },
+        "text": "Every 6 seconds: heal {percent}% of max HP",
+        "perRank": {
+          "percent": 1
+        }
+      },
+      "synergies": [
+        {
+          "from": "feast",
+          "percentPerRank": 10
+        }
+      ]
+    },
+    {
+      "id": "exsanguinate",
+      "name": "Exsanguinate",
+      "tree": "bloodlust",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "open_wounds"
+      ],
+      "description": "Drain the enemy with a savage blow.",
+      "trigger": {
+        "when": {
+          "on": "hit",
+          "every": 8
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 30
+        },
+        "text": "Every {every}th hit: deal {amount} damage",
+        "perRank": {
+          "amount": 10
+        }
+      },
+      "synergies": [
+        {
+          "from": "hemorrhage",
+          "percentPerRank": 8
+        },
+        {
+          "from": "lacerate",
+          "percentPerRank": 5
+        }
+      ]
+    },
+    {
+      "id": "brute_force",
+      "name": "Brute Force",
+      "tree": "warlord",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Hit harder.",
+      "statsPerRank": {
+        "damageBonus": 6
+      }
+    },
+    {
+      "id": "battle_cry",
+      "name": "Battle Cry",
+      "tree": "warlord",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Open the fight with a roar.",
+      "trigger": {
+        "when": {
+          "on": "fightStart"
+        },
+        "effect": {
+          "do": "buff",
+          "stat": "damageBonus",
+          "amount": 15,
+          "seconds": 6
+        },
+        "text": "Fight start: +{amount}% damage for {seconds} seconds",
+        "perRank": {
+          "amount": 5
+        }
+      }
+    },
+    {
+      "id": "shout",
+      "name": "Shout",
+      "tree": "warlord",
+      "levelReq": 3,
+      "maxRank": 5,
+      "description": "A rallying shout hardens your skin.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 10
+        },
+        "effect": {
+          "do": "buff",
+          "stat": "armor",
+          "amount": 20,
+          "seconds": 5
+        },
+        "text": "Every 10 seconds: +{amount} armor for {seconds} seconds",
+        "perRank": {
+          "amount": 10
+        }
+      }
+    },
+    {
+      "id": "crushing_blow",
+      "name": "Crushing Blow",
+      "tree": "warlord",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "brute_force"
+      ],
+      "description": "Critical hits land with crushing force.",
+      "trigger": {
+        "when": {
+          "on": "crit"
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 8
+        },
+        "text": "On crit: deal {amount} damage",
+        "perRank": {
+          "amount": 4
+        }
+      },
+      "synergies": [
+        {
+          "from": "brute_force",
+          "percentPerRank": 6
+        }
+      ]
+    },
+    {
+      "id": "mighty_swing",
+      "name": "Mighty Swing",
+      "tree": "warlord",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "crushing_blow"
+      ],
+      "description": "Crit more often, and harder.",
+      "statsPerRank": {
+        "critChance": 2,
+        "critMultiplier": 8
+      }
+    },
+    {
+      "id": "intimidate",
+      "name": "Intimidate",
+      "tree": "warlord",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "battle_cry"
+      ],
+      "description": "Your opening roar slows the enemy.",
+      "trigger": {
+        "when": {
+          "on": "fightStart"
+        },
+        "effect": {
+          "do": "applyStatus",
+          "status": "chill",
+          "stacks": 2,
+          "area": true
+        },
+        "text": "Fight start: apply {stacks} Chill to all enemies",
+        "perRank": {
+          "stacks": 0.5
+        }
+      }
+    },
+    {
+      "id": "war_drums",
+      "name": "War Drums",
+      "tree": "warlord",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "shout"
+      ],
+      "description": "A beat that drives you to swing faster.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 8
+        },
+        "effect": {
+          "do": "buff",
+          "stat": "attackSpeed",
+          "amount": 0.2,
+          "seconds": 4
+        },
+        "text": "Every 8 seconds: +{amount} attacks per second for {seconds} seconds",
+        "perRank": {
+          "amount": 0.05
+        }
+      }
+    },
+    {
+      "id": "earthshaker",
+      "name": "Earthshaker",
+      "tree": "warlord",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "mighty_swing"
+      ],
+      "description": "Blows that shake the ground stun the enemy.",
+      "trigger": {
+        "when": {
+          "on": "hit",
+          "every": 6
+        },
+        "effect": {
+          "do": "applyStatus",
+          "status": "stun",
+          "stacks": 1
+        },
+        "text": "Every {every}th hit: stun for 1 second",
+        "perRank": {
+          "every": -0.5
+        }
+      }
+    },
+    {
+      "id": "warlords_presence",
+      "name": "Warlord's Presence",
+      "tree": "warlord",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "war_drums"
+      ],
+      "description": "Stand taller than any foe.",
+      "statsPerRank": {
+        "maxHp": 20,
+        "armor": 5
+      }
+    },
+    {
+      "id": "berserk",
+      "name": "Berserk",
+      "tree": "warlord",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "earthshaker"
+      ],
+      "description": "Near death, nothing holds you back.",
+      "trigger": {
+        "when": {
+          "on": "belowHp",
+          "percent": 35
+        },
+        "effect": {
+          "do": "buff",
+          "stat": "damageBonus",
+          "amount": 40,
+          "seconds": 10
+        },
+        "text": "Below 35% HP: +{amount}% damage for {seconds} seconds",
+        "perRank": {
+          "amount": 10
+        }
+      }
+    },
+    {
+      "id": "toughness",
+      "name": "Toughness",
+      "tree": "ironhide",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "More health.",
+      "statsPerRank": {
+        "maxHp": 15
+      }
+    },
+    {
+      "id": "shield_mastery",
+      "name": "Shield Mastery",
+      "tree": "ironhide",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Block more often.",
+      "statsPerRank": {
+        "blockChance": 2
+      }
+    },
+    {
+      "id": "spikes",
+      "name": "Spikes",
+      "tree": "ironhide",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "toughness"
+      ],
+      "description": "Attackers cut themselves on you.",
+      "statsPerRank": {
+        "thorns": 1
+      }
+    },
+    {
+      "id": "iron_skin",
+      "name": "Iron Skin",
+      "tree": "ironhide",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "toughness"
+      ],
+      "description": "Harder to hurt.",
+      "statsPerRank": {
+        "armor": 8
+      }
+    },
+    {
+      "id": "retaliate",
+      "name": "Retaliate",
+      "tree": "ironhide",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "shield_mastery"
+      ],
+      "description": "Every block answers with a counterblow.",
+      "trigger": {
+        "when": {
+          "on": "block"
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 8
+        },
+        "text": "On block: deal {amount} damage",
+        "perRank": {
+          "amount": 4
+        }
+      },
+      "synergies": [
+        {
+          "from": "shield_mastery",
+          "percentPerRank": 8
+        }
+      ]
+    },
+    {
+      "id": "resilience",
+      "name": "Resilience",
+      "tree": "ironhide",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "iron_skin"
+      ],
+      "description": "Resist fire, cold, lightning and poison.",
+      "statsPerRank": {
+        "fireResist": 5,
+        "coldResist": 5,
+        "lightningResist": 5,
+        "poisonResist": 5
+      }
+    },
+    {
+      "id": "second_wind",
+      "name": "Second Wind",
+      "tree": "ironhide",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "toughness"
+      ],
+      "description": "Recover when it matters most.",
+      "trigger": {
+        "when": {
+          "on": "belowHp",
+          "percent": 40
+        },
+        "effect": {
+          "do": "heal",
+          "percent": 10
+        },
+        "text": "Below 40% HP: heal {percent}% of max HP",
+        "perRank": {
+          "percent": 3
+        }
+      }
+    },
+    {
+      "id": "bulwark",
+      "name": "Bulwark",
+      "tree": "ironhide",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "retaliate"
+      ],
+      "description": "Each block steadies you.",
+      "trigger": {
+        "when": {
+          "on": "block"
+        },
+        "effect": {
+          "do": "heal",
+          "percent": 1.5
+        },
+        "text": "On block: heal {percent}% of max HP",
+        "perRank": {
+          "percent": 0.25
+        }
+      }
+    },
+    {
+      "id": "barbed_hide",
+      "name": "Barbed Hide",
+      "tree": "ironhide",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "spikes"
+      ],
+      "description": "Your barbs bite on their own.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 5
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 10,
+          "area": true
+        },
+        "text": "Every 5 seconds: deal {amount} damage to all enemies",
+        "perRank": {
+          "amount": 5
+        }
+      },
+      "synergies": [
+        {
+          "from": "spikes",
+          "percentPerRank": 10
+        },
+        {
+          "from": "retaliate",
+          "percentPerRank": 5
+        }
+      ]
+    },
+    {
+      "id": "unbreakable",
+      "name": "Unbreakable",
+      "tree": "ironhide",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "bulwark"
+      ],
+      "description": "Shrug off stuns early in the fight.",
+      "trigger": {
+        "when": {
+          "on": "fightStart"
+        },
+        "effect": {
+          "do": "immune",
+          "status": "stun",
+          "seconds": 10
+        },
+        "text": "Fight start: immune to Stun for {seconds} seconds",
+        "perRank": {
+          "seconds": 4
+        }
+      }
+    }
+  ]
+}

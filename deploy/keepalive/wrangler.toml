@@ -1,0 +1,12 @@
+# The daily keepalive for the free database. Deploy with:
+#   npx wrangler deploy --config deploy/keepalive/wrangler.toml
+name = "grimfall-keepalive"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[triggers]
+crons = ["17 9 * * *"]
+
+[vars]
+# Replace with your Render address.
+API_ORIGIN = "https://grimfall-server.onrender.com"

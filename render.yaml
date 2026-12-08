@@ -1,0 +1,46 @@
+# Render blueprint for the Grimfall game server (free plan). See DEPLOY.md, step 3.
+# Render reads this file when you choose New > Blueprint and pick this repository.
+services:
+  - type: web
+    name: grimfall-server
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build -w @grimfall/server
+    startCommand: npm start -w @grimfall/server
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      # Supabase's Session pooler connection string (DEPLOY.md, step 2).
+      - key: DATABASE_URL
+        sync: false
+      # Supabase's SSL certificate, pasted as text (optional but recommended).
+      - key: DATABASE_CA
+        sync: false
+      # Signs sign-in sessions. Render makes a long random one.
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      # The game's address on Cloudflare Pages, like https://grimfall.pages.dev
+      - key: PUBLIC_URL
+        sync: false
+      # Shared with the Cloudflare proxy; any long random text.
+      - key: PROXY_SECRET
+        sync: false
+      # Optional: the itch.io page where the online game is sold.
+      - key: BUY_URL
+        sync: false
+      # Optional sign-in methods (DEPLOY.md, step 6).
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: DISCORD_CLIENT_ID
+        sync: false
+      - key: DISCORD_CLIENT_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false

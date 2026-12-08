@@ -1,0 +1,71 @@
+[
+  {
+    "id": "runt_pack",
+    "name": "Runt Pack",
+    "kind": "pack",
+    "members": [
+      "fallen_runt",
+      "fallen_runt",
+      "fallen_runt"
+    ]
+  },
+  {
+    "id": "rat_swarm",
+    "name": "Rat Swarm",
+    "kind": "pack",
+    "members": [
+      "plague_rat",
+      "plague_rat",
+      "plague_rat",
+      "plague_rat"
+    ]
+  },
+  {
+    "id": "bone_patrol",
+    "name": "Bone Patrol",
+    "kind": "pack",
+    "members": [
+      "bone_archer",
+      "bone_archer"
+    ]
+  },
+  {
+    "id": "wolf_pack",
+    "name": "Wolf Pack",
+    "kind": "pack",
+    "members": [
+      "rotwood_wolf",
+      "rotwood_wolf",
+      "rotwood_wolf"
+    ]
+  },
+  {
+    "id": "drowned_throng",
+    "name": "Drowned Throng",
+    "kind": "pack",
+    "members": [
+      "drowned_thrall",
+      "drowned_thrall"
+    ],
+    "scale": 0.7
+  },
+  {
+    "id": "zealot_choir",
+    "name": "Zealot Choir",
+    "kind": "pack",
+    "members": [
+      "ash_monk",
+      "flame_zealot"
+    ],
+    "scale": 0.65
+  },
+  {
+    "id": "hound_pack",
+    "name": "Hound Pack",
+    "kind": "pack",
+    "members": [
+      "grave_hound",
+      "grave_hound"
+    ]
+  }
+]

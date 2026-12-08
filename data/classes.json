@@ -1,0 +1,207 @@
+{
+  "reaver": {
+    "name": "Reaver",
+    "base": {
+      "maxHp": 300,
+      "armor": 10,
+      "attackSpeed": 1.0,
+      "minDamage": 6,
+      "maxDamage": 10,
+      "critChance": 5,
+      "critMultiplier": 150,
+      "blockChance": 0,
+      "dodgeChance": 0,
+      "thorns": 0,
+      "lifeSteal": 0,
+      "fireDamage": 0,
+      "coldDamage": 0,
+      "lightningDamage": 0,
+      "poisonDamage": 0,
+      "bleedChance": 0,
+      "fireResist": 0,
+      "coldResist": 0,
+      "lightningResist": 0,
+      "poisonResist": 0,
+      "armorPierce": 5
+    },
+    "perLevel": {
+      "maxHp": 45,
+      "minDamage": 0.5,
+      "maxDamage": 1,
+      "armorPierce": 5
+    }
+  },
+  "huntress": {
+    "name": "Huntress",
+    "base": {
+      "maxHp": 260,
+      "armor": 6,
+      "attackSpeed": 1.05,
+      "minDamage": 4,
+      "maxDamage": 8,
+      "critChance": 8,
+      "critMultiplier": 160,
+      "blockChance": 0,
+      "dodgeChance": 5,
+      "thorns": 0,
+      "lifeSteal": 0,
+      "fireDamage": 0,
+      "coldDamage": 0,
+      "lightningDamage": 0,
+      "poisonDamage": 0,
+      "bleedChance": 0,
+      "fireResist": 0,
+      "coldResist": 0,
+      "lightningResist": 0,
+      "poisonResist": 0,
+      "armorPierce": 5
+    },
+    "perLevel": {
+      "maxHp": 39,
+      "minDamage": 0.5,
+      "maxDamage": 1,
+      "armorPierce": 5
+    },
+    "starterWeapons": [
+      "short_bow",
+      "javelin"
+    ]
+  },
+  "pyromancer": {
+    "name": "Pyromancer",
+    "base": {
+      "maxHp": 240,
+      "armor": 4,
+      "attackSpeed": 0.9,
+      "minDamage": 3,
+      "maxDamage": 5,
+      "critChance": 5,
+      "critMultiplier": 150,
+      "blockChance": 0,
+      "dodgeChance": 0,
+      "thorns": 0,
+      "lifeSteal": 0,
+      "fireDamage": 0,
+      "coldDamage": 0,
+      "lightningDamage": 0,
+      "poisonDamage": 0,
+      "bleedChance": 0,
+      "fireResist": 10,
+      "coldResist": 0,
+      "lightningResist": 0,
+      "poisonResist": 0
+    },
+    "perLevel": {
+      "maxHp": 36,
+      "minDamage": 0.2,
+      "maxDamage": 0.4,
+      "elementalBonus": 3
+    },
+    "starterWeapons": [
+      "gnarled_staff",
+      "ember_rod"
+    ]
+  },
+  "gravecaller": {
+    "name": "Gravecaller",
+    "base": {
+      "maxHp": 265,
+      "armor": 5,
+      "attackSpeed": 0.95,
+      "minDamage": 3,
+      "maxDamage": 6,
+      "critChance": 5,
+      "critMultiplier": 150,
+      "blockChance": 0,
+      "dodgeChance": 0,
+      "thorns": 0,
+      "lifeSteal": 0,
+      "fireDamage": 0,
+      "coldDamage": 0,
+      "lightningDamage": 0,
+      "poisonDamage": 0,
+      "bleedChance": 0,
+      "fireResist": 0,
+      "coldResist": 0,
+      "lightningResist": 0,
+      "poisonResist": 10
+    },
+    "perLevel": {
+      "maxHp": 39,
+      "minDamage": 0.3,
+      "maxDamage": 0.6,
+      "elementalBonus": 3,
+      "damageBonus": 2
+    },
+    "starterWeapons": [
+      "bone_wand"
+    ]
+  },
+  "templar": {
+    "name": "Templar",
+    "base": {
+      "maxHp": 250,
+      "armor": 8,
+      "attackSpeed": 0.95,
+      "minDamage": 5,
+      "maxDamage": 9,
+      "critChance": 5,
+      "critMultiplier": 150,
+      "blockChance": 0,
+      "dodgeChance": 0,
+      "thorns": 0,
+      "lifeSteal": 0,
+      "fireDamage": 0,
+      "coldDamage": 0,
+      "lightningDamage": 0,
+      "poisonDamage": 0,
+      "bleedChance": 0,
+      "fireResist": 0,
+      "coldResist": 0,
+      "lightningResist": 0,
+      "poisonResist": 0
+    },
+    "perLevel": {
+      "maxHp": 37,
+      "minDamage": 0.4,
+      "maxDamage": 0.8,
+      "holyDamage": 0.2
+    },
+    "starterWeapons": [
+      "scepter"
+    ]
+  },
+  "shadowblade": {
+    "name": "Shadowblade",
+    "base": {
+      "maxHp": 250,
+      "armor": 7,
+      "attackSpeed": 1.15,
+      "minDamage": 4,
+      "maxDamage": 8,
+      "critChance": 8,
+      "critMultiplier": 170,
+      "blockChance": 0,
+      "dodgeChance": 8,
+      "thorns": 0,
+      "lifeSteal": 0,
+      "fireDamage": 0,
+      "coldDamage": 0,
+      "lightningDamage": 0,
+      "poisonDamage": 0,
+      "bleedChance": 0,
+      "fireResist": 0,
+      "coldResist": 0,
+      "lightningResist": 0,
+      "poisonResist": 0
+    },
+    "perLevel": {
+      "maxHp": 37,
+      "minDamage": 0.4,
+      "maxDamage": 0.9
+    },
+    "starterWeapons": [
+      "katar"
+    ]
+  }
+}

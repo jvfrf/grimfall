@@ -1,0 +1,763 @@
+{
+  "classId": "shadowblade",
+  "trees": [
+    {
+      "id": "assassination",
+      "name": "Assassination",
+      "theme": "Burst crits and finishing blows"
+    },
+    {
+      "id": "shadows",
+      "name": "Shadows",
+      "theme": "Dodge, speed and counters"
+    },
+    {
+      "id": "traps",
+      "name": "Traps",
+      "theme": "Sentries and fire and lightning traps"
+    }
+  ],
+  "skills": [
+    {
+      "id": "claw_mastery",
+      "name": "Claw Mastery",
+      "tree": "assassination",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Strike where it kills.",
+      "statsPerRank": {
+        "critChance": 2
+      }
+    },
+    {
+      "id": "tiger_strike",
+      "name": "Tiger Strike",
+      "tree": "assassination",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Heavier blows.",
+      "statsPerRank": {
+        "damageBonus": 5
+      }
+    },
+    {
+      "id": "dragon_claw",
+      "name": "Dragon Claw",
+      "tree": "assassination",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "claw_mastery"
+      ],
+      "description": "Every critical hit, a second strike.",
+      "trigger": {
+        "when": {
+          "on": "crit"
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 8
+        },
+        "text": "On a critical hit: {amount} extra damage",
+        "perRank": {
+          "amount": 3
+        }
+      },
+      "synergies": [
+        {
+          "from": "claw_mastery",
+          "percentPerRank": 8
+        }
+      ]
+    },
+    {
+      "id": "blade_fury",
+      "name": "Blade Fury",
+      "tree": "assassination",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "tiger_strike"
+      ],
+      "description": "Every few strikes, a flurry of blades.",
+      "trigger": {
+        "when": {
+          "on": "hit",
+          "every": 4
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 10
+        },
+        "text": "Every {every}th hit: {amount} damage",
+        "perRank": {
+          "amount": 4
+        }
+      }
+    },
+    {
+      "id": "phoenix_strike",
+      "name": "Phoenix Strike",
+      "tree": "assassination",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "blade_fury"
+      ],
+      "description": "Every few strikes, a burst of flame.",
+      "trigger": {
+        "when": {
+          "on": "hit",
+          "every": 6
+        },
+        "effect": {
+          "do": "damage",
+          "type": "fire",
+          "amount": 12,
+          "area": true
+        },
+        "text": "Every {every}th hit: {amount} Fire damage to every enemy",
+        "perRank": {
+          "amount": 4
+        }
+      },
+      "synergies": [
+        {
+          "from": "tiger_strike",
+          "percentPerRank": 6
+        }
+      ]
+    },
+    {
+      "id": "lethality",
+      "name": "Lethality",
+      "tree": "assassination",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "claw_mastery"
+      ],
+      "description": "Critical hits hit harder.",
+      "statsPerRank": {
+        "critMultiplier": 12
+      }
+    },
+    {
+      "id": "venom",
+      "name": "Venom",
+      "tree": "assassination",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "dragon_claw"
+      ],
+      "description": "Poisoned blades.",
+      "statsPerRank": {
+        "poisonDamage": 2
+      }
+    },
+    {
+      "id": "death_blossom",
+      "name": "Death Blossom",
+      "tree": "assassination",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "phoenix_strike"
+      ],
+      "description": "A whirl of blades through every enemy.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 8
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 25,
+          "area": true
+        },
+        "text": "Every 8 seconds: {amount} damage to every enemy",
+        "perRank": {
+          "amount": 8
+        }
+      },
+      "synergies": [
+        {
+          "from": "blade_fury",
+          "percentPerRank": 6
+        },
+        {
+          "from": "phoenix_strike",
+          "percentPerRank": 5
+        }
+      ]
+    },
+    {
+      "id": "ambush",
+      "name": "Ambush",
+      "tree": "assassination",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "lethality"
+      ],
+      "description": "Strike first, from the shadows.",
+      "trigger": {
+        "when": {
+          "on": "fightStart"
+        },
+        "effect": {
+          "do": "buff",
+          "stat": "critChance",
+          "amount": 30,
+          "seconds": 5
+        },
+        "text": "Fight start: +{amount}% critical chance for {seconds} seconds",
+        "perRank": {
+          "amount": 5
+        }
+      }
+    },
+    {
+      "id": "shadow_strike",
+      "name": "Shadow Strike",
+      "tree": "assassination",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "venom"
+      ],
+      "description": "Every few strikes, a poisoned blade in the dark.",
+      "trigger": {
+        "when": {
+          "on": "hit",
+          "every": 5
+        },
+        "effect": {
+          "do": "damage",
+          "type": "poison",
+          "amount": 20
+        },
+        "text": "Every {every}th hit: {amount} Poison damage",
+        "perRank": {
+          "amount": 6
+        }
+      },
+      "synergies": [
+        {
+          "from": "venom",
+          "percentPerRank": 8
+        }
+      ]
+    },
+    {
+      "id": "fade",
+      "name": "Fade",
+      "tree": "shadows",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Hard to hit.",
+      "statsPerRank": {
+        "dodgeChance": 2
+      }
+    },
+    {
+      "id": "burst_of_speed",
+      "name": "Burst of Speed",
+      "tree": "shadows",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Faster strikes.",
+      "statsPerRank": {
+        "attackSpeed": 0.05
+      }
+    },
+    {
+      "id": "weapon_block",
+      "name": "Weapon Block",
+      "tree": "shadows",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "fade"
+      ],
+      "description": "Parry with your blades.",
+      "statsPerRank": {
+        "blockChance": 2
+      }
+    },
+    {
+      "id": "cloak_of_shadows",
+      "name": "Cloak of Shadows",
+      "tree": "shadows",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "fade"
+      ],
+      "description": "Blind the enemy at the start.",
+      "trigger": {
+        "when": {
+          "on": "fightStart"
+        },
+        "effect": {
+          "do": "curse",
+          "stat": "critChance",
+          "amount": 10,
+          "seconds": 8,
+          "area": true
+        },
+        "text": "Fight start: every enemy loses {amount}% critical chance for {seconds} seconds",
+        "perRank": {
+          "amount": 3
+        }
+      }
+    },
+    {
+      "id": "mind_blast",
+      "name": "Mind Blast",
+      "tree": "shadows",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "cloak_of_shadows"
+      ],
+      "description": "Every few seconds, a blow to the mind.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 9
+        },
+        "effect": {
+          "do": "applyStatus",
+          "status": "stun",
+          "stacks": 1
+        },
+        "text": "Every 9 seconds: Stun the target",
+        "perRank": {
+          "stacks": 0.25
+        }
+      }
+    },
+    {
+      "id": "riposte",
+      "name": "Riposte",
+      "tree": "shadows",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "fade"
+      ],
+      "description": "Every dodge, strike back.",
+      "trigger": {
+        "when": {
+          "on": "dodge"
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 10
+        },
+        "text": "On a dodge: {amount} damage",
+        "perRank": {
+          "amount": 4
+        }
+      },
+      "synergies": [
+        {
+          "from": "fade",
+          "percentPerRank": 8
+        }
+      ]
+    },
+    {
+      "id": "quickness",
+      "name": "Quickness",
+      "tree": "shadows",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "burst_of_speed"
+      ],
+      "description": "Every dodge quickens you.",
+      "trigger": {
+        "when": {
+          "on": "dodge"
+        },
+        "effect": {
+          "do": "buff",
+          "stat": "attackSpeed",
+          "amount": 0.2,
+          "seconds": 3
+        },
+        "text": "On a dodge: +{amount} attacks per second for {seconds} seconds",
+        "perRank": {
+          "amount": 0.04
+        }
+      }
+    },
+    {
+      "id": "shadow_master",
+      "name": "Shadow Master",
+      "tree": "shadows",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "riposte"
+      ],
+      "description": "Every dodge sets up a killing blow.",
+      "trigger": {
+        "when": {
+          "on": "dodge"
+        },
+        "effect": {
+          "do": "buff",
+          "stat": "critChance",
+          "amount": 25,
+          "seconds": 3
+        },
+        "text": "On a dodge: +{amount}% critical chance for {seconds} seconds",
+        "perRank": {
+          "amount": 5
+        }
+      }
+    },
+    {
+      "id": "smoke_screen",
+      "name": "Smoke Screen",
+      "tree": "shadows",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "mind_blast"
+      ],
+      "description": "Wounded, you vanish into smoke.",
+      "trigger": {
+        "when": {
+          "on": "belowHp",
+          "percent": 50
+        },
+        "effect": {
+          "do": "buff",
+          "stat": "dodgeChance",
+          "amount": 20,
+          "seconds": 6
+        },
+        "text": "Below 50% HP: +{amount}% dodge for {seconds} seconds",
+        "perRank": {
+          "amount": 3
+        }
+      }
+    },
+    {
+      "id": "vanish",
+      "name": "Vanish",
+      "tree": "shadows",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "quickness"
+      ],
+      "description": "Faster than the eye.",
+      "statsPerRank": {
+        "dodgeChance": 2,
+        "attackSpeed": 0.04
+      }
+    },
+    {
+      "id": "fire_blast",
+      "name": "Fire Blast",
+      "tree": "traps",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Every few seconds, a thrown bomb.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 6
+        },
+        "effect": {
+          "do": "damage",
+          "type": "fire",
+          "amount": 8,
+          "area": true
+        },
+        "text": "Every 6 seconds: {amount} Fire damage to every enemy",
+        "perRank": {
+          "amount": 3
+        }
+      }
+    },
+    {
+      "id": "shock_web",
+      "name": "Shock Web",
+      "tree": "traps",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Every few seconds, a web of sparks.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 7
+        },
+        "effect": {
+          "do": "damage",
+          "type": "lightning",
+          "amount": 8,
+          "area": true
+        },
+        "text": "Every 7 seconds: {amount} Lightning damage to every enemy",
+        "perRank": {
+          "amount": 3
+        }
+      }
+    },
+    {
+      "id": "charged_sentry",
+      "name": "Charged Sentry",
+      "tree": "traps",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "shock_web"
+      ],
+      "description": "A trap that spits bolts.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 4
+        },
+        "effect": {
+          "do": "damage",
+          "type": "lightning",
+          "amount": 9
+        },
+        "text": "Every 4 seconds: {amount} Lightning damage",
+        "perRank": {
+          "amount": 3
+        }
+      },
+      "synergies": [
+        {
+          "from": "shock_web",
+          "percentPerRank": 6
+        }
+      ]
+    },
+    {
+      "id": "wake_of_fire",
+      "name": "Wake of Fire",
+      "tree": "traps",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "fire_blast"
+      ],
+      "description": "A trap that spits flame.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 5
+        },
+        "effect": {
+          "do": "damage",
+          "type": "fire",
+          "amount": 10,
+          "area": true
+        },
+        "text": "Every 5 seconds: {amount} Fire damage to every enemy",
+        "perRank": {
+          "amount": 3
+        }
+      },
+      "synergies": [
+        {
+          "from": "fire_blast",
+          "percentPerRank": 6
+        }
+      ]
+    },
+    {
+      "id": "trap_mastery",
+      "name": "Trap Mastery",
+      "tree": "traps",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "fire_blast"
+      ],
+      "description": "Better traps.",
+      "statsPerRank": {
+        "elementalBonus": 6
+      }
+    },
+    {
+      "id": "lightning_sentry",
+      "name": "Lightning Sentry",
+      "tree": "traps",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "charged_sentry"
+      ],
+      "description": "A sentry that crackles with lightning.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 3
+        },
+        "effect": {
+          "do": "damage",
+          "type": "lightning",
+          "amount": 10
+        },
+        "text": "Every 3 seconds: {amount} Lightning damage",
+        "perRank": {
+          "amount": 3
+        }
+      },
+      "synergies": [
+        {
+          "from": "shock_web",
+          "percentPerRank": 5
+        },
+        {
+          "from": "charged_sentry",
+          "percentPerRank": 5
+        }
+      ]
+    },
+    {
+      "id": "inferno_sentry",
+      "name": "Inferno Sentry",
+      "tree": "traps",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "wake_of_fire"
+      ],
+      "description": "A sentry that breathes fire.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 6
+        },
+        "effect": {
+          "do": "damage",
+          "type": "fire",
+          "amount": 14,
+          "area": true
+        },
+        "text": "Every 6 seconds: {amount} Fire damage to every enemy",
+        "perRank": {
+          "amount": 4
+        }
+      },
+      "synergies": [
+        {
+          "from": "wake_of_fire",
+          "percentPerRank": 6
+        }
+      ]
+    },
+    {
+      "id": "blade_sentinel",
+      "name": "Blade Sentinel",
+      "tree": "traps",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "trap_mastery"
+      ],
+      "description": "A spinning blade guards you.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 4
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 9
+        },
+        "text": "Every 4 seconds: {amount} damage",
+        "perRank": {
+          "amount": 3
+        }
+      }
+    },
+    {
+      "id": "death_sentry",
+      "name": "Death Sentry",
+      "tree": "traps",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "lightning_sentry"
+      ],
+      "description": "A sentry that blasts every enemy.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 8
+        },
+        "effect": {
+          "do": "damage",
+          "type": "lightning",
+          "amount": 30,
+          "area": true
+        },
+        "text": "Every 8 seconds: {amount} Lightning damage to every enemy",
+        "perRank": {
+          "amount": 9
+        }
+      },
+      "synergies": [
+        {
+          "from": "lightning_sentry",
+          "percentPerRank": 6
+        }
+      ]
+    },
+    {
+      "id": "wake_of_inferno",
+      "name": "Wake of Inferno",
+      "tree": "traps",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "inferno_sentry"
+      ],
+      "description": "A river of fire.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 9
+        },
+        "effect": {
+          "do": "damage",
+          "type": "fire",
+          "amount": 30,
+          "area": true
+        },
+        "text": "Every 9 seconds: {amount} Fire damage to every enemy",
+        "perRank": {
+          "amount": 9
+        }
+      },
+      "synergies": [
+        {
+          "from": "inferno_sentry",
+          "percentPerRank": 6
+        },
+        {
+          "from": "fire_blast",
+          "percentPerRank": 4
+        }
+      ]
+    }
+  ]
+}

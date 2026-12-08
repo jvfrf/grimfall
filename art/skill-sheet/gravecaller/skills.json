@@ -1,0 +1,187 @@
+{
+  "cell": 40,
+  "width": 816,
+  "height": 544,
+  "items": {
+    "gravecaller_bone_shards": {
+      "x": 16,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "gravecaller_bone_armor": {
+      "x": 96,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "gravecaller_bone_spear": {
+      "x": 176,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "gravecaller_bone_wall": {
+      "x": 256,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "gravecaller_teeth": {
+      "x": 336,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "gravecaller_bone_prison": {
+      "x": 416,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "gravecaller_marrow": {
+      "x": 496,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "gravecaller_bone_spirit": {
+      "x": 576,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "gravecaller_bone_mastery": {
+      "x": 656,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "gravecaller_ossuary": {
+      "x": 736,
+      "y": 16,
+      "w": 64,
+      "h": 64
+    },
+    "gravecaller_amplify_damage": {
+      "x": 16,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "gravecaller_life_tap": {
+      "x": 96,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "gravecaller_weaken": {
+      "x": 176,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "gravecaller_iron_maiden": {
+      "x": 256,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "gravecaller_decrepify": {
+      "x": 336,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "gravecaller_lower_resist": {
+      "x": 416,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "gravecaller_dim_vision": {
+      "x": 496,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "gravecaller_terror": {
+      "x": 576,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "gravecaller_curse_mastery": {
+      "x": 656,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "gravecaller_soul_harvest": {
+      "x": 736,
+      "y": 96,
+      "w": 64,
+      "h": 64
+    },
+    "gravecaller_corpse_venom": {
+      "x": 16,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "gravecaller_deathly_air": {
+      "x": 96,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "gravecaller_poison_explosion": {
+      "x": 176,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "gravecaller_grave_rot": {
+      "x": 256,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "gravecaller_poison_nova": {
+      "x": 336,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "gravecaller_blood_pact": {
+      "x": 416,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "gravecaller_miasma": {
+      "x": 496,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "gravecaller_corpse_explosion": {
+      "x": 576,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "gravecaller_pestilence": {
+      "x": 656,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    },
+    "gravecaller_leech": {
+      "x": 736,
+      "y": 176,
+      "w": 64,
+      "h": 64
+    }
+  }
+}

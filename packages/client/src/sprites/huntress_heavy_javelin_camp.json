@@ -1,0 +1,18 @@
+{
+  "cell": 112,
+  "anchor": [
+    56,
+    96
+  ],
+  "top": 72,
+  "fps": {
+    "idle": 6
+  },
+  "impact": 0,
+  "rows": {
+    "front:idle": {
+      "row": 0,
+      "frames": 8
+    }
+  }
+}

@@ -1,0 +1,57 @@
+:root {
+  --bg: #14110f;
+  --panel: #221c17;
+  --line: #3a2f25;
+  --bone: #e9dfc9;
+  --muted: #bfb29a;
+  --gold: #c9a24a;
+  --blood: #b32a2e;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--bone);
+  font-family: 'Alegreya Sans', Verdana, sans-serif;
+  font-size: 16px;
+}
+
+header { padding: 16px 24px 0; }
+h1 { font-family: 'Cinzel', Georgia, serif; font-weight: 900; letter-spacing: 6px; margin: 0; color: var(--bone); }
+h2 { font-family: 'Cinzel', Georgia, serif; font-size: 16px; color: var(--gold); margin: 0 0 8px; }
+.sub, .muted { color: var(--muted); margin: 4px 0 0; }
+
+.controls {
+  display: flex; flex-wrap: wrap; gap: 12px; align-items: end;
+  padding: 16px 24px;
+}
+.controls label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 14px; }
+select, input, button {
+  background: var(--panel); color: var(--bone); border: 1px solid var(--line);
+  border-radius: 6px; padding: 8px 10px; font: inherit;
+}
+input { width: 90px; }
+button { cursor: pointer; font-family: 'Cinzel', Georgia, serif; font-weight: 700; }
+button:hover { border-color: var(--gold); }
+#fight { background: var(--gold); color: #1f1813; border-color: var(--gold); }
+
+main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; padding: 0 24px 24px; }
+@media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+
+#stage { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; aspect-ratio: 16 / 9; background: #0d0b0a; }
+#stage canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+
+#side { display: flex; flex-direction: column; gap: 16px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+#log { margin: 0; padding-left: 20px; max-height: 340px; overflow-y: auto; font-size: 14px; color: var(--muted); }
+#log li { margin: 2px 0; }
+#log .relic { color: var(--gold); }
+#log .death { color: var(--blood); font-weight: 700; }
+.traits { margin: 6px 0 10px; padding-left: 20px; color: var(--bone); }
+
+.result { font-family: 'Cinzel', Georgia, serif; font-size: 20px; color: var(--gold); margin: 0 0 8px; }
+.sources { width: 100%; border-collapse: collapse; font-size: 14px; margin: 6px 0 10px; }
+.sources td { padding: 2px 0; color: var(--muted); }
+.sources td:last-child { text-align: right; color: var(--bone); }

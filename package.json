@@ -1,0 +1,40 @@
+{
+  "name": "grimfall",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Grimfall: a dark, Diablo 2-inspired auto-battler.",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @grimfall/client",
+    "dev:server": "npm run dev -w @grimfall/server",
+    "build": "npm run build -w @grimfall/client",
+    "build:playtest": "npm run build:playtest -w @grimfall/client",
+    "build:share": "npm run build:share -w @grimfall/client",
+    "build:web": "npm run build:web -w @grimfall/client",
+    "test": "npm test -w @grimfall/core && npm test -w @grimfall/server",
+    "typecheck": "npm run typecheck -w @grimfall/core && npm run typecheck -w @grimfall/client && npm run typecheck -w @grimfall/server",
+    "balance": "npm run balance -w @grimfall/core",
+    "diag": "npm run diag -w @grimfall/core",
+    "opponents": "npm run opponents -w @grimfall/core",
+    "autoplay": "npm run autoplay -w @grimfall/core",
+    "pvp": "npm run pvp -w @grimfall/core",
+    "kings:pool": "npm run kings:pool -w @grimfall/core",
+    "sprites": "node tools/sprites/pack.mjs",
+    "items:sheet": "node tools/sprites/items-sheet.mjs pack",
+    "items:unpack": "node tools/sprites/items-sheet.mjs unpack",
+    "items:import": "node tools/sprites/items-sheet.mjs import",
+    "portraits:sheet": "node tools/sprites/items-sheet.mjs pack --kind=portraits",
+    "portraits:unpack": "node tools/sprites/items-sheet.mjs unpack --kind=portraits",
+    "portraits:import": "node tools/sprites/items-sheet.mjs import --kind=portraits",
+    "skills:icons": "python3 tools/skills/make_icons.py",
+    "skills:sheet": "node tools/sprites/items-sheet.mjs pack --kind=skills",
+    "skills:unpack": "node tools/sprites/items-sheet.mjs unpack --kind=skills",
+    "skills:import": "node tools/sprites/items-sheet.mjs import --kind=skills",
+    "characters:sheet": "node tools/sprites/characters-sheet.mjs pack",
+    "characters:import": "node tools/sprites/characters-sheet.mjs import",
+    "characters:revert": "node tools/sprites/characters-sheet.mjs revert",
+    "keys:mint": "npm run keys:mint -w @grimfall/server --"
+  }
+}

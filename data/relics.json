@@ -1,0 +1,272 @@
+[
+  {
+    "id": "vial_of_mending",
+    "name": "Vial of Mending",
+    "trigger": {
+      "when": { "on": "belowHp", "percent": 30 },
+      "effect": { "do": "heal", "percent": 35 },
+      "text": "Below 30% HP, heal 35% of max HP"
+    }
+  },
+  {
+    "id": "hex_bone",
+    "name": "Hex Bone",
+    "trigger": {
+      "when": { "on": "enemyTrigger" },
+      "effect": { "do": "cancelEnemyTrigger" },
+      "text": "Cancel the enemy's first trigger"
+    }
+  },
+  {
+    "id": "frost_ward",
+    "name": "Frost Ward",
+    "trigger": {
+      "when": { "on": "statusApplied", "status": "burn" },
+      "effect": { "do": "immune", "status": "burn", "seconds": 5 },
+      "text": "When set on fire, 5 seconds of burn immunity"
+    }
+  },
+  {
+    "id": "purifying_salts",
+    "name": "Purifying Salts",
+    "trigger": {
+      "when": { "on": "statusStacks", "statuses": ["bleed", "poison"], "stacks": 5 },
+      "effect": { "do": "cleanse", "statuses": ["bleed", "poison"] },
+      "text": "At 5 Bleed or Poison stacks, clear all Bleed and Poison"
+    }
+  },
+  {
+    "id": "mirror_shard",
+    "name": "Mirror Shard",
+    "trigger": {
+      "when": { "on": "statusApplied", "status": "stun" },
+      "effect": { "do": "reflectStun" },
+      "text": "The first time you're stunned, reflect the stun"
+    }
+  },
+  {
+    "id": "rage_draught",
+    "name": "Rage Draught",
+    "trigger": {
+      "when": { "on": "fightStart" },
+      "effect": { "do": "buff", "stat": "attackSpeed", "amount": 0.5, "seconds": 5 },
+      "text": "At the start of the fight, +0.5 attacks per second for 5 seconds"
+    }
+  },
+  {
+    "id": "phial_of_fury",
+    "name": "Phial of Fury",
+    "trigger": {
+      "when": { "on": "belowHp", "percent": 50 },
+      "effect": { "do": "buff", "stat": "damageBonus", "amount": 40, "seconds": 8 },
+      "text": "Below 50% HP: +40% damage for 8 seconds"
+    }
+  },
+  {
+    "id": "ward_of_bones",
+    "name": "Ward of Bones",
+    "trigger": {
+      "when": { "on": "fightStart" },
+      "effect": { "do": "barrier", "percent": 20 },
+      "text": "At the start of the fight: a barrier of 20% of max HP"
+    }
+  },
+  {
+    "id": "ember_flask",
+    "name": "Ember Flask",
+    "trigger": {
+      "when": { "on": "fightStart" },
+      "effect": { "do": "damage", "type": "fire", "amount": 30, "area": true },
+      "text": "At the start of the fight: deal 30 Fire damage to every enemy"
+    }
+  },
+  {
+    "id": "thunder_jar",
+    "name": "Thunder Jar",
+    "trigger": {
+      "when": { "on": "belowHp", "percent": 70 },
+      "effect": { "do": "damage", "type": "lightning", "amount": 45, "area": true },
+      "text": "Below 70% HP: deal 45 Lightning damage to every enemy"
+    }
+  },
+  {
+    "id": "hunters_snare",
+    "name": "Hunter's Snare",
+    "trigger": {
+      "when": { "on": "fightStart" },
+      "effect": { "do": "applyStatus", "status": "chill", "stacks": 3 },
+      "text": "At the start of the fight: apply 3 Chill"
+    }
+  },
+  {
+    "id": "venom_sac",
+    "name": "Venom Sac",
+    "trigger": {
+      "when": { "on": "fightStart" },
+      "effect": { "do": "applyStatus", "status": "poison", "stacks": 6, "area": true },
+      "text": "At the start of the fight: apply 6 Poison to every enemy"
+    }
+  },
+  {
+    "id": "leech_totem",
+    "name": "Leech Totem",
+    "trigger": {
+      "when": { "on": "belowHp", "percent": 40 },
+      "effect": { "do": "damage", "type": "poison", "amount": 40, "drain": 100 },
+      "text": "Below 40% HP: deal 40 Poison damage, healing 100% of it"
+    }
+  },
+  {
+    "id": "smelling_salts",
+    "name": "Smelling Salts",
+    "trigger": {
+      "when": { "on": "statusApplied", "status": "stun" },
+      "effect": { "do": "immune", "status": "stun", "seconds": 6 },
+      "text": "When stunned: 6 seconds of Stun immunity"
+    }
+  },
+  {
+    "id": "antivenom",
+    "name": "Antivenom",
+    "trigger": {
+      "when": { "on": "statusStacks", "statuses": ["poison"], "stacks": 4 },
+      "effect": { "do": "immune", "status": "poison", "seconds": 6 },
+      "text": "At 4 Poison stacks: 6 seconds of Poison immunity"
+    }
+  },
+  {
+    "id": "tourniquet",
+    "name": "Tourniquet",
+    "trigger": {
+      "when": { "on": "statusStacks", "statuses": ["bleed"], "stacks": 4 },
+      "effect": { "do": "immune", "status": "bleed", "seconds": 6 },
+      "text": "At 4 Bleed stacks: 6 seconds of Bleed immunity"
+    }
+  },
+  {
+    "id": "warming_stone",
+    "name": "Warming Stone",
+    "trigger": {
+      "when": { "on": "statusApplied", "status": "chill" },
+      "effect": { "do": "immune", "status": "chill", "seconds": 6 },
+      "text": "When chilled: 6 seconds of Chill immunity"
+    }
+  },
+  {
+    "id": "lightning_rod",
+    "name": "Lightning Rod",
+    "trigger": {
+      "when": { "on": "fightStart" },
+      "effect": { "do": "buff", "stat": "lightningResist", "amount": 40, "seconds": 15 },
+      "text": "At the start of the fight: +40% lightning resist for 15 seconds"
+    }
+  },
+  {
+    "id": "salamander_scale",
+    "name": "Salamander Scale",
+    "trigger": {
+      "when": { "on": "fightStart" },
+      "effect": { "do": "buff", "stat": "fireResist", "amount": 40, "seconds": 15 },
+      "text": "At the start of the fight: +40% fire resist for 15 seconds"
+    }
+  },
+  {
+    "id": "yeti_pelt",
+    "name": "Yeti Pelt",
+    "trigger": {
+      "when": { "on": "fightStart" },
+      "effect": { "do": "buff", "stat": "coldResist", "amount": 40, "seconds": 15 },
+      "text": "At the start of the fight: +40% cold resist for 15 seconds"
+    }
+  },
+  {
+    "id": "hags_finger",
+    "name": "Hag's Finger",
+    "trigger": {
+      "when": { "on": "fightStart" },
+      "effect": { "do": "curse", "stat": "armor", "amount": 25, "seconds": 10 },
+      "text": "At the start of the fight: the enemy loses 25 armor for 10 seconds"
+    }
+  },
+  {
+    "id": "cracked_hourglass",
+    "name": "Cracked Hourglass",
+    "trigger": {
+      "when": { "on": "fightStart" },
+      "effect": { "do": "curse", "stat": "attackSpeed", "amount": 0.3, "seconds": 6 },
+      "text": "At the start of the fight: the enemy loses 0.3 attacks per second for 6 seconds"
+    }
+  },
+  {
+    "id": "war_horn",
+    "name": "War Horn",
+    "trigger": {
+      "when": { "on": "fightStart" },
+      "effect": { "do": "buff", "stat": "damageBonus", "amount": 25, "seconds": 10 },
+      "text": "At the start of the fight: +25% damage for 10 seconds"
+    }
+  },
+  {
+    "id": "smoke_bomb",
+    "name": "Smoke Bomb",
+    "trigger": {
+      "when": { "on": "belowHp", "percent": 50 },
+      "effect": { "do": "buff", "stat": "dodgeChance", "amount": 30, "seconds": 5 },
+      "text": "Below 50% HP: +30% dodge chance for 5 seconds"
+    }
+  },
+  {
+    "id": "iron_tincture",
+    "name": "Iron Tincture",
+    "trigger": {
+      "when": { "on": "belowHp", "percent": 50 },
+      "effect": { "do": "buff", "stat": "armor", "amount": 40, "seconds": 10 },
+      "text": "Below 50% HP: +40 armor for 10 seconds"
+    }
+  },
+  {
+    "id": "martyrs_relic",
+    "name": "Martyr's Relic",
+    "trigger": {
+      "when": { "on": "belowHp", "percent": 25 },
+      "effect": { "do": "barrier", "percent": 40 },
+      "text": "Below 25% HP: a barrier of 40% of max HP"
+    }
+  },
+  {
+    "id": "bloodstone",
+    "name": "Bloodstone",
+    "trigger": {
+      "when": { "on": "crit" },
+      "effect": { "do": "heal", "percent": 10 },
+      "text": "On crit: heal 10% of max HP"
+    }
+  },
+  {
+    "id": "holy_symbol",
+    "name": "Holy Symbol",
+    "trigger": {
+      "when": { "on": "fightStart" },
+      "effect": { "do": "damage", "type": "holy", "amount": 40 },
+      "text": "At the start of the fight: deal 40 Holy damage"
+    }
+  },
+  {
+    "id": "grave_dust",
+    "name": "Grave Dust",
+    "trigger": {
+      "when": { "on": "belowHp", "percent": 60 },
+      "effect": { "do": "curse", "stat": "damageBonus", "amount": 30, "seconds": 8 },
+      "text": "Below 60% HP: the enemy loses 30% damage for 8 seconds"
+    }
+  },
+  {
+    "id": "assassins_mark",
+    "name": "Assassin's Mark",
+    "trigger": {
+      "when": { "on": "crit" },
+      "effect": { "do": "damage", "type": "physical", "amount": 50 },
+      "text": "On crit: deal 50 damage"
+    }
+  }
+]

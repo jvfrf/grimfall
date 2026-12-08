@@ -1,0 +1,82 @@
+{
+  "_doc": "Champion packs and unique monsters, after Diablo 2. Each modifier changes a monster with what the fight engine already knows: 'scale' multiplies its stats, 'add' adds flat points, 'hitShare' adds a stat worth that share of its average weapon hit (so it keeps pace with level), and 'triggers' are ordinary triggers whose 'damage' amounts are written as a share of the average hit ('amountOfHit'). 'aura' is the glow under the monster in the arena.",
+  "fromRound": 4,
+  "champion": { "chance": 0.3, "maxHp": 1.3, "damage": 1.05, "mods": 1 },
+  "unique": { "chance": 0.25, "maxHp": 1.7, "damage": 1.1, "mods": 2, "modsAfterKing": 3 },
+  "bossModsAfterKing": 1,
+  "reward": { "sparkle": 1, "gold": 1.5 },
+  "names": {
+    "first": ["Gore", "Rot", "Grim", "Ash", "Blood", "Bone", "Vile", "Pale", "Dread", "Mire", "Hollow", "Black", "Rust", "Gall", "Wither", "Carrion"],
+    "second": ["maw", "fang", "hide", "claw", "wort", "skull", "gut", "spine", "eye", "bane", "hook", "tooth", "rib", "gash", "mark", "grub"],
+    "title": ["the Hungry", "the Flayer", "the Unclean", "the Gnawer", "the Wretched", "the Cold", "the Butcher", "the Faceless", "the Drowned", "the Unburied", "the Mad", "the Hollow"]
+  },
+  "modifiers": [
+    {
+      "id": "extra_strong", "name": "Extra Strong", "aura": "#c9a24a",
+      "text": "Hits half again as hard",
+      "scale": { "minDamage": 1.5, "maxDamage": 1.5 }
+    },
+    {
+      "id": "extra_fast", "name": "Extra Fast", "aura": "#e8e0c0",
+      "text": "Attacks a third faster",
+      "scale": { "attackSpeed": 1.35 }
+    },
+    {
+      "id": "stone_skin", "name": "Stone Skin", "aura": "#8a8a80",
+      "text": "Double armour and more life",
+      "scale": { "armor": 2, "maxHp": 1.25 }
+    },
+    {
+      "id": "fire_enchanted", "name": "Fire Enchanted", "aura": "#ff6a2a",
+      "text": "Hits add fire and set you burning; resists fire",
+      "hitShare": { "fireDamage": 0.4 }, "add": { "fireResist": 75 },
+      "triggers": [{ "when": { "on": "hit", "every": 3 }, "effect": { "do": "applyStatus", "status": "burn", "stacks": 1 } }]
+    },
+    {
+      "id": "cold_enchanted", "name": "Cold Enchanted", "aura": "#6ab0ff",
+      "text": "Hits add cold and chill you; resists cold",
+      "hitShare": { "coldDamage": 0.35 }, "add": { "coldResist": 75 },
+      "triggers": [{ "when": { "on": "hit", "every": 2 }, "effect": { "do": "applyStatus", "status": "chill", "stacks": 1 } }]
+    },
+    {
+      "id": "lightning_enchanted", "name": "Lightning Enchanted", "aura": "#f0f080",
+      "text": "Hits add lightning, and it strikes in bursts; resists lightning",
+      "hitShare": { "lightningDamage": 0.3 }, "add": { "lightningResist": 75 },
+      "triggers": [{ "when": { "on": "every", "seconds": 4 }, "effect": { "do": "damage", "type": "lightning", "amountOfHit": 0.9, "area": true } }]
+    },
+    {
+      "id": "venomous", "name": "Venomous", "aura": "#5fd16a",
+      "text": "Hits add poison and leave it in the wound; resists poison",
+      "hitShare": { "poisonDamage": 0.3 }, "add": { "poisonResist": 75 },
+      "triggers": [{ "when": { "on": "hit", "every": 2 }, "effect": { "do": "applyStatus", "status": "poison", "stacks": 1 } }]
+    },
+    {
+      "id": "vampiric", "name": "Vampiric", "aura": "#a3282b",
+      "text": "Drinks a third of the damage it deals",
+      "add": { "lifeSteal": 33 }
+    },
+    {
+      "id": "thorned", "name": "Thorned", "aura": "#8a6a3a",
+      "text": "Hurts whoever hits it",
+      "hitShare": { "thorns": 0.35 }
+    },
+    {
+      "id": "sharp", "name": "Sharp", "aura": "#d04040",
+      "text": "Hits often open bleeding wounds",
+      "add": { "bleedChance": 35, "bleedPower": 30 }
+    },
+    {
+      "id": "berserk", "name": "Berserk", "aura": "#ff3a1a",
+      "text": "Below half life it hits harder and faster",
+      "triggers": [
+        { "when": { "on": "belowHp", "percent": 50 }, "effect": { "do": "buff", "stat": "damageBonus", "amount": 60, "seconds": 60 }, "once": true },
+        { "when": { "on": "belowHp", "percent": 50 }, "effect": { "do": "buff", "stat": "attackSpeed", "amount": 0.3, "seconds": 60 }, "once": true }
+      ]
+    },
+    {
+      "id": "regenerating", "name": "Regenerating", "aura": "#9adf8a",
+      "text": "Heals 5% of its life every 4 seconds",
+      "triggers": [{ "when": { "on": "every", "seconds": 4 }, "effect": { "do": "heal", "percent": 5 } }]
+    }
+  ]
+}

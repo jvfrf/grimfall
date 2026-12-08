@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Grimfall — Fight Viewer (dev)</title>
+    <link rel="stylesheet" href="/src/fonts/fonts.css" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>GRIMFALL</h1>
+      <p class="sub">Fight viewer (dev tool) · placeholder art · <a href="./">play a run</a></p>
+    </header>
+
+    <section class="controls">
+      <label>Left fighter <select id="left"></select></label>
+      <label>Right fighter <select id="right"></select></label>
+      <label>Seed <input id="seed" type="number" value="1" min="1" /></label>
+      <button id="fight">Fight</button>
+      <button id="reroll" title="Same fighters, new seed">New seed</button>
+      <button id="speed">Speed: 1×</button>
+    </section>
+
+    <main>
+      <div id="stage"></div>
+      <aside id="side">
+        <div id="summary" class="panel"><p class="muted">Pick two fighters and press Fight.</p></div>
+        <div class="panel">
+          <h2>Combat log</h2>
+          <ol id="log"></ol>
+        </div>
+      </aside>
+    </main>
+
+    <script type="module" src="/src/viewer.ts"></script>
+  </body>
+</html>

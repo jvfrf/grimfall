@@ -1,0 +1,740 @@
+{
+  "classId": "pyromancer",
+  "trees": [
+    {
+      "id": "fire",
+      "name": "Fire",
+      "theme": "Burn stacking and explosions"
+    },
+    {
+      "id": "frost",
+      "name": "Frost",
+      "theme": "Chill, ice and mana shields"
+    },
+    {
+      "id": "storm",
+      "name": "Storm",
+      "theme": "Lightning bursts and critical strikes"
+    }
+  ],
+  "skills": [
+    {
+      "id": "fire_bolt",
+      "name": "Fire Bolt",
+      "tree": "fire",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Your spells burn.",
+      "statsPerRank": {
+        "fireDamage": 4
+      }
+    },
+    {
+      "id": "kindling",
+      "name": "Kindling",
+      "tree": "fire",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Your Burns burn hotter.",
+      "statsPerRank": {
+        "burnPower": 10
+      }
+    },
+    {
+      "id": "fireball",
+      "name": "Fireball",
+      "tree": "fire",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "fire_bolt"
+      ],
+      "description": "Every few casts, a fireball bursts among the enemy.",
+      "trigger": {
+        "when": {
+          "on": "hit",
+          "every": 4
+        },
+        "effect": {
+          "do": "damage",
+          "type": "fire",
+          "amount": 10,
+          "area": true
+        },
+        "text": "Every {every}th hit: {amount} Fire damage to every enemy",
+        "perRank": {
+          "amount": 4
+        }
+      },
+      "synergies": [
+        {
+          "from": "fire_bolt",
+          "percentPerRank": 8
+        }
+      ]
+    },
+    {
+      "id": "immolate",
+      "name": "Immolate",
+      "tree": "fire",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "kindling"
+      ],
+      "description": "Set the target alight.",
+      "trigger": {
+        "when": {
+          "on": "hit",
+          "every": 3
+        },
+        "effect": {
+          "do": "applyStatus",
+          "status": "burn",
+          "stacks": 1
+        },
+        "text": "Every {every}th hit: apply {stacks} Burn",
+        "perRank": {
+          "stacks": 0.5
+        }
+      }
+    },
+    {
+      "id": "inferno",
+      "name": "Inferno",
+      "tree": "fire",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "fireball"
+      ],
+      "description": "Every few seconds, a gout of flame.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 6
+        },
+        "effect": {
+          "do": "damage",
+          "type": "fire",
+          "amount": 15,
+          "area": true
+        },
+        "text": "Every 6 seconds: {amount} Fire damage to every enemy",
+        "perRank": {
+          "amount": 5
+        }
+      },
+      "synergies": [
+        {
+          "from": "fireball",
+          "percentPerRank": 6
+        },
+        {
+          "from": "fire_bolt",
+          "percentPerRank": 4
+        }
+      ]
+    },
+    {
+      "id": "fire_mastery",
+      "name": "Fire Mastery",
+      "tree": "fire",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "fire_bolt"
+      ],
+      "description": "Every spell burns brighter.",
+      "statsPerRank": {
+        "elementalBonus": 8
+      }
+    },
+    {
+      "id": "combust",
+      "name": "Combust",
+      "tree": "fire",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "immolate"
+      ],
+      "description": "Critical spells explode.",
+      "trigger": {
+        "when": {
+          "on": "crit"
+        },
+        "effect": {
+          "do": "damage",
+          "type": "fire",
+          "amount": 15
+        },
+        "text": "On a critical hit: {amount} Fire damage",
+        "perRank": {
+          "amount": 5
+        }
+      },
+      "synergies": [
+        {
+          "from": "kindling",
+          "percentPerRank": 6
+        }
+      ]
+    },
+    {
+      "id": "meteor",
+      "name": "Meteor",
+      "tree": "fire",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "inferno"
+      ],
+      "description": "Call down a burning rock.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 10
+        },
+        "effect": {
+          "do": "damage",
+          "type": "fire",
+          "amount": 40,
+          "area": true
+        },
+        "text": "Every 10 seconds: {amount} Fire damage to every enemy",
+        "perRank": {
+          "amount": 12
+        }
+      },
+      "synergies": [
+        {
+          "from": "inferno",
+          "percentPerRank": 8
+        },
+        {
+          "from": "fireball",
+          "percentPerRank": 5
+        }
+      ]
+    },
+    {
+      "id": "pyre",
+      "name": "Pyre",
+      "tree": "fire",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "fire_mastery"
+      ],
+      "description": "Open the fight blazing.",
+      "trigger": {
+        "when": {
+          "on": "fightStart"
+        },
+        "effect": {
+          "do": "buff",
+          "stat": "elementalBonus",
+          "amount": 30,
+          "seconds": 10
+        },
+        "text": "Fight start: +{amount}% elemental damage for {seconds} seconds",
+        "perRank": {
+          "amount": 6
+        }
+      }
+    },
+    {
+      "id": "hellfire",
+      "name": "Hellfire",
+      "tree": "fire",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "combust"
+      ],
+      "description": "Flames from below.",
+      "statsPerRank": {
+        "burnPower": 15,
+        "fireDamage": 2
+      }
+    },
+    {
+      "id": "ice_bolt",
+      "name": "Ice Bolt",
+      "tree": "frost",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Your spells chill.",
+      "statsPerRank": {
+        "coldDamage": 4.5
+      }
+    },
+    {
+      "id": "frost_armor",
+      "name": "Frost Armour",
+      "tree": "frost",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "A shell of ice.",
+      "statsPerRank": {
+        "armor": 6,
+        "coldResist": 4
+      }
+    },
+    {
+      "id": "frost_nova",
+      "name": "Frost Nova",
+      "tree": "frost",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "ice_bolt"
+      ],
+      "description": "Every few seconds, a ring of frost slows every enemy.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 6
+        },
+        "effect": {
+          "do": "applyStatus",
+          "status": "chill",
+          "stacks": 2,
+          "area": true
+        },
+        "text": "Every 6 seconds: {stacks} Chill on every enemy",
+        "perRank": {
+          "stacks": 0.5
+        }
+      }
+    },
+    {
+      "id": "ice_blast",
+      "name": "Ice Blast",
+      "tree": "frost",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "ice_bolt"
+      ],
+      "description": "Every few casts, a shard of ice.",
+      "trigger": {
+        "when": {
+          "on": "hit",
+          "every": 4
+        },
+        "effect": {
+          "do": "damage",
+          "type": "cold",
+          "amount": 12
+        },
+        "text": "Every {every}th hit: {amount} Cold damage",
+        "perRank": {
+          "amount": 4
+        }
+      },
+      "synergies": [
+        {
+          "from": "ice_bolt",
+          "percentPerRank": 8
+        }
+      ]
+    },
+    {
+      "id": "mana_shield",
+      "name": "Mana Shield",
+      "tree": "frost",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "frost_armor"
+      ],
+      "description": "Your mana takes the blows before your body does.",
+      "trigger": {
+        "when": {
+          "on": "fightStart"
+        },
+        "effect": {
+          "do": "barrier",
+          "percent": 8
+        },
+        "text": "Fight start: a barrier worth {percent}% of max HP",
+        "perRank": {
+          "percent": 2
+        }
+      },
+      "synergies": [
+        {
+          "from": "frost_armor",
+          "percentPerRank": 5
+        }
+      ]
+    },
+    {
+      "id": "glacial_spike",
+      "name": "Glacial Spike",
+      "tree": "frost",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "ice_blast"
+      ],
+      "description": "Freeze the target solid.",
+      "trigger": {
+        "when": {
+          "on": "hit",
+          "every": 6
+        },
+        "effect": {
+          "do": "applyStatus",
+          "status": "stun",
+          "stacks": 1
+        },
+        "text": "Every {every}th hit: Stun",
+        "perRank": {
+          "every": -0.4
+        }
+      }
+    },
+    {
+      "id": "ice_barrier",
+      "name": "Ice Barrier",
+      "tree": "frost",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "frost_armor"
+      ],
+      "description": "Wounded, you wrap yourself in ice.",
+      "trigger": {
+        "when": {
+          "on": "belowHp",
+          "percent": 50
+        },
+        "effect": {
+          "do": "barrier",
+          "percent": 10
+        },
+        "text": "Below 50% HP: a barrier worth {percent}% of max HP",
+        "perRank": {
+          "percent": 2
+        }
+      }
+    },
+    {
+      "id": "cold_mastery",
+      "name": "Cold Mastery",
+      "tree": "frost",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "ice_bolt"
+      ],
+      "description": "Bitter cold.",
+      "statsPerRank": {
+        "elementalBonus": 6,
+        "coldDamage": 1
+      }
+    },
+    {
+      "id": "blizzard",
+      "name": "Blizzard",
+      "tree": "frost",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "glacial_spike"
+      ],
+      "description": "A storm of ice.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 9
+        },
+        "effect": {
+          "do": "damage",
+          "type": "cold",
+          "amount": 30,
+          "area": true
+        },
+        "text": "Every 9 seconds: {amount} Cold damage to every enemy",
+        "perRank": {
+          "amount": 10
+        }
+      },
+      "synergies": [
+        {
+          "from": "ice_blast",
+          "percentPerRank": 8
+        },
+        {
+          "from": "ice_bolt",
+          "percentPerRank": 4
+        }
+      ]
+    },
+    {
+      "id": "arcane_ward",
+      "name": "Arcane Ward",
+      "tree": "frost",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "mana_shield"
+      ],
+      "description": "Your mana shield renews itself.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 12
+        },
+        "effect": {
+          "do": "barrier",
+          "percent": 6
+        },
+        "text": "Every 12 seconds: a barrier worth {percent}% of max HP",
+        "perRank": {
+          "percent": 1.5
+        }
+      },
+      "synergies": [
+        {
+          "from": "mana_shield",
+          "percentPerRank": 6
+        }
+      ]
+    },
+    {
+      "id": "charged_bolt",
+      "name": "Charged Bolt",
+      "tree": "storm",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Your spells crackle.",
+      "statsPerRank": {
+        "lightningDamage": 6
+      }
+    },
+    {
+      "id": "static",
+      "name": "Static",
+      "tree": "storm",
+      "levelReq": 1,
+      "maxRank": 5,
+      "description": "Sparks find the weak spot.",
+      "statsPerRank": {
+        "critChance": 2
+      }
+    },
+    {
+      "id": "chain_lightning",
+      "name": "Chain Lightning",
+      "tree": "storm",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "charged_bolt"
+      ],
+      "description": "Every few casts, lightning leaps from foe to foe.",
+      "trigger": {
+        "when": {
+          "on": "hit",
+          "every": 4
+        },
+        "effect": {
+          "do": "damage",
+          "type": "lightning",
+          "amount": 10,
+          "area": true
+        },
+        "text": "Every {every}th hit: {amount} Lightning damage to every enemy",
+        "perRank": {
+          "amount": 4
+        }
+      },
+      "synergies": [
+        {
+          "from": "charged_bolt",
+          "percentPerRank": 8
+        }
+      ]
+    },
+    {
+      "id": "telekinesis",
+      "name": "Telekinesis",
+      "tree": "storm",
+      "levelReq": 3,
+      "maxRank": 5,
+      "requires": [
+        "static"
+      ],
+      "description": "Critical spells strike twice.",
+      "trigger": {
+        "when": {
+          "on": "crit"
+        },
+        "effect": {
+          "do": "damage",
+          "type": "lightning",
+          "amount": 8
+        },
+        "text": "On a critical hit: {amount} Lightning damage",
+        "perRank": {
+          "amount": 3
+        }
+      }
+    },
+    {
+      "id": "thunder_storm",
+      "name": "Thunder Storm",
+      "tree": "storm",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "chain_lightning"
+      ],
+      "description": "Bolts fall from a dark sky.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 5
+        },
+        "effect": {
+          "do": "damage",
+          "type": "lightning",
+          "amount": 18
+        },
+        "text": "Every 5 seconds: {amount} Lightning damage",
+        "perRank": {
+          "amount": 6
+        }
+      },
+      "synergies": [
+        {
+          "from": "chain_lightning",
+          "percentPerRank": 6
+        }
+      ]
+    },
+    {
+      "id": "energy",
+      "name": "Energy",
+      "tree": "storm",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "static"
+      ],
+      "description": "Critical spells hit harder.",
+      "statsPerRank": {
+        "critMultiplier": 10
+      }
+    },
+    {
+      "id": "conductivity",
+      "name": "Conductivity",
+      "tree": "storm",
+      "levelReq": 6,
+      "maxRank": 5,
+      "requires": [
+        "chain_lightning"
+      ],
+      "description": "Charge the enemy: lightning bites deeper.",
+      "trigger": {
+        "when": {
+          "on": "fightStart"
+        },
+        "effect": {
+          "do": "curse",
+          "stat": "lightningResist",
+          "amount": 10,
+          "seconds": 15,
+          "area": true
+        },
+        "text": "Fight start: every enemy loses {amount}% Lightning resistance for {seconds} seconds",
+        "perRank": {
+          "amount": 4
+        }
+      }
+    },
+    {
+      "id": "lightning_mastery",
+      "name": "Lightning Mastery",
+      "tree": "storm",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "energy"
+      ],
+      "description": "Command the storm.",
+      "statsPerRank": {
+        "elementalBonus": 8,
+        "lightningDamage": 1
+      }
+    },
+    {
+      "id": "nova",
+      "name": "Nova",
+      "tree": "storm",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "thunder_storm"
+      ],
+      "description": "A ring of lightning bursts from you.",
+      "trigger": {
+        "when": {
+          "on": "every",
+          "seconds": 8
+        },
+        "effect": {
+          "do": "damage",
+          "type": "lightning",
+          "amount": 28,
+          "area": true
+        },
+        "text": "Every 8 seconds: {amount} Lightning damage to every enemy",
+        "perRank": {
+          "amount": 9
+        }
+      },
+      "synergies": [
+        {
+          "from": "thunder_storm",
+          "percentPerRank": 8
+        },
+        {
+          "from": "charged_bolt",
+          "percentPerRank": 4
+        }
+      ]
+    },
+    {
+      "id": "storm_surge",
+      "name": "Storm Surge",
+      "tree": "storm",
+      "levelReq": 9,
+      "maxRank": 5,
+      "requires": [
+        "telekinesis"
+      ],
+      "description": "Open the fight in a rush of power.",
+      "trigger": {
+        "when": {
+          "on": "fightStart"
+        },
+        "effect": {
+          "do": "buff",
+          "stat": "attackSpeed",
+          "amount": 0.4,
+          "seconds": 8
+        },
+        "text": "Fight start: +{amount} attacks per second for {seconds} seconds",
+        "perRank": {
+          "amount": 0.05
+        }
+      }
+    }
+  ]
+}

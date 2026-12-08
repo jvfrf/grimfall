@@ -1,0 +1,32 @@
+{
+  "name": "@grimfall/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Grimfall's online server: accounts, key codes and server-checked runs.",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "build": "node build.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "keys:mint": "tsx src/mint-keys.ts"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.2",
+    "@electric-sql/pglite-socket": "^0.3.2",
+    "@types/node": "^22.20.7",
+    "@types/pg": "^8.23.1",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@grimfall/core": "^0.1.0",
+    "@hono/node-server": "^2.1.11",
+    "better-auth": "^1.7.30",
+    "hono": "^4.13.23",
+    "pg": "^8.23.1"
+  }
+}

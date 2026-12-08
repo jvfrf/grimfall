@@ -1,0 +1,125 @@
+/**
+ * The HTTP API. Everything lives under /api, so the Cloudflare proxy can pass
+ * /api/* through and serve the game files itself.
+ *
+ *   GET  /api/health                  is the server up (and, with ?db=1, the database)
+ *   GET  /api/config                  the game version and which sign-in methods are on
+ *   *    /api/auth/*                  Better Auth: sign in, sign up, sign out, session
+ *   GET  /api/me                      the signed-in player: ownership, lifetime numbers
+ *   POST /api/keys/redeem             { code } unlocks the online game
+ *   GET  /api/runs/current            the run in progress, if any
+ *   POST /api/runs                    { classId, replace? } starts a run
+ *   POST /api/runs/:id/actions        { version, actions: [{ seq, a, h }] }
+ *   POST /api/runs/:id/abandon
+ */
+import { Hono, type Context } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { GAME_VERSION } from '@grimfall/core';
+import type pg from 'pg';
+import type { Auth } from './auth.js';
+import type { Config } from './config.js';
+import { redeemKey } from './keys.js';
+import { abandonRun, applyActions, currentRun, startRun } from './runs.js';
+
+interface Env {
+  Variables: { userId: string; user: { id: string; name: string; email: string; isAnonymous?: boolean | null } };
+}
+
+/** At most 10 key-code tries per account per hour: codes can't be guessed by brute force. */
+const KEY_TRIES = 10;
+const keyTries = new Map<string, { count: number; since: number }>();
+
+function allowKeyTry(userId: string): boolean {
+  const now = Date.now();
+  const entry = keyTries.get(userId);
+  if (!entry || now - entry.since > 3_600_000) {
+    keyTries.set(userId, { count: 1, since: now });
+    return true;
+  }
+  entry.count++;
+  return entry.count <= KEY_TRIES;
+}
+
+export function createApp(config: Config, pool: pg.Pool, auth: Auth): Hono<Env> {
+  const app = new Hono<Env>();
+
+  // Only our Cloudflare proxy may talk to the server directly (health checks excepted).
+  app.use('/api/*', async (c, next) => {
+    if (config.proxySecret && c.req.path !== '/api/health' && c.req.header('x-proxy-secret') !== config.proxySecret) {
+      return c.json({ error: 'Not found' }, 404);
+    }
+    await next();
+  });
+  app.use('/api/*', bodyLimit({ maxSize: 256 * 1024, onError: (c) => c.json({ error: 'Too large' }, 413) }));
+
+  app.get('/api/health', async (c) => {
+    if (c.req.query('db')) await pool.query('SELECT 1');
+    return c.json({ ok: true, version: GAME_VERSION });
+  });
+
+  app.get('/api/config', (c) =>
+    c.json({
+      version: GAME_VERSION,
+      signIn: { guest: true, password: true, magicLink: Boolean(config.email), google: Boolean(config.google), discord: Boolean(config.discord) },
+      ...(config.buyUrl ? { buyUrl: config.buyUrl } : {}),
+    }),
+  );
+
+  app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw));
+
+  // Everything below needs a signed-in player.
+  const signedIn = async (c: Context<Env>, next: () => Promise<void>) => {
+    const session = await auth.api.getSession({ headers: c.req.raw.headers });
+    if (!session) return c.json({ error: 'Sign in first' }, 401);
+    c.set('userId', session.user.id);
+    c.set('user', session.user as Env['Variables']['user']);
+    await pool.query('INSERT INTO players (user_id) VALUES ($1) ON CONFLICT DO NOTHING', [session.user.id]);
+    await next();
+  };
+  app.use('/api/me', signedIn);
+  app.use('/api/keys/*', signedIn);
+  app.use('/api/runs', signedIn);
+  app.use('/api/runs/*', signedIn);
+
+  app.get('/api/me', async (c) => {
+    const user = c.get('user');
+    const p = (await pool.query('SELECT owns_online, codex, runs, crowns, best_round FROM players WHERE user_id = $1', [user.id])).rows[0];
+    return c.json({
+      user: { id: user.id, name: user.name, email: user.isAnonymous ? null : user.email, guest: Boolean(user.isAnonymous) },
+      ownsOnline: Boolean(p?.owns_online),
+      stats: { runs: p?.runs ?? 0, crowns: p?.crowns ?? 0, bestRound: p?.best_round ?? 0, codex: JSON.parse(p?.codex ?? '[]').length },
+    });
+  });
+
+  app.post('/api/keys/redeem', async (c) => {
+    const userId = c.get('userId');
+    if (!allowKeyTry(userId)) return c.json({ error: 'Too many tries: wait an hour' }, 429);
+    const body = await c.req.json().catch(() => ({}));
+    const result = await redeemKey(pool, userId, typeof body.code === 'string' ? body.code : '');
+    return result.ok ? c.json({ ok: true }) : c.json({ error: result.reason }, 400);
+  });
+
+  app.get('/api/runs/current', async (c) => c.json({ run: await currentRun(pool, c.get('userId')) }));
+
+  app.post('/api/runs', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const result = await startRun(pool, c.get('userId'), String(body.classId ?? ''), body.replace === true);
+    return result.ok ? c.json({ run: result.run }) : c.json({ error: result.reason }, result.status as 400);
+  });
+
+  app.post('/api/runs/:id/actions', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const result = await applyActions(pool, c.get('userId'), c.req.param('id'), String(body.version ?? ''), body.actions);
+    if (!result.ok) return c.json({ error: result.reason }, result.status as 400);
+    return c.json(result);
+  });
+
+  app.post('/api/runs/:id/abandon', async (c) => c.json({ ok: await abandonRun(pool, c.get('userId'), c.req.param('id')) }));
+
+  app.onError((err, c) => {
+    console.error(err);
+    return c.json({ error: 'Server error' }, 500);
+  });
+
+  return app;
+}

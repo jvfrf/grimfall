@@ -1,0 +1,3057 @@
+[
+  {
+    "id": "rusty_cleaver",
+    "name": "Rusty Cleaver",
+    "slot": "mainHand",
+    "rarity": "common",
+    "levelReq": 1,
+    "tags": [],
+    "stats": {
+      "minDamage": 4,
+      "maxDamage": 8,
+      "attackSpeed": -0.1
+    }
+  },
+  {
+    "id": "twin_hatchets",
+    "name": "Twin Hatchets",
+    "slot": "mainHand",
+    "rarity": "magic",
+    "levelReq": 2,
+    "tags": [
+      "bleed",
+      "speed"
+    ],
+    "stats": {
+      "minDamage": 2,
+      "maxDamage": 4,
+      "attackSpeed": 0.4,
+      "bleedChance": 15
+    }
+  },
+  {
+    "id": "bloodletter_axe",
+    "name": "Bloodletter Axe",
+    "slot": "mainHand",
+    "rarity": "rare",
+    "levelReq": 4,
+    "tags": [
+      "bleed"
+    ],
+    "stats": {
+      "minDamage": 6,
+      "maxDamage": 10,
+      "bleedChance": 20
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "hit",
+          "every": 3
+        },
+        "effect": {
+          "do": "applyStatus",
+          "status": "bleed",
+          "stacks": 2
+        },
+        "text": "Every 3rd hit: apply 2 Bleed"
+      }
+    ]
+  },
+  {
+    "id": "embercleave",
+    "name": "Embercleave",
+    "slot": "mainHand",
+    "rarity": "rare",
+    "levelReq": 5,
+    "tags": [
+      "fire",
+      "crit"
+    ],
+    "stats": {
+      "minDamage": 4,
+      "maxDamage": 8,
+      "fireDamage": 3
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "crit"
+        },
+        "effect": {
+          "do": "damage",
+          "type": "fire",
+          "amount": 8
+        },
+        "text": "On crit: deal 8 Fire damage"
+      }
+    ]
+  },
+  {
+    "id": "skullcrusher_maul",
+    "name": "Skullcrusher Maul",
+    "slot": "mainHand",
+    "rarity": "rare",
+    "levelReq": 6,
+    "tags": [],
+    "stats": {
+      "minDamage": 17,
+      "maxDamage": 28,
+      "attackSpeed": -0.1
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "hit",
+          "every": 3
+        },
+        "effect": {
+          "do": "applyStatus",
+          "status": "stun",
+          "stacks": 1
+        },
+        "text": "Every 3rd hit: stun for 1 second"
+      }
+    ]
+  },
+  {
+    "id": "iron_buckler",
+    "name": "Iron Buckler",
+    "slot": "offHand",
+    "rarity": "common",
+    "levelReq": 1,
+    "tags": [
+      "block"
+    ],
+    "stats": {
+      "blockChance": 15,
+      "armor": 10
+    }
+  },
+  {
+    "id": "spiked_kite_shield",
+    "name": "Spiked Kite Shield",
+    "slot": "offHand",
+    "rarity": "magic",
+    "levelReq": 3,
+    "tags": [
+      "block",
+      "thorns"
+    ],
+    "stats": {
+      "blockChance": 22,
+      "thorns": 3,
+      "armor": 10
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "block"
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 15
+        },
+        "text": "On block: deal 15 damage"
+      }
+    ]
+  },
+  {
+    "id": "bone_helm",
+    "name": "Bone Helm",
+    "slot": "helm",
+    "rarity": "common",
+    "levelReq": 1,
+    "tags": [],
+    "stats": {
+      "maxHp": 20,
+      "armor": 5
+    }
+  },
+  {
+    "id": "warlords_visage",
+    "name": "Warlord's Visage",
+    "slot": "helm",
+    "rarity": "unique",
+    "levelReq": 8,
+    "tags": [
+      "crit",
+      "speed"
+    ],
+    "stats": {
+      "critChance": 10,
+      "maxHp": 15
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "belowHp",
+          "percent": 50
+        },
+        "effect": {
+          "do": "buff",
+          "stat": "attackSpeed",
+          "amount": 0.6,
+          "seconds": 6
+        },
+        "text": "Below 50% HP: +0.6 attacks per second for 6 seconds"
+      }
+    ]
+  },
+  {
+    "id": "chain_hauberk",
+    "name": "Chain Hauberk",
+    "slot": "armor",
+    "rarity": "common",
+    "levelReq": 1,
+    "tags": [],
+    "stats": {
+      "armor": 25,
+      "maxHp": 15
+    }
+  },
+  {
+    "id": "thornmail",
+    "name": "Thornmail of the Fallen",
+    "slot": "armor",
+    "rarity": "rare",
+    "levelReq": 6,
+    "tags": [
+      "thorns"
+    ],
+    "stats": {
+      "armor": 30,
+      "thorns": 6,
+      "maxHp": 20
+    }
+  },
+  {
+    "id": "gauntlets_of_fury",
+    "name": "Gauntlets of Fury",
+    "slot": "gloves",
+    "rarity": "magic",
+    "levelReq": 2,
+    "tags": [
+      "speed",
+      "crit"
+    ],
+    "stats": {
+      "attackSpeed": 0.15,
+      "critChance": 5
+    }
+  },
+  {
+    "id": "heavy_belt",
+    "name": "Heavy Belt",
+    "slot": "belt",
+    "rarity": "common",
+    "levelReq": 1,
+    "tags": [],
+    "stats": {
+      "maxHp": 25
+    }
+  },
+  {
+    "id": "greaves_of_haste",
+    "name": "Greaves of Haste",
+    "slot": "boots",
+    "rarity": "magic",
+    "levelReq": 2,
+    "tags": [
+      "speed"
+    ],
+    "stats": {
+      "attackSpeed": 0.1,
+      "dodgeChance": 8
+    }
+  },
+  {
+    "id": "ember_band",
+    "name": "Ember Band",
+    "slot": "ring",
+    "rarity": "magic",
+    "levelReq": 3,
+    "tags": [
+      "fire"
+    ],
+    "stats": {
+      "fireDamage": 2,
+      "fireResist": 15
+    }
+  },
+  {
+    "id": "serpent_coil",
+    "name": "Serpent Coil",
+    "slot": "ring",
+    "rarity": "magic",
+    "levelReq": 3,
+    "tags": [
+      "poison"
+    ],
+    "stats": {
+      "poisonDamage": 3
+    }
+  },
+  {
+    "id": "amulet_of_the_butcher",
+    "name": "Amulet of the Butcher",
+    "slot": "amulet",
+    "rarity": "unique",
+    "levelReq": 10,
+    "tags": [
+      "bleed"
+    ],
+    "stats": {
+      "lifeSteal": 8,
+      "bleedChance": 15
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "hit",
+          "every": 5
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 25
+        },
+        "text": "Every 5th hit: deal 25 damage"
+      }
+    ]
+  },
+  {
+    "id": "pyre_heart",
+    "name": "Pyre Heart",
+    "slot": "amulet",
+    "rarity": "corrupted",
+    "levelReq": 7,
+    "tags": [
+      "fire"
+    ],
+    "stats": {
+      "fireDamage": 5,
+      "maxHp": -40
+    }
+  },
+  {
+    "id": "cleaving_greataxe",
+    "name": "Cleaving Greataxe",
+    "slot": "mainHand",
+    "rarity": "rare",
+    "levelReq": 3,
+    "tags": [
+      "area"
+    ],
+    "stats": {
+      "minDamage": 7,
+      "maxDamage": 13,
+      "attackSpeed": -0.1,
+      "cleave": 40
+    }
+  },
+  {
+    "id": "gorefang",
+    "name": "Gorefang",
+    "slot": "mainHand",
+    "rarity": "unique",
+    "levelReq": 8,
+    "base": "double_axe",
+    "tags": [
+      "bleed"
+    ],
+    "stats": {
+      "damageBonus": 40,
+      "bleedChance": 20,
+      "lifeSteal": 4
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "hit",
+          "every": 4
+        },
+        "effect": {
+          "do": "applyStatus",
+          "status": "bleed",
+          "stacks": 2
+        },
+        "text": "Every 4th hit: apply 2 Bleed"
+      }
+    ],
+    "plusSkills": {
+      "bloodlust": 1
+    },
+    "classes": [
+      "reaver"
+    ]
+  },
+  {
+    "id": "the_widowmaker",
+    "name": "The Widowmaker",
+    "slot": "mainHand",
+    "rarity": "unique",
+    "levelReq": 11,
+    "base": "giant_axe",
+    "tags": [
+      "crit",
+      "area"
+    ],
+    "stats": {
+      "damageBonus": 55,
+      "critMultiplier": 30,
+      "cleave": 25
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "crit"
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 30,
+          "area": true
+        },
+        "text": "On crit: deal 30 damage to every enemy"
+      }
+    ],
+    "plusSkills": {
+      "warlord": 1
+    },
+    "classes": [
+      "reaver"
+    ]
+  },
+  {
+    "id": "bulwark_of_the_bloodied",
+    "name": "Bulwark of the Bloodied",
+    "slot": "offHand",
+    "rarity": "unique",
+    "levelReq": 9,
+    "base": "tower_shield",
+    "tags": [
+      "block",
+      "thorns"
+    ],
+    "stats": {
+      "armor": 34,
+      "blockChance": 8,
+      "thorns": 7
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "block"
+        },
+        "effect": {
+          "do": "heal",
+          "percent": 2
+        },
+        "text": "On block: heal 2% of max HP"
+      }
+    ],
+    "plusSkills": {
+      "ironhide": 2
+    },
+    "classes": [
+      "reaver"
+    ]
+  },
+  {
+    "id": "helm_of_the_ravager",
+    "name": "Helm of the Ravager",
+    "slot": "helm",
+    "rarity": "unique",
+    "levelReq": 6,
+    "base": "great_helm",
+    "tags": [],
+    "stats": {
+      "maxHp": 40,
+      "damageBonus": 20
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "belowHp",
+          "percent": 50
+        },
+        "effect": {
+          "do": "buff",
+          "stat": "damageBonus",
+          "amount": 30,
+          "seconds": 8
+        },
+        "text": "Below 50% HP: +30% damage for 8 seconds"
+      }
+    ],
+    "plusSkills": {
+      "bloodlust": 1
+    },
+    "classes": [
+      "reaver"
+    ]
+  },
+  {
+    "id": "warmongers_girdle",
+    "name": "Warmonger's Girdle",
+    "slot": "belt",
+    "rarity": "unique",
+    "levelReq": 5,
+    "base": "war_belt",
+    "tags": [
+      "crit"
+    ],
+    "stats": {
+      "maxHp": 47,
+      "armor": 14,
+      "critChance": 4
+    },
+    "plusSkills": {
+      "warlord": 1
+    },
+    "classes": [
+      "reaver"
+    ]
+  },
+  {
+    "id": "talisman_of_the_red_hunt",
+    "name": "Talisman of the Red Hunt",
+    "slot": "amulet",
+    "rarity": "unique",
+    "levelReq": 10,
+    "base": "amulet",
+    "tags": [
+      "bleed"
+    ],
+    "stats": {
+      "lifeSteal": 5,
+      "bleedPower": 34
+    },
+    "plusSkills": {
+      "all": 1
+    },
+    "classes": [
+      "reaver"
+    ]
+  },
+  {
+    "id": "heartseeker",
+    "name": "Heartseeker",
+    "slot": "mainHand",
+    "rarity": "unique",
+    "levelReq": 5,
+    "base": "hunters_bow",
+    "tags": [
+      "crit",
+      "ranged"
+    ],
+    "stats": {
+      "damageBonus": 35,
+      "critChance": 8,
+      "distance": 0.5
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "crit"
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 14
+        },
+        "text": "On crit: deal 14 damage"
+      }
+    ],
+    "plusSkills": {
+      "archery": 1
+    }
+  },
+  {
+    "id": "thornsong",
+    "name": "Thornsong",
+    "slot": "mainHand",
+    "rarity": "unique",
+    "levelReq": 12,
+    "base": "gothic_bow",
+    "tags": [
+      "speed",
+      "poison"
+    ],
+    "stats": {
+      "damageBonus": 60,
+      "attackSpeed": 0.15,
+      "poisonDamage": 6,
+      "poisonPower": 25
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "hit",
+          "every": 3
+        },
+        "effect": {
+          "do": "applyStatus",
+          "status": "poison",
+          "stacks": 2
+        },
+        "text": "Every 3rd hit: apply 2 Poison"
+      }
+    ],
+    "plusSkills": {
+      "venom": 2
+    }
+  },
+  {
+    "id": "stormcaller_pilum",
+    "name": "Stormcaller Pilum",
+    "slot": "mainHand",
+    "rarity": "unique",
+    "levelReq": 10,
+    "base": "pilum",
+    "tags": [
+      "lightning",
+      "speed",
+      "area"
+    ],
+    "stats": {
+      "lightningDamage": 10,
+      "attackSpeed": 0.1,
+      "damageBonus": 25
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "hit",
+          "every": 4
+        },
+        "effect": {
+          "do": "damage",
+          "type": "lightning",
+          "amount": 18,
+          "area": true
+        },
+        "text": "Every 4th hit: deal 18 Lightning damage to every enemy"
+      }
+    ],
+    "plusSkills": {
+      "wilds": 1
+    }
+  },
+  {
+    "id": "the_endless_quiver",
+    "name": "The Endless Quiver",
+    "slot": "offHand",
+    "rarity": "unique",
+    "levelReq": 7,
+    "base": "barbed_quiver",
+    "tags": [
+      "speed"
+    ],
+    "stats": {
+      "minDamage": 4,
+      "maxDamage": 8,
+      "attackSpeed": 0.14
+    },
+    "plusSkills": {
+      "archery": 1
+    }
+  },
+  {
+    "id": "wolfpelt_hood",
+    "name": "Wolfpelt Hood",
+    "slot": "helm",
+    "rarity": "unique",
+    "levelReq": 4,
+    "base": "skull_cap",
+    "tags": [
+      "speed"
+    ],
+    "stats": {
+      "maxHp": 27,
+      "dodgeChance": 7,
+      "attackSpeed": 0.07
+    },
+    "plusSkills": {
+      "wilds": 1
+    },
+    "classes": [
+      "huntress"
+    ]
+  },
+  {
+    "id": "amulet_of_the_silent_wood",
+    "name": "Amulet of the Silent Wood",
+    "slot": "amulet",
+    "rarity": "unique",
+    "levelReq": 9,
+    "base": "amulet",
+    "tags": [
+      "crit"
+    ],
+    "stats": {
+      "critChance": 5,
+      "poisonResist": 27
+    },
+    "plusSkills": {
+      "all": 1
+    },
+    "classes": [
+      "huntress"
+    ]
+  },
+  {
+    "id": "cinderheart",
+    "name": "Cinderheart",
+    "slot": "mainHand",
+    "rarity": "unique",
+    "levelReq": 3,
+    "base": "ember_rod",
+    "tags": [
+      "fire"
+    ],
+    "stats": {
+      "fireDamage": 3,
+      "burnPower": 20
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "hit",
+          "every": 4
+        },
+        "effect": {
+          "do": "damage",
+          "type": "fire",
+          "amount": 8
+        },
+        "text": "Every 4th hit: deal 8 Fire damage"
+      }
+    ],
+    "plusSkills": {
+      "fire": 1
+    }
+  },
+  {
+    "id": "rimefang",
+    "name": "Rimefang",
+    "slot": "mainHand",
+    "rarity": "unique",
+    "levelReq": 7,
+    "base": "battle_staff",
+    "tags": [
+      "cold",
+      "curse"
+    ],
+    "stats": {
+      "coldDamage": 6,
+      "elementalBonus": 15
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "every",
+          "seconds": 5
+        },
+        "effect": {
+          "do": "curse",
+          "stat": "attackSpeed",
+          "amount": 0.15,
+          "seconds": 4
+        },
+        "text": "Every 5 seconds: the enemy loses 0.15 attacks per second for 4 seconds"
+      }
+    ],
+    "plusSkills": {
+      "frost": 1
+    }
+  },
+  {
+    "id": "skyrender",
+    "name": "Skyrender",
+    "slot": "mainHand",
+    "rarity": "unique",
+    "levelReq": 12,
+    "base": "archon_staff",
+    "tags": [
+      "lightning",
+      "speed",
+      "area"
+    ],
+    "stats": {
+      "lightningDamage": 12,
+      "elementalBonus": 30,
+      "attackSpeed": 0.1
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "every",
+          "seconds": 4
+        },
+        "effect": {
+          "do": "damage",
+          "type": "lightning",
+          "amount": 22,
+          "area": true
+        },
+        "text": "Every 4 seconds: deal 22 Lightning damage to every enemy"
+      }
+    ],
+    "plusSkills": {
+      "storm": 2
+    }
+  },
+  {
+    "id": "eye_of_the_pyre",
+    "name": "Eye of the Pyre",
+    "slot": "offHand",
+    "rarity": "unique",
+    "levelReq": 11,
+    "base": "eldritch_orb",
+    "tags": [
+      "fire"
+    ],
+    "stats": {
+      "elementalBonus": 34,
+      "burnPower": 40,
+      "fireResist": 27
+    },
+    "plusSkills": {
+      "fire": 2
+    }
+  },
+  {
+    "id": "frostweave_mantle",
+    "name": "Frostweave Mantle",
+    "slot": "armor",
+    "rarity": "unique",
+    "levelReq": 4,
+    "base": "studded_leather",
+    "tags": [],
+    "stats": {
+      "coldResist": 34,
+      "maxHp": 34
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "belowHp",
+          "percent": 50
+        },
+        "effect": {
+          "do": "barrier",
+          "percent": 15
+        },
+        "text": "Below 50% HP: a barrier of 15% of max HP"
+      }
+    ],
+    "plusSkills": {
+      "frost": 1
+    },
+    "classes": [
+      "pyromancer"
+    ]
+  },
+  {
+    "id": "circlet_of_embers",
+    "name": "Circlet of Embers",
+    "slot": "helm",
+    "rarity": "unique",
+    "levelReq": 11,
+    "base": "crown",
+    "tags": [],
+    "stats": {
+      "elementalBonus": 20,
+      "maxHp": 40
+    },
+    "plusSkills": {
+      "all": 1
+    },
+    "classes": [
+      "pyromancer"
+    ]
+  },
+  {
+    "id": "ossuary_wand",
+    "name": "Ossuary Wand",
+    "slot": "mainHand",
+    "rarity": "unique",
+    "levelReq": 6,
+    "base": "grim_wand",
+    "tags": [
+      "poison"
+    ],
+    "stats": {
+      "poisonPower": 20,
+      "maxHp": 20
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "fightStart"
+        },
+        "effect": {
+          "do": "barrier",
+          "percent": 10
+        },
+        "text": "At the start of the fight: a barrier of 10% of max HP"
+      }
+    ],
+    "plusSkills": {
+      "bone": 1
+    }
+  },
+  {
+    "id": "witherbrand",
+    "name": "Witherbrand",
+    "slot": "mainHand",
+    "rarity": "unique",
+    "levelReq": 12,
+    "base": "lich_wand",
+    "tags": [
+      "poison"
+    ],
+    "stats": {
+      "poisonDamage": 8,
+      "poisonPower": 35
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "hit",
+          "every": 3
+        },
+        "effect": {
+          "do": "applyStatus",
+          "status": "poison",
+          "stacks": 2,
+          "area": true
+        },
+        "text": "Every 3rd hit: apply 2 Poison to every enemy"
+      }
+    ],
+    "plusSkills": {
+      "plague": 2
+    }
+  },
+  {
+    "id": "mouth_of_mur",
+    "name": "Mouth of Mur",
+    "slot": "offHand",
+    "rarity": "unique",
+    "levelReq": 7,
+    "base": "demon_head",
+    "tags": [
+      "curse"
+    ],
+    "stats": {
+      "elementalBonus": 20,
+      "poisonResist": 27
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "fightStart"
+        },
+        "effect": {
+          "do": "curse",
+          "stat": "armor",
+          "amount": 20,
+          "seconds": 15
+        },
+        "text": "At the start of the fight: the enemy loses 20 armor for 15 seconds"
+      }
+    ],
+    "plusSkills": {
+      "curses": 1
+    }
+  },
+  {
+    "id": "the_hollow_kings_head",
+    "name": "The Hollow King's Head",
+    "slot": "offHand",
+    "rarity": "unique",
+    "levelReq": 11,
+    "base": "gargoyle_head",
+    "tags": [],
+    "stats": {
+      "maxHp": 54,
+      "armor": 20
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "belowHp",
+          "percent": 40
+        },
+        "effect": {
+          "do": "barrier",
+          "percent": 25
+        },
+        "text": "Below 40% HP: a barrier of 25% of max HP"
+      }
+    ],
+    "plusSkills": {
+      "bone": 2
+    }
+  },
+  {
+    "id": "shroud_of_the_ninth_grave",
+    "name": "Shroud of the Ninth Grave",
+    "slot": "armor",
+    "rarity": "unique",
+    "levelReq": 6,
+    "base": "breast_plate",
+    "tags": [],
+    "stats": {
+      "armor": 20,
+      "maxHp": 40,
+      "poisonResist": 34
+    },
+    "plusSkills": {
+      "curses": 1
+    },
+    "classes": [
+      "gravecaller"
+    ]
+  },
+  {
+    "id": "ring_of_whispers",
+    "name": "Ring of Whispers",
+    "slot": "ring",
+    "rarity": "unique",
+    "levelReq": 9,
+    "base": "ring",
+    "tags": [],
+    "stats": {
+      "elementalBonus": 14,
+      "lifeSteal": 4
+    },
+    "plusSkills": {
+      "all": 1
+    },
+    "classes": [
+      "gravecaller"
+    ]
+  },
+  {
+    "id": "dawnbringer",
+    "name": "Dawnbringer",
+    "slot": "mainHand",
+    "rarity": "unique",
+    "levelReq": 5,
+    "base": "grand_scepter",
+    "tags": [
+      "holy"
+    ],
+    "stats": {
+      "holyDamage": 6,
+      "damageBonus": 25
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "hit",
+          "every": 4
+        },
+        "effect": {
+          "do": "heal",
+          "percent": 3
+        },
+        "text": "Every 4th hit: heal 3% of max HP"
+      }
+    ],
+    "plusSkills": {
+      "devotion": 1
+    }
+  },
+  {
+    "id": "judgment",
+    "name": "Judgment",
+    "slot": "mainHand",
+    "rarity": "unique",
+    "levelReq": 10,
+    "base": "war_scepter",
+    "tags": [
+      "holy",
+      "crit"
+    ],
+    "stats": {
+      "holyDamage": 12,
+      "damageBonus": 40,
+      "critChance": 5
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "crit"
+        },
+        "effect": {
+          "do": "damage",
+          "type": "holy",
+          "amount": 25
+        },
+        "text": "On crit: deal 25 Holy damage"
+      }
+    ],
+    "plusSkills": {
+      "retribution": 2
+    }
+  },
+  {
+    "id": "the_unbroken_vow",
+    "name": "The Unbroken Vow",
+    "slot": "offHand",
+    "rarity": "unique",
+    "levelReq": 10,
+    "base": "aegis",
+    "tags": [
+      "block",
+      "holy"
+    ],
+    "stats": {
+      "blockChance": 11,
+      "armor": 34
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "block"
+        },
+        "effect": {
+          "do": "damage",
+          "type": "holy",
+          "amount": 12
+        },
+        "text": "On block: deal 12 Holy damage"
+      }
+    ],
+    "plusSkills": {
+      "bulwark": 2
+    }
+  },
+  {
+    "id": "sanctum_plate",
+    "name": "Sanctum Plate",
+    "slot": "armor",
+    "rarity": "unique",
+    "levelReq": 11,
+    "base": "gothic_plate",
+    "tags": [],
+    "stats": {
+      "armor": 54,
+      "maxHp": 68,
+      "damageTaken": -8
+    },
+    "plusSkills": {
+      "bulwark": 1
+    },
+    "classes": [
+      "templar"
+    ]
+  },
+  {
+    "id": "gauntlets_of_the_penitent",
+    "name": "Gauntlets of the Penitent",
+    "slot": "gloves",
+    "rarity": "unique",
+    "levelReq": 4,
+    "base": "heavy_gloves",
+    "tags": [
+      "holy",
+      "speed"
+    ],
+    "stats": {
+      "holyDamage": 4,
+      "attackSpeed": 0.11
+    },
+    "plusSkills": {
+      "retribution": 1
+    },
+    "classes": [
+      "templar"
+    ]
+  },
+  {
+    "id": "halo_of_the_martyr",
+    "name": "Halo of the Martyr",
+    "slot": "helm",
+    "rarity": "unique",
+    "levelReq": 11,
+    "base": "crown",
+    "tags": [],
+    "stats": {
+      "maxHp": 47,
+      "lifeRegen": 0.68
+    },
+    "plusSkills": {
+      "all": 1
+    },
+    "classes": [
+      "templar"
+    ]
+  },
+  {
+    "id": "whisper",
+    "name": "Whisper",
+    "slot": "mainHand",
+    "rarity": "unique",
+    "levelReq": 5,
+    "base": "blade_talon",
+    "tags": [
+      "crit",
+      "bleed"
+    ],
+    "stats": {
+      "critChance": 8,
+      "critMultiplier": 30
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "crit"
+        },
+        "effect": {
+          "do": "applyStatus",
+          "status": "bleed",
+          "stacks": 2
+        },
+        "text": "On crit: apply 2 Bleed"
+      }
+    ],
+    "plusSkills": {
+      "assassination": 1
+    }
+  },
+  {
+    "id": "nightfall",
+    "name": "Nightfall",
+    "slot": "mainHand",
+    "rarity": "unique",
+    "levelReq": 9,
+    "base": "scissors_katar",
+    "tags": [
+      "speed",
+      "poison"
+    ],
+    "stats": {
+      "attackSpeed": 0.15,
+      "damageBonus": 40,
+      "poisonDamage": 5
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "dodge"
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 20
+        },
+        "text": "On dodge: deal 20 damage"
+      }
+    ],
+    "plusSkills": {
+      "shadows": 2
+    }
+  },
+  {
+    "id": "the_last_breath",
+    "name": "The Last Breath",
+    "slot": "mainHand",
+    "rarity": "unique",
+    "levelReq": 12,
+    "base": "runic_talon",
+    "tags": [
+      "crit"
+    ],
+    "stats": {
+      "damageBonus": 55,
+      "critChance": 10,
+      "critMultiplier": 40
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "hit",
+          "every": 5
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 40
+        },
+        "text": "Every 5th hit: deal 40 damage"
+      }
+    ],
+    "plusSkills": {
+      "assassination": 2
+    }
+  },
+  {
+    "id": "veilwalker_boots",
+    "name": "Veilwalker Boots",
+    "slot": "boots",
+    "rarity": "unique",
+    "levelReq": 10,
+    "base": "war_boots",
+    "tags": [
+      "speed"
+    ],
+    "stats": {
+      "dodgeChance": 11,
+      "attackSpeed": 0.14
+    },
+    "plusSkills": {
+      "shadows": 1
+    },
+    "classes": [
+      "shadowblade"
+    ]
+  },
+  {
+    "id": "trappers_sash",
+    "name": "Trapper's Sash",
+    "slot": "belt",
+    "rarity": "unique",
+    "levelReq": 4,
+    "base": "mesh_belt",
+    "tags": [
+      "fire"
+    ],
+    "stats": {
+      "maxHp": 27,
+      "fireDamage": 3
+    },
+    "plusSkills": {
+      "traps": 1
+    },
+    "classes": [
+      "shadowblade"
+    ]
+  },
+  {
+    "id": "cowl_of_the_unseen",
+    "name": "Cowl of the Unseen",
+    "slot": "helm",
+    "rarity": "unique",
+    "levelReq": 9,
+    "base": "death_mask",
+    "tags": [
+      "crit"
+    ],
+    "stats": {
+      "dodgeChance": 7,
+      "critChance": 5
+    },
+    "plusSkills": {
+      "all": 1
+    },
+    "classes": [
+      "shadowblade"
+    ]
+  },
+  {
+    "id": "grudgebearer",
+    "name": "Grudgebearer",
+    "slot": "mainHand",
+    "rarity": "unique",
+    "levelReq": 2,
+    "base": "short_sword",
+    "tags": [
+      "speed"
+    ],
+    "stats": {
+      "damageBonus": 30,
+      "attackSpeed": 0.1,
+      "maxHp": 15
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "belowHp",
+          "percent": 50
+        },
+        "effect": {
+          "do": "buff",
+          "stat": "damageBonus",
+          "amount": 25,
+          "seconds": 8
+        },
+        "text": "Below 50% HP: +25% damage for 8 seconds"
+      }
+    ]
+  },
+  {
+    "id": "bitterbite",
+    "name": "Bitterbite",
+    "slot": "mainHand",
+    "rarity": "unique",
+    "levelReq": 5,
+    "base": "kris",
+    "tags": [
+      "poison",
+      "crit",
+      "speed"
+    ],
+    "stats": {
+      "poisonDamage": 4,
+      "critChance": 6,
+      "attackSpeed": 0.1
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "crit"
+        },
+        "effect": {
+          "do": "applyStatus",
+          "status": "poison",
+          "stacks": 3
+        },
+        "text": "On crit: apply 3 Poison"
+      }
+    ]
+  },
+  {
+    "id": "kingsbane",
+    "name": "Kingsbane",
+    "slot": "mainHand",
+    "rarity": "unique",
+    "levelReq": 9,
+    "base": "falchion",
+    "tags": [
+      "crit"
+    ],
+    "stats": {
+      "damageBonus": 45,
+      "critMultiplier": 30,
+      "lifeSteal": 5
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "hit",
+          "every": 5
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 30
+        },
+        "text": "Every 5th hit: deal 30 damage"
+      }
+    ]
+  },
+  {
+    "id": "the_ashen_cleaver",
+    "name": "The Ashen Cleaver",
+    "slot": "mainHand",
+    "rarity": "unique",
+    "levelReq": 4,
+    "base": "hand_axe",
+    "tags": [
+      "fire"
+    ],
+    "stats": {
+      "fireDamage": 4,
+      "burnPower": 20,
+      "damageBonus": 15
+    },
+    "rules": [
+      "convertFire"
+    ]
+  },
+  {
+    "id": "glaciers_edge",
+    "name": "Glacier's Edge",
+    "slot": "mainHand",
+    "rarity": "unique",
+    "levelReq": 6,
+    "base": "broadsword",
+    "tags": [
+      "cold"
+    ],
+    "stats": {
+      "coldResist": 15,
+      "damageBonus": 20,
+      "coldDamage": 3
+    },
+    "rules": [
+      "convertCold"
+    ]
+  },
+  {
+    "id": "thunderstruck",
+    "name": "Thunderstruck",
+    "slot": "mainHand",
+    "rarity": "unique",
+    "levelReq": 7,
+    "base": "war_maul",
+    "tags": [
+      "lightning"
+    ],
+    "stats": {
+      "lightningDamage": 10,
+      "damageBonus": 40
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "hit",
+          "every": 4
+        },
+        "effect": {
+          "do": "applyStatus",
+          "status": "stun",
+          "stacks": 1
+        },
+        "text": "Every 4th hit: apply 1 Stun"
+      }
+    ]
+  },
+  {
+    "id": "earthshaker",
+    "name": "Earthshaker",
+    "slot": "mainHand",
+    "rarity": "unique",
+    "levelReq": 12,
+    "base": "great_maul",
+    "tags": [
+      "area",
+      "speed"
+    ],
+    "stats": {
+      "damageBonus": 70,
+      "cleave": 30,
+      "attackSpeed": 0.1
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "hit",
+          "every": 5
+        },
+        "effect": {
+          "do": "damage",
+          "type": "physical",
+          "amount": 45,
+          "area": true
+        },
+        "text": "Every 5th hit: deal 45 damage to every enemy"
+      }
+    ]
+  },
+  {
+    "id": "the_bonebreaker",
+    "name": "The Bonebreaker",
+    "slot": "mainHand",
+    "rarity": "unique",
+    "levelReq": 4,
+    "base": "great_axe",
+    "tags": [],
+    "stats": {
+      "damageBonus": 35,
+      "maxHp": 20
+    },
+    "rules": [
+      "ignoreArmor"
+    ]
+  },
+  {
+    "id": "aegis_of_embers",
+    "name": "Aegis of Embers",
+    "slot": "offHand",
+    "rarity": "unique",
+    "levelReq": 5,
+    "base": "kite_shield",
+    "tags": [
+      "block",
+      "fire"
+    ],
+    "stats": {
+      "blockChance": 8,
+      "fireResist": 40
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "block"
+        },
+        "effect": {
+          "do": "damage",
+          "type": "fire",
+          "amount": 15
+        },
+        "text": "On block: deal 15 Fire damage"
+      }
+    ]
+  },
+  {
+    "id": "the_iron_maiden",
+    "name": "The Iron Maiden",
+    "slot": "offHand",
+    "rarity": "unique",
+    "levelReq": 8,
+    "base": "tower_shield",
+    "tags": [
+      "thorns",
+      "bleed",
+      "block"
+    ],
+    "stats": {
+      "thorns": 11,
+      "armor": 40
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "block"
+        },
+        "effect": {
+          "do": "applyStatus",
+          "status": "bleed",
+          "stacks": 2
+        },
+        "text": "On block: apply 2 Bleed"
+      }
+    ]
+  },
+  {
+    "id": "gloomhelm",
+    "name": "Gloomhelm",
+    "slot": "helm",
+    "rarity": "unique",
+    "levelReq": 2,
+    "base": "cap",
+    "tags": [],
+    "stats": {
+      "maxHp": 27,
+      "armor": 14,
+      "lifeRegen": 0.41
+    }
+  },
+  {
+    "id": "crown_of_thorns",
+    "name": "Crown of Thorns",
+    "slot": "helm",
+    "rarity": "unique",
+    "levelReq": 3,
+    "base": "skull_cap",
+    "tags": [
+      "thorns"
+    ],
+    "stats": {
+      "thorns": 5,
+      "maxHp": 27,
+      "damageTaken": -4
+    }
+  },
+  {
+    "id": "mantle_of_the_wolf",
+    "name": "Mantle of the Wolf",
+    "slot": "armor",
+    "rarity": "unique",
+    "levelReq": 3,
+    "base": "studded_leather",
+    "tags": [
+      "speed"
+    ],
+    "stats": {
+      "attackSpeed": 0.14,
+      "dodgeChance": 8,
+      "maxHp": 27
+    }
+  },
+  {
+    "id": "hellforge_mail",
+    "name": "Hellforge Mail",
+    "slot": "armor",
+    "rarity": "unique",
+    "levelReq": 5,
+    "base": "chain_mail",
+    "tags": [
+      "fire",
+      "area"
+    ],
+    "stats": {
+      "armor": 40,
+      "fireResist": 34
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "statusApplied",
+          "status": "burn"
+        },
+        "effect": {
+          "do": "damage",
+          "type": "fire",
+          "amount": 12,
+          "area": true
+        },
+        "text": "When set on fire: deal 12 Fire damage to every enemy"
+      }
+    ]
+  },
+  {
+    "id": "the_gravewatch",
+    "name": "The Gravewatch",
+    "slot": "armor",
+    "rarity": "unique",
+    "levelReq": 12,
+    "base": "gothic_plate",
+    "tags": [
+      "thorns"
+    ],
+    "stats": {
+      "armor": 68,
+      "maxHp": 81,
+      "lifeBonus": 14,
+      "thorns": 7
+    }
+  },
+  {
+    "id": "bloodfist",
+    "name": "Bloodfist",
+    "slot": "gloves",
+    "rarity": "unique",
+    "levelReq": 2,
+    "base": "leather_gloves",
+    "tags": [
+      "bleed",
+      "speed"
+    ],
+    "stats": {
+      "lifeSteal": 4,
+      "bleedChance": 14,
+      "attackSpeed": 0.07
+    }
+  },
+  {
+    "id": "hands_of_the_storm",
+    "name": "Hands of the Storm",
+    "slot": "gloves",
+    "rarity": "unique",
+    "levelReq": 10,
+    "base": "war_gauntlets",
+    "tags": [
+      "lightning",
+      "speed",
+      "crit"
+    ],
+    "stats": {
+      "lightningDamage": 11,
+      "attackSpeed": 0.14,
+      "critChance": 5
+    }
+  },
+  {
+    "id": "deathgrip",
+    "name": "Deathgrip",
+    "slot": "gloves",
+    "rarity": "unique",
+    "levelReq": 7,
+    "base": "gauntlets",
+    "tags": [
+      "crit"
+    ],
+    "stats": {
+      "critMultiplier": 34,
+      "critChance": 5,
+      "damageBonus": 14
+    }
+  },
+  {
+    "id": "gravebound_cord",
+    "name": "Gravebound Cord",
+    "slot": "belt",
+    "rarity": "unique",
+    "levelReq": 2,
+    "base": "sash",
+    "tags": [],
+    "stats": {
+      "maxHp": 34,
+      "poisonResist": 27,
+      "lifeRegen": 0.27
+    }
+  },
+  {
+    "id": "wanderers_stride",
+    "name": "Wanderer's Stride",
+    "slot": "boots",
+    "rarity": "unique",
+    "levelReq": 2,
+    "base": "boots",
+    "tags": [
+      "speed"
+    ],
+    "stats": {
+      "dodgeChance": 7,
+      "attackSpeed": 0.07,
+      "fireResist": 14,
+      "coldResist": 14
+    }
+  },
+  {
+    "id": "ironstride_greaves",
+    "name": "Ironstride Greaves",
+    "slot": "boots",
+    "rarity": "unique",
+    "levelReq": 6,
+    "base": "greaves",
+    "tags": [],
+    "stats": {
+      "armor": 20,
+      "maxHp": 34,
+      "damageTaken": -5
+    }
+  },
+  {
+    "id": "band_of_the_ember_lord",
+    "name": "Band of the Ember Lord",
+    "slot": "ring",
+    "rarity": "unique",
+    "levelReq": 6,
+    "base": "ring",
+    "tags": [
+      "fire"
+    ],
+    "stats": {
+      "fireDamage": 8,
+      "elementalBonus": 14,
+      "fireResist": 20
+    }
+  },
+  {
+    "id": "ouroboros",
+    "name": "Ouroboros",
+    "slot": "ring",
+    "rarity": "unique",
+    "levelReq": 10,
+    "base": "ring",
+    "tags": [],
+    "stats": {
+      "lifeSteal": 7,
+      "maxHp": 40
+    },
+    "triggers": [
+      {
+        "when": {
+          "on": "every",
+          "seconds": 8
+        },
+        "effect": {
+          "do": "heal",
+          "percent": 4
+        },
+        "text": "Every 8 seconds: heal 4% of max HP"
+      }
+    ]
+  },
+  {
+    "id": "the_eye_of_vigil",
+    "name": "The Eye of Vigil",
+    "slot": "amulet",
+    "rarity": "unique",
+    "levelReq": 7,
+    "base": "amulet",
+    "tags": [
+      "crit"
+    ],
+    "stats": {
+      "critChance": 8,
+      "fireResist": 20,
+      "coldResist": 20,
+      "lightningResist": 20,
+      "poisonResist": 20
+    }
+  },
+  {
+    "id": "the_ember_of_ages",
+    "name": "The Ember of Ages",
+    "slot": "charm",
+    "rarity": "unique",
+    "levelReq": 10,
+    "base": "grand_charm",
+    "tags": [],
+    "stats": {
+      "elementalBonus": 14,
+      "maxHp": 34,
+      "fireResist": 11,
+      "coldResist": 11,
+      "lightningResist": 11,
+      "poisonResist": 11
+    }
+  },
+  {
+    "id": "bloodmoon_visor",
+    "name": "Bloodmoon Visor",
+    "slot": "helm",
+    "rarity": "set",
+    "levelReq": 2,
+    "base": "cap",
+    "tags": [
+      "bleed"
+    ],
+    "stats": {
+      "maxHp": 28,
+      "bleedChance": 10
+    },
+    "set": "bloodmoon_raiment"
+  },
+  {
+    "id": "bloodmoon_harness",
+    "name": "Bloodmoon Harness",
+    "slot": "armor",
+    "rarity": "set",
+    "levelReq": 3,
+    "base": "leather_armor",
+    "tags": [],
+    "stats": {
+      "armor": 23,
+      "lifeSteal": 4
+    },
+    "set": "bloodmoon_raiment"
+  },
+  {
+    "id": "bloodmoon_grips",
+    "name": "Bloodmoon Grips",
+    "slot": "gloves",
+    "rarity": "set",
+    "levelReq": 4,
+    "base": "leather_gloves",
+    "tags": [
+      "speed",
+      "bleed"
+    ],
+    "stats": {
+      "attackSpeed": 0.15,
+      "bleedChance": 10
+    },
+    "set": "bloodmoon_raiment"
+  },
+  {
+    "id": "legion_plate",
+    "name": "Legion Plate",
+    "slot": "armor",
+    "rarity": "set",
+    "levelReq": 8,
+    "base": "plate_mail",
+    "tags": [],
+    "stats": {
+      "armor": 38,
+      "maxHp": 48
+    },
+    "set": "the_iron_legion"
+  },
+  {
+    "id": "legion_wall",
+    "name": "Legion Wall",
+    "slot": "offHand",
+    "rarity": "set",
+    "levelReq": 9,
+    "base": "tower_shield",
+    "tags": [
+      "block",
+      "thorns"
+    ],
+    "stats": {
+      "blockChance": 10,
+      "thorns": 6
+    },
+    "set": "the_iron_legion"
+  },
+  {
+    "id": "legion_helm",
+    "name": "Legion Helm",
+    "slot": "helm",
+    "rarity": "set",
+    "levelReq": 8,
+    "base": "great_helm",
+    "tags": [],
+    "stats": {
+      "armor": 19,
+      "maxHp": 38
+    },
+    "set": "the_iron_legion"
+  },
+  {
+    "id": "legion_girdle",
+    "name": "Legion Girdle",
+    "slot": "belt",
+    "rarity": "set",
+    "levelReq": 9,
+    "base": "plated_belt",
+    "tags": [],
+    "stats": {
+      "maxHp": 48,
+      "fireResist": 28
+    },
+    "set": "the_iron_legion"
+  },
+  {
+    "id": "fenstalker_jerkin",
+    "name": "Fenstalker Jerkin",
+    "slot": "armor",
+    "rarity": "set",
+    "levelReq": 3,
+    "base": "studded_leather",
+    "tags": [],
+    "stats": {
+      "maxHp": 38,
+      "poisonResist": 28
+    },
+    "set": "fenstalker"
+  },
+  {
+    "id": "fenstalker_boots",
+    "name": "Fenstalker Boots",
+    "slot": "boots",
+    "rarity": "set",
+    "levelReq": 2,
+    "base": "boots",
+    "tags": [
+      "speed"
+    ],
+    "stats": {
+      "dodgeChance": 8,
+      "attackSpeed": 0.1
+    },
+    "set": "fenstalker"
+  },
+  {
+    "id": "fenstalker_quiver",
+    "name": "Fenstalker Quiver",
+    "slot": "offHand",
+    "rarity": "set",
+    "levelReq": 2,
+    "base": "quiver",
+    "tags": [
+      "poison",
+      "crit"
+    ],
+    "stats": {
+      "poisonDamage": 4,
+      "critChance": 4
+    },
+    "set": "fenstalker"
+  },
+  {
+    "id": "stormhunt_longbow",
+    "name": "Stormhunt Longbow",
+    "slot": "mainHand",
+    "rarity": "set",
+    "levelReq": 8,
+    "base": "long_bow",
+    "tags": [
+      "lightning"
+    ],
+    "stats": {
+      "lightningDamage": 8,
+      "damageBonus": 35
+    },
+    "set": "the_storm_hunt"
+  },
+  {
+    "id": "stormhunt_quiver",
+    "name": "Stormhunt Quiver",
+    "slot": "offHand",
+    "rarity": "set",
+    "levelReq": 8,
+    "base": "barbed_quiver",
+    "tags": [
+      "speed",
+      "lightning"
+    ],
+    "stats": {
+      "attackSpeed": 0.15,
+      "lightningDamage": 6
+    },
+    "set": "the_storm_hunt"
+  },
+  {
+    "id": "stormhunt_hood",
+    "name": "Stormhunt Hood",
+    "slot": "helm",
+    "rarity": "set",
+    "levelReq": 9,
+    "base": "death_mask",
+    "tags": [
+      "crit"
+    ],
+    "stats": {
+      "critChance": 8,
+      "lightningResist": 38
+    },
+    "set": "the_storm_hunt"
+  },
+  {
+    "id": "stormhunt_gloves",
+    "name": "Stormhunt Gloves",
+    "slot": "gloves",
+    "rarity": "set",
+    "levelReq": 10,
+    "base": "war_gauntlets",
+    "tags": [
+      "speed"
+    ],
+    "stats": {
+      "attackSpeed": 0.15,
+      "maxHp": 38
+    },
+    "set": "the_storm_hunt"
+  },
+  {
+    "id": "embersworn_rod",
+    "name": "Embersworn Rod",
+    "slot": "mainHand",
+    "rarity": "set",
+    "levelReq": 2,
+    "base": "ember_rod",
+    "tags": [
+      "fire"
+    ],
+    "stats": {
+      "fireDamage": 3,
+      "burnPower": 14
+    },
+    "set": "embersworn"
+  },
+  {
+    "id": "embersworn_orb",
+    "name": "Embersworn Orb",
+    "slot": "offHand",
+    "rarity": "set",
+    "levelReq": 2,
+    "base": "smoldering_orb",
+    "tags": [],
+    "stats": {
+      "fireResist": 28,
+      "maxHp": 28
+    },
+    "set": "embersworn"
+  },
+  {
+    "id": "embersworn_sash",
+    "name": "Embersworn Sash",
+    "slot": "belt",
+    "rarity": "set",
+    "levelReq": 3,
+    "base": "sash",
+    "tags": [],
+    "stats": {
+      "maxHp": 38,
+      "elementalBonus": 10
+    },
+    "set": "embersworn"
+  },
+  {
+    "id": "conclave_diadem",
+    "name": "Conclave Diadem",
+    "slot": "helm",
+    "rarity": "set",
+    "levelReq": 11,
+    "base": "crown",
+    "tags": [],
+    "stats": {
+      "coldResist": 38,
+      "elementalBonus": 15
+    },
+    "set": "the_rime_conclave"
+  },
+  {
+    "id": "conclave_robes",
+    "name": "Conclave Robes",
+    "slot": "armor",
+    "rarity": "set",
+    "levelReq": 9,
+    "base": "breast_plate",
+    "tags": [
+      "cold"
+    ],
+    "stats": {
+      "maxHp": 57,
+      "coldDamage": 6
+    },
+    "set": "the_rime_conclave"
+  },
+  {
+    "id": "conclave_mitts",
+    "name": "Conclave Mitts",
+    "slot": "gloves",
+    "rarity": "set",
+    "levelReq": 10,
+    "base": "war_gauntlets",
+    "tags": [
+      "cold",
+      "speed"
+    ],
+    "stats": {
+      "coldDamage": 8,
+      "attackSpeed": 0.11
+    },
+    "set": "the_rime_conclave"
+  },
+  {
+    "id": "conclave_seal",
+    "name": "Conclave Seal",
+    "slot": "ring",
+    "rarity": "set",
+    "levelReq": 9,
+    "base": "ring",
+    "tags": [],
+    "stats": {
+      "elementalBonus": 19,
+      "coldResist": 28
+    },
+    "set": "the_rime_conclave"
+  },
+  {
+    "id": "rite_wand",
+    "name": "Rite Wand",
+    "slot": "mainHand",
+    "rarity": "set",
+    "levelReq": 2,
+    "base": "bone_wand",
+    "tags": [
+      "poison"
+    ],
+    "stats": {
+      "poisonPower": 14,
+      "maxHp": 14
+    },
+    "set": "ossuary_rites"
+  },
+  {
+    "id": "rite_totem",
+    "name": "Rite Totem",
+    "slot": "offHand",
+    "rarity": "set",
+    "levelReq": 3,
+    "base": "shrunken_head",
+    "tags": [],
+    "stats": {
+      "maxHp": 28,
+      "armor": 11
+    },
+    "set": "ossuary_rites"
+  },
+  {
+    "id": "rite_cowl",
+    "name": "Rite Cowl",
+    "slot": "helm",
+    "rarity": "set",
+    "levelReq": 3,
+    "base": "skull_cap",
+    "tags": [],
+    "stats": {
+      "maxHp": 28,
+      "poisonResist": 28
+    },
+    "set": "ossuary_rites"
+  },
+  {
+    "id": "synod_wand",
+    "name": "Synod Wand",
+    "slot": "mainHand",
+    "rarity": "set",
+    "levelReq": 11,
+    "base": "lich_wand",
+    "tags": [
+      "poison"
+    ],
+    "stats": {
+      "poisonDamage": 7,
+      "elementalBonus": 14
+    },
+    "set": "the_plague_synod"
+  },
+  {
+    "id": "synod_idol",
+    "name": "Synod Idol",
+    "slot": "offHand",
+    "rarity": "set",
+    "levelReq": 11,
+    "base": "gargoyle_head",
+    "tags": [],
+    "stats": {
+      "poisonResist": 38,
+      "maxHp": 38
+    },
+    "set": "the_plague_synod"
+  },
+  {
+    "id": "synod_shroud",
+    "name": "Synod Shroud",
+    "slot": "armor",
+    "rarity": "set",
+    "levelReq": 9,
+    "base": "breast_plate",
+    "tags": [],
+    "stats": {
+      "maxHp": 57,
+      "armor": 19
+    },
+    "set": "the_plague_synod"
+  },
+  {
+    "id": "synod_phylactery",
+    "name": "Synod Phylactery",
+    "slot": "amulet",
+    "rarity": "set",
+    "levelReq": 10,
+    "base": "amulet",
+    "tags": [
+      "poison"
+    ],
+    "stats": {
+      "poisonPower": 38,
+      "lifeSteal": 6
+    },
+    "set": "the_plague_synod"
+  },
+  {
+    "id": "pilgrims_mace",
+    "name": "Pilgrim's Mace",
+    "slot": "mainHand",
+    "rarity": "set",
+    "levelReq": 2,
+    "base": "scepter",
+    "tags": [
+      "holy"
+    ],
+    "stats": {
+      "holyDamage": 3,
+      "damageBonus": 14
+    },
+    "set": "pilgrims_faith"
+  },
+  {
+    "id": "pilgrims_ward",
+    "name": "Pilgrim's Ward",
+    "slot": "offHand",
+    "rarity": "set",
+    "levelReq": 3,
+    "base": "sacred_targe",
+    "tags": [
+      "block"
+    ],
+    "stats": {
+      "blockChance": 8,
+      "maxHp": 28
+    },
+    "set": "pilgrims_faith"
+  },
+  {
+    "id": "pilgrims_sandals",
+    "name": "Pilgrim's Sandals",
+    "slot": "boots",
+    "rarity": "set",
+    "levelReq": 3,
+    "base": "heavy_boots",
+    "tags": [],
+    "stats": {
+      "maxHp": 28,
+      "lifeRegen": 0.38
+    },
+    "set": "pilgrims_faith"
+  },
+  {
+    "id": "crusaders_scepter",
+    "name": "Crusader's Scepter",
+    "slot": "mainHand",
+    "rarity": "set",
+    "levelReq": 9,
+    "base": "war_scepter",
+    "tags": [
+      "holy"
+    ],
+    "stats": {
+      "holyDamage": 7,
+      "damageBonus": 28
+    },
+    "set": "the_radiant_crusade"
+  },
+  {
+    "id": "crusaders_aegis",
+    "name": "Crusader's Aegis",
+    "slot": "offHand",
+    "rarity": "set",
+    "levelReq": 10,
+    "base": "aegis",
+    "tags": [
+      "block"
+    ],
+    "stats": {
+      "blockChance": 8,
+      "armor": 23
+    },
+    "set": "the_radiant_crusade"
+  },
+  {
+    "id": "crusaders_plate",
+    "name": "Crusader's Plate",
+    "slot": "armor",
+    "rarity": "set",
+    "levelReq": 11,
+    "base": "gothic_plate",
+    "tags": [],
+    "stats": {
+      "maxHp": 76,
+      "armor": 28
+    },
+    "set": "the_radiant_crusade"
+  },
+  {
+    "id": "crusaders_helm",
+    "name": "Crusader's Helm",
+    "slot": "helm",
+    "rarity": "set",
+    "levelReq": 9,
+    "base": "great_helm",
+    "tags": [
+      "holy"
+    ],
+    "stats": {
+      "maxHp": 48,
+      "holyDamage": 4
+    },
+    "set": "the_radiant_crusade"
+  },
+  {
+    "id": "nightstalker_claw",
+    "name": "Nightstalker Claw",
+    "slot": "mainHand",
+    "rarity": "set",
+    "levelReq": 2,
+    "base": "katar",
+    "tags": [
+      "crit",
+      "speed"
+    ],
+    "stats": {
+      "critChance": 4,
+      "attackSpeed": 0.07
+    },
+    "set": "nightstalker"
+  },
+  {
+    "id": "nightstalker_wraps",
+    "name": "Nightstalker Wraps",
+    "slot": "gloves",
+    "rarity": "set",
+    "levelReq": 3,
+    "base": "heavy_gloves",
+    "tags": [
+      "crit"
+    ],
+    "stats": {
+      "critChance": 6,
+      "maxHp": 19
+    },
+    "set": "nightstalker"
+  },
+  {
+    "id": "nightstalker_treads",
+    "name": "Nightstalker Treads",
+    "slot": "boots",
+    "rarity": "set",
+    "levelReq": 3,
+    "base": "heavy_boots",
+    "tags": [],
+    "stats": {
+      "dodgeChance": 8,
+      "maxHp": 19
+    },
+    "set": "nightstalker"
+  },
+  {
+    "id": "court_fang",
+    "name": "Court Fang",
+    "slot": "mainHand",
+    "rarity": "set",
+    "levelReq": 9,
+    "base": "scissors_katar",
+    "tags": [
+      "poison"
+    ],
+    "stats": {
+      "poisonDamage": 6,
+      "damageBonus": 28
+    },
+    "set": "the_venom_court"
+  },
+  {
+    "id": "court_mask",
+    "name": "Court Mask",
+    "slot": "helm",
+    "rarity": "set",
+    "levelReq": 9,
+    "base": "death_mask",
+    "tags": [
+      "crit"
+    ],
+    "stats": {
+      "critChance": 6,
+      "poisonResist": 38
+    },
+    "set": "the_venom_court"
+  },
+  {
+    "id": "court_slippers",
+    "name": "Court Slippers",
+    "slot": "boots",
+    "rarity": "set",
+    "levelReq": 10,
+    "base": "war_boots",
+    "tags": [
+      "speed"
+    ],
+    "stats": {
+      "dodgeChance": 8,
+      "attackSpeed": 0.11
+    },
+    "set": "the_venom_court"
+  },
+  {
+    "id": "court_signet",
+    "name": "Court Signet",
+    "slot": "ring",
+    "rarity": "set",
+    "levelReq": 10,
+    "base": "ring",
+    "tags": [
+      "poison",
+      "crit"
+    ],
+    "stats": {
+      "poisonPower": 28,
+      "critChance": 6
+    },
+    "set": "the_venom_court"
+  },
+  {
+    "id": "bloodthirst",
+    "name": "Bloodthirst",
+    "slot": "ring",
+    "rarity": "corrupted",
+    "levelReq": 4,
+    "base": "ring",
+    "tags": [],
+    "stats": {
+      "lifeSteal": 8,
+      "damageBonus": 20,
+      "lifeRegen": -1
+    }
+  },
+  {
+    "id": "the_glass_fang",
+    "name": "The Glass Fang",
+    "slot": "mainHand",
+    "rarity": "corrupted",
+    "levelReq": 5,
+    "base": "kris",
+    "tags": [
+      "crit"
+    ],
+    "stats": {
+      "damageBonus": 60,
+      "critChance": 10,
+      "damageTaken": 20
+    }
+  },
+  {
+    "id": "hungering_maw",
+    "name": "Hungering Maw",
+    "slot": "mainHand",
+    "rarity": "corrupted",
+    "levelReq": 4,
+    "base": "great_axe",
+    "tags": [
+      "area"
+    ],
+    "stats": {
+      "damageBonus": 60,
+      "cleave": 30,
+      "lifeRegen": -0.8
+    }
+  },
+  {
+    "id": "heretics_brand",
+    "name": "Heretic's Brand",
+    "slot": "amulet",
+    "rarity": "corrupted",
+    "levelReq": 6,
+    "base": "amulet",
+    "tags": [
+      "holy"
+    ],
+    "stats": {
+      "holyDamage": 8,
+      "elementalBonus": 20,
+      "fireResist": -15,
+      "coldResist": -15,
+      "lightningResist": -15,
+      "poisonResist": -15
+    }
+  },
+  {
+    "id": "martyrs_chains",
+    "name": "Martyr's Chains",
+    "slot": "armor",
+    "rarity": "corrupted",
+    "levelReq": 11,
+    "base": "gothic_plate",
+    "tags": [
+      "thorns"
+    ],
+    "stats": {
+      "armor": 80,
+      "maxHp": 80,
+      "thorns": 10,
+      "attackSpeed": -0.2
+    },
+    "rules": [
+      "noDodge"
+    ]
+  },
+  {
+    "id": "berserkers_pact",
+    "name": "Berserker's Pact",
+    "slot": "helm",
+    "rarity": "corrupted",
+    "levelReq": 6,
+    "base": "great_helm",
+    "tags": [
+      "speed"
+    ],
+    "stats": {
+      "attackSpeed": 0.3,
+      "damageBonus": 25,
+      "armor": -20
+    },
+    "rules": [
+      "noBlock"
+    ]
+  },
+  {
+    "id": "plaguebound_gauntlets",
+    "name": "Plaguebound Gauntlets",
+    "slot": "gloves",
+    "rarity": "corrupted",
+    "levelReq": 6,
+    "base": "gauntlets",
+    "tags": [
+      "poison"
+    ],
+    "stats": {
+      "poisonDamage": 8,
+      "poisonPower": 40,
+      "poisonResist": -40
+    }
+  },
+  {
+    "id": "the_hollow_crown",
+    "name": "The Hollow Crown",
+    "slot": "helm",
+    "rarity": "corrupted",
+    "levelReq": 11,
+    "base": "crown",
+    "tags": [],
+    "stats": {
+      "lifeBonus": -20
+    },
+    "plusSkills": {
+      "all": 2
+    }
+  },
+  {
+    "id": "shard_of_the_void",
+    "name": "Shard of the Void",
+    "slot": "ring",
+    "rarity": "corrupted",
+    "levelReq": 9,
+    "base": "ring",
+    "tags": [],
+    "stats": {
+      "elementalBonus": 35,
+      "damageTaken": 15
+    }
+  },
+  {
+    "id": "unholy_aegis",
+    "name": "Unholy Aegis",
+    "slot": "offHand",
+    "rarity": "corrupted",
+    "levelReq": 8,
+    "base": "tower_shield",
+    "tags": [
+      "block",
+      "thorns"
+    ],
+    "stats": {
+      "blockChance": 15,
+      "thorns": 8
+    },
+    "rules": [
+      "noHealing"
+    ]
+  },
+  {
+    "id": "deathless_boots",
+    "name": "Deathless Boots",
+    "slot": "boots",
+    "rarity": "corrupted",
+    "levelReq": 10,
+    "base": "war_boots",
+    "tags": [
+      "speed"
+    ],
+    "stats": {
+      "dodgeChance": 12,
+      "attackSpeed": 0.15,
+      "lifeBonus": -15
+    }
+  },
+  {
+    "id": "gutripper",
+    "name": "Gutripper",
+    "slot": "mainHand",
+    "rarity": "corrupted",
+    "levelReq": 4,
+    "base": "war_axe",
+    "tags": [
+      "bleed"
+    ],
+    "stats": {
+      "bleedChance": 35,
+      "bleedPower": 40
+    },
+    "rules": [
+      "noCrit"
+    ]
+  },
+  {
+    "id": "the_executioners_oath",
+    "name": "The Executioner's Oath",
+    "slot": "mainHand",
+    "rarity": "corrupted",
+    "levelReq": 9,
+    "base": "falchion",
+    "tags": [
+      "crit"
+    ],
+    "stats": {
+      "critMultiplier": 80,
+      "critChance": 5,
+      "attackSpeed": -0.15
+    }
+  },
+  {
+    "id": "cursed_coil",
+    "name": "Cursed Coil",
+    "slot": "belt",
+    "rarity": "corrupted",
+    "levelReq": 5,
+    "base": "war_belt",
+    "tags": [],
+    "stats": {
+      "maxHp": 60,
+      "armor": 15,
+      "attackSpeed": -0.15
+    }
+  },
+  {
+    "id": "searing_grasp",
+    "name": "Searing Grasp",
+    "slot": "gloves",
+    "rarity": "corrupted",
+    "levelReq": 3,
+    "base": "heavy_gloves",
+    "tags": [
+      "fire"
+    ],
+    "stats": {
+      "fireDamage": 6,
+      "burnPower": 30,
+      "fireResist": -30
+    }
+  },
+  {
+    "id": "frozen_heart",
+    "name": "Frozen Heart",
+    "slot": "amulet",
+    "rarity": "corrupted",
+    "levelReq": 9,
+    "base": "amulet",
+    "tags": [
+      "cold"
+    ],
+    "stats": {
+      "coldDamage": 8,
+      "coldResist": 40,
+      "attackSpeed": -0.15
+    }
+  },
+  {
+    "id": "blade_of_the_damned",
+    "name": "Blade of the Damned",
+    "slot": "mainHand",
+    "rarity": "corrupted",
+    "levelReq": 6,
+    "base": "broadsword",
+    "tags": [],
+    "stats": {
+      "damageBonus": 50,
+      "lifeSteal": 6,
+      "lifeRegen": -1
+    }
+  },
+  {
+    "id": "stormbreaker",
+    "name": "Stormbreaker",
+    "slot": "mainHand",
+    "rarity": "corrupted",
+    "levelReq": 12,
+    "base": "great_maul",
+    "tags": [
+      "lightning"
+    ],
+    "stats": {
+      "lightningDamage": 20,
+      "damageBonus": 50,
+      "lightningResist": -40,
+      "damageTaken": 10
+    }
+  },
+  {
+    "id": "soulrend",
+    "name": "Soulrend",
+    "slot": "mainHand",
+    "rarity": "corrupted",
+    "levelReq": 10,
+    "base": "giant_axe",
+    "tags": [],
+    "stats": {
+      "damageBonus": 80
+    },
+    "rules": [
+      "ignoreArmor",
+      "noHealing"
+    ]
+  },
+  {
+    "id": "vampiric_shroud",
+    "name": "Vampiric Shroud",
+    "slot": "armor",
+    "rarity": "corrupted",
+    "levelReq": 6,
+    "base": "breast_plate",
+    "tags": [],
+    "stats": {
+      "lifeSteal": 6,
+      "maxHp": 40,
+      "fireResist": -25
+    },
+    "rules": [
+      "noBlock"
+    ]
+  },
+  {
+    "id": "mask_of_madness",
+    "name": "Mask of Madness",
+    "slot": "helm",
+    "rarity": "corrupted",
+    "levelReq": 8,
+    "base": "death_mask",
+    "tags": [
+      "crit"
+    ],
+    "stats": {
+      "damageBonus": 35,
+      "critChance": 8,
+      "damageTaken": 12
+    }
+  },
+  {
+    "id": "the_bleeding_star",
+    "name": "The Bleeding Star",
+    "slot": "ring",
+    "rarity": "corrupted",
+    "levelReq": 7,
+    "base": "ring",
+    "tags": [
+      "bleed",
+      "crit"
+    ],
+    "stats": {
+      "bleedChance": 20,
+      "critChance": 6,
+      "maxHp": -30
+    }
+  },
+  {
+    "id": "ashen_covenant",
+    "name": "Ashen Covenant",
+    "slot": "belt",
+    "rarity": "corrupted",
+    "levelReq": 9,
+    "base": "plated_belt",
+    "tags": [
+      "fire"
+    ],
+    "stats": {
+      "fireDamage": 6,
+      "elementalBonus": 15,
+      "coldResist": -25
+    },
+    "rules": [
+      "noDodge"
+    ]
+  },
+  {
+    "id": "thornskin_hauberk",
+    "name": "Thornskin Hauberk",
+    "slot": "armor",
+    "rarity": "corrupted",
+    "levelReq": 4,
+    "base": "chain_mail",
+    "tags": [
+      "thorns"
+    ],
+    "stats": {
+      "thorns": 12,
+      "armor": 20,
+      "attackSpeed": -0.15
+    }
+  },
+  {
+    "id": "gravediggers_cleaver",
+    "name": "Gravedigger's Cleaver",
+    "slot": "mainHand",
+    "rarity": "corrupted",
+    "levelReq": 8,
+    "base": "double_axe",
+    "tags": [
+      "poison"
+    ],
+    "stats": {
+      "poisonDamage": 10,
+      "poisonPower": 30,
+      "maxHp": -40
+    },
+    "rules": [
+      "convertPoison"
+    ]
+  },
+  {
+    "id": "the_parasite",
+    "name": "The Parasite",
+    "slot": "ring",
+    "rarity": "corrupted",
+    "levelReq": 11,
+    "base": "ring",
+    "tags": [],
+    "stats": {
+      "lifeSteal": 10,
+      "lifeRegen": 0.5,
+      "damageBonus": -20
+    }
+  },
+  {
+    "id": "abyssal_charm",
+    "name": "Abyssal Charm",
+    "slot": "charm",
+    "rarity": "corrupted",
+    "levelReq": 10,
+    "base": "grand_charm",
+    "tags": [],
+    "stats": {
+      "damageBonus": 15,
+      "elementalBonus": 15,
+      "fireResist": -10,
+      "coldResist": -10,
+      "lightningResist": -10,
+      "poisonResist": -10
+    }
+  },
+  {
+    "id": "doomsayers_visage",
+    "name": "Doomsayer's Visage",
+    "slot": "helm",
+    "rarity": "corrupted",
+    "levelReq": 4,
+    "base": "skull_cap",
+    "tags": [
+      "crit"
+    ],
+    "stats": {
+      "critChance": 5,
+      "lifeBonus": -10
+    },
+    "plusSkills": {
+      "all": 1
+    }
+  },
+  {
+    "id": "chains_of_the_forsaken",
+    "name": "Chains of the Forsaken",
+    "slot": "boots",
+    "rarity": "corrupted",
+    "levelReq": 3,
+    "base": "heavy_boots",
+    "tags": [],
+    "stats": {
+      "armor": 15,
+      "maxHp": 30,
+      "damageTaken": -8,
+      "attackSpeed": -0.1
+    },
+    "rules": [
+      "noDodge"
+    ]
+  },
+  {
+    "id": "hand_of_ruin",
+    "name": "Hand of Ruin",
+    "slot": "gloves",
+    "rarity": "corrupted",
+    "levelReq": 10,
+    "base": "war_gauntlets",
+    "tags": [
+      "speed"
+    ],
+    "stats": {
+      "damageBonus": 30,
+      "attackSpeed": 0.15
+    },
+    "rules": [
+      "noHealing"
+    ]
+  },
+  {
+    "id": "the_sunken_idol",
+    "name": "The Sunken Idol",
+    "slot": "offHand",
+    "rarity": "corrupted",
+    "levelReq": 8,
+    "base": "tower_shield",
+    "tags": [
+      "cold",
+      "block"
+    ],
+    "stats": {
+      "coldDamage": 6,
+      "blockChance": 10,
+      "lightningResist": -30
+    },
+    "rules": [
+      "convertCold"
+    ]
+  }
+]

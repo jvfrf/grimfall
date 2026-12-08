@@ -1,0 +1,78 @@
+[
+  {
+    "id": "blighted_moors",
+    "name": "Blighted Moors",
+    "stage": "outer",
+    "mobs": [
+      { "monster": "fallen_ghoul" },
+      { "monster": "bone_archer" },
+      { "pack": "runt_pack" },
+      { "pack": "rat_swarm" },
+      { "pack": "bone_patrol" }
+    ],
+    "bosses": ["the_bonelord", "rat_king"]
+  },
+  {
+    "id": "sunken_catacombs",
+    "name": "Sunken Catacombs",
+    "stage": "depths",
+    "mobs": [
+      { "monster": "blighted_brute" },
+      { "monster": "fallen_ghoul" },
+      { "pack": "bone_patrol" },
+      { "pack": "rat_swarm" },
+      { "pack": "runt_pack" }
+    ],
+    "elites": ["gravewarden", "pale_regent"]
+  },
+  {
+    "id": "rotwood",
+    "name": "The Rotwood",
+    "stage": "outer",
+    "mobs": [
+      { "monster": "fungal_shambler" },
+      { "monster": "fallen_ghoul" },
+      { "pack": "wolf_pack" },
+      { "pack": "rat_swarm" }
+    ],
+    "bosses": ["rotmother", "grimfang"]
+  },
+  {
+    "id": "drowned_village",
+    "name": "Drowned Village",
+    "stage": "outer",
+    "mobs": [
+      { "monster": "drowned_thrall" },
+      { "monster": "drowned_harpooner" },
+      { "pack": "drowned_throng" },
+      { "pack": "rat_swarm" }
+    ],
+    "bosses": ["tide_witch", "old_gullet"]
+  },
+  {
+    "id": "ashen_monastery",
+    "name": "Ashen Monastery",
+    "stage": "depths",
+    "mobs": [
+      { "monster": "ash_monk" },
+      { "monster": "flame_zealot" },
+      { "monster": "blighted_brute" },
+      { "pack": "zealot_choir" },
+      { "pack": "runt_pack" }
+    ],
+    "elites": ["burning_abbot"]
+  },
+  {
+    "id": "bone_pits",
+    "name": "The Bone Pits",
+    "stage": "depths",
+    "mobs": [
+      { "monster": "corpse_hulk" },
+      { "monster": "grave_hound" },
+      { "monster": "fallen_ghoul" },
+      { "pack": "hound_pack" },
+      { "pack": "bone_patrol" }
+    ],
+    "elites": ["bone_mother"]
+  }
+]
