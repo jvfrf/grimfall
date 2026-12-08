@@ -65,9 +65,8 @@ The server creates all its tables itself the first time it starts.
    - `DATABASE_CA`: the certificate text from step 2 (or leave empty).
    - `PUBLIC_URL`: the game's address. You get it in step 4; put
      `https://grimfall.pages.dev` for now and correct it after.
-   - `PROXY_SECRET`: any long random text, say 40 letters and digits. Keep a
-     copy: Cloudflare needs the same text.
    - Leave the Google, Discord, Resend and BUY_URL values empty for now.
+   - `BETTER_AUTH_SECRET` and `PROXY_SECRET` are made by Render itself.
 4. Create it. The first build takes a few minutes. When it is live, open
    `https://grimfall-server.onrender.com/api/health` (your service's address):
    it should say `{"ok":true,...}`.
@@ -84,7 +83,8 @@ The server creates all its tables itself the first time it starts.
    - Build output directory: `dist-web`
 3. Under **Settings > Variables and secrets** add, for Production:
    - `API_ORIGIN`: the Render address, like `https://grimfall-server.onrender.com`
-   - `PROXY_SECRET`: the same text as on Render (choose **Encrypt**)
+   - `PROXY_SECRET`: copy it from Render (the service's **Environment** page,
+     where Render made it) and choose **Encrypt**
    - `NODE_VERSION`: `22`
 
    Then **Deployments > Retry deployment**, so the build picks them up.

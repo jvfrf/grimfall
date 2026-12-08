@@ -25,9 +25,9 @@ services:
       # The game's address on Cloudflare Pages, like https://grimfall.pages.dev
       - key: PUBLIC_URL
         sync: false
-      # Shared with the Cloudflare proxy; any long random text.
+      # Shared with the Cloudflare proxy. Render makes it; copy it into Cloudflare (DEPLOY.md, step 4).
       - key: PROXY_SECRET
-        sync: false
+        generateValue: true
       # Optional: the itch.io page where the online game is sold.
       - key: BUY_URL
         sync: false
