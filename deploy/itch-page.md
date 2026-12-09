@@ -1,4 +1,29 @@
-# itch.io page: description (draft for review)
+# itch.io page
+
+Moving to the jvfrf account (the user's call, 2026-12-09): the page is rebuilt there from the settings
+below, and the old MealzOnWheelz draft (project 5557368) is removed by the user. The description at the
+bottom is what the page shows (as saved on the old page 2026-12-09; there the free-game link points
+straight at the site, since the "Play Grimfall" file is only shown after buying).
+
+## Page settings (copied from the MealzOnWheelz page, 2026-12-09)
+
+- Title: Grimfall · URL slug: grimfall
+- Tagline: Three soul stones. A throne every twelve rounds. No end but yours.
+- Kind: Games, Downloadable · Release status: In development
+- Pricing: Paid, minimum price $4.99
+- Upload: External file "Play Grimfall (opens in your browser)", type Other, https://grimfall-cd9.pages.dev
+- Genre: Role Playing · Tags: dark-fantasy, roguelite, singleplayer
+- Community: Comments
+- Visibility: Draft until the user publishes
+- AI disclosure and payout settings: the user's
+- Images (https://grimfall-cd9.pages.dev/press/): cover.png (cover), banner.png (theme banner),
+  1-boss-fight.png to 5-skills.png (screenshots, in that order)
+- Theme: background #0d0b09, second background rgba(27,22,17,1), text #d6c7a2, links and buttons
+  #d4a646, borders #473c31, font Lato
+- Distribute > External keys: the 500 unredeemed codes of `itch.io batch 1` (type Other)
+- After: `BUY_URL` on Render set to the new page's address
+
+## Description
 
 The text below goes in the itch.io project's Description field. Headings are
 the editor's Heading style; lists are bullet lists. Keep it in step with the
