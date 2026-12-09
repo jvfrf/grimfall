@@ -18,6 +18,20 @@ Cloudflare job (step 5) prevents that.
 Steps 1 to 5 get the online game running. Step 6 (Google, Discord, email) and
 step 7 (itch.io) can come later.
 
+**Grimfall's own setup (live since 2026-12-08):**
+
+| Piece | Where |
+| --- | --- |
+| The game | https://grimfall-cd9.pages.dev (Cloudflare Pages project `grimfall`) |
+| Server | https://grimfall-server.onrender.com (Render service `grimfall-server`, Oregon) |
+| Database | Supabase project `grimfall` (organization "Grimfall", us-west-2) |
+| Code | github.com/jvfrf/grimfall, branch `main`: a push redeploys both the game and the server |
+
+**Passwords:** a browser will not copy out of a password box (the kind that
+shows dots), so Ctrl+C there silently copies nothing. Make the password up in a
+plain text box first (Render's value box is one), copy it from there, and paste
+it into Supabase.
+
 ## Before you start
 
 - A GitHub account (free). Render deploys from a Git repository, so the project
@@ -144,6 +158,23 @@ After changing values on Render, it restarts the server by itself.
    Remove-Item Env:DATABASE_URL
    ```
    It prints 500 codes like `GRIM-ABCD-EFGH-JKMN`.
+
+   Without setting anything up on your computer, Supabase's **SQL Editor** can
+   make them too (this one makes 500 in the same alphabet):
+   ```
+   insert into key_codes (code, note)
+   select 'GRIM-' || string_agg(substr('ABCDEFGHJKMNPQRTUVWXY346789', 1 + floor(random() * 27)::int, 1), '')
+     filter (where i <= 4) || '-' ||
+     string_agg(substr('ABCDEFGHJKMNPQRTUVWXY346789', 1 + floor(random() * 27)::int, 1), '')
+     filter (where i between 5 and 8) || '-' ||
+     string_agg(substr('ABCDEFGHJKMNPQRTUVWXY346789', 1 + floor(random() * 27)::int, 1), '')
+     filter (where i > 8), 'itch.io batch 1'
+   from generate_series(1, 500) n, generate_series(1, 12) i
+   group by n
+   on conflict do nothing
+   returning code;
+   ```
+   Then **Export > Copy as CSV** under the results.
 3. On the itch.io project: **Distribute > External keys > Add keys**, type
    **Other**, paste the codes. Each buyer can claim one from their purchase
    page. Add a line to the page: "Claim your key, then open Grimfall, choose

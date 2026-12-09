@@ -1,9 +1,9 @@
 # Grimfall — Implementation Progress
 
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-08
 **Current phase:** 2 gate (playtests) running alongside 3. Art pipeline
 **Phase gate:** Does "one more run" kick in? / Does it look like Grimfall?
-**Next up:** shield layers and two-handers for the other classes (swords, axes and daggers are rendered); the Phase 4 gate review (the user): is every class fun and roughly balanced? Phase 4's content is all in (2026-12-06): six classes, 7 arenas, 6 bosses and 4 elites, and the full item lists. The 66 new item pictures and 16 newer monster portraits were re-rendered and imported 2026-12-06. Phase 2's gate (playtesters starting another run unprompted) is still the user's; the playtest link now has all six classes: https://claude.ai/artifact/8D5rfZkqwCNd8m7NfpM44V
+**Next up:** the online game is live at https://grimfall-cd9.pages.dev (DEPLOY.md has the setup): deploy the daily keepalive (DEPLOY.md step 5) before a week passes without players, then itch.io (step 7). Also: shield layers and two-handers for the other classes (swords, axes and daggers are rendered); the Phase 4 gate review (the user): is every class fun and roughly balanced? Phase 4's content is all in (2026-12-06): six classes, 7 arenas, 6 bosses and 4 elites, and the full item lists. The 66 new item pictures and 16 newer monster portraits were re-rendered and imported 2026-12-06. Phase 2's gate (playtesters starting another run unprompted) is still the user's; the playtest link now has all six classes: https://claude.ai/artifact/8D5rfZkqwCNd8m7NfpM44V
 
 Design source of truth: *Grimfall — Game Design Bible* (Claude Doc: https://claude.ai/artifact/1han3GQbGAP2C7tPaLLNKz; a Markdown export is in `Docs/`). Overview deck: https://claude.ai/artifact/KPsW2CTjTZhPDjWakrNcdT
 
@@ -101,8 +101,8 @@ Legend: `[x]` done · `[~]` started or partial · `[ ]` not started
 
 ## Phase 5 — Online (paid version)
 
-- [ ] Accounts: guest, email and password, magic link, Google, Discord; account linking
-- [ ] Payments via Stripe or a merchant of record; ownership flag; key codes
+- [ ] Accounts: guest, email and password, magic link, Google, Discord; account linking (guest and email-and-password live and tested 2026-12-08; magic link, Google and Discord built but not switched on)
+- [ ] Payments via Stripe or a merchant of record; ownership flag; key codes (key codes and the ownership flag live 2026-12-08; sales through itch.io not set up yet)
 - [ ] Game server (Node.js, PostgreSQL) replaying and verifying every fight
 - [ ] Kings: snapshots, throne room matching by stage, Pretender / Challenger / King
 - [ ] Matchmaking: hidden skill rating, Reign rating, no repeats
@@ -126,6 +126,8 @@ Legend: `[x]` done · `[~]` started or partial · `[ ]` not started
 ---
 
 ## Known issues
+
+- **Online (live since 2026-12-08):** the title screen of the deployed game still shows the **Fight viewer (dev tool)** button; hide it in the web build. The daily keepalive Worker is not deployed yet, so Supabase will pause the database after a week without players. The free server sleeps after 15 minutes idle and takes about a minute to wake.
 
 - **Run difficulty** (`npm run autoplay`, 300 runs per skill plan, an ordinary bot that uses the camp, sockets runes anywhere and reads Empower scrolls onto worn gear while the odds are 80% or better, but never uses Absorb or runeword recipes):
   - Win rate per round, of runs that got there: rounds 1–2 99–100%; 3–4 73–91%; round-5 boss 44–53%; 6–8 62–74%; round-9 elite 75–84%; Pretender 45–48%, Challenger 65–67%, King 76–79%.
@@ -312,3 +314,4 @@ Legend: `[x]` done · `[~]` started or partial · `[ ]` not started
 | 2026-12-06 | Swords, axes and daggers rendered for the Huntress, Pyromancer, Gravecaller, Templar and Shadowblade (90 sheets with camp poses); packed with `pack.mjs --only=` so the older sheets keep their bytes; re-render kits made for them too. Playtest republished (26 MB). |
 | 2026-12-07 | The playtest link is published as the game's page plus its files (`npm run build:share`, `packages/client/dist-share/`, 28 files) instead of one 26 MB HTML file: the pictures stay embedded but spread over 8 script files of 50–93 each, so the page can be opened outside the organization and stays under the publishing limit as art grows. `build:playtest` still makes the single file. |
 | 2026-12-07 | Phase 5 begun, on free hosting (the user's choice): steps 1 and 2 of the plan built. A server (`packages/server`: Node, Hono, Better Auth, Postgres) with guest, email-and-password, magic-link, Google and Discord sign-in (the last three switched on by settings), key codes that unlock the online game (10 tries an hour), and server-checked runs: every change a player makes is now an action (`core/src/actions.ts`), applied at once in the browser and replayed by the server on its own copy; after each action the two compare fingerprints, and the server's copy wins. The core's two uses of `**` were replaced with plain multiplication (`detmath.ts`), since browsers may round powers differently. A guest who signs up keeps their purchase, Codex and runs. The game gained a Play online screen; the offline game is unchanged. Gate checks: 1,000 fights (10,655 actions over 231 runs) replayed identically through save-and-reload (`test/actions.test.ts`), 15 server tests against an embedded Postgres including a guest keeping everything, and browser runs where the two copies matched after every fight, an edited gold count was corrected by the server, and the production build worked through the Cloudflare proxy running in Cloudflare's own runtime. `DEPLOY.md`, `render.yaml` and a daily keepalive Worker put it on Cloudflare Pages, Render, Supabase and itch.io (whose External keys page hands each buyer a code). Not yet live: the free accounts are the user's to create. Known gap: the whole run, seed included, is in the browser, so a player who reads its memory could foresee rolls; closing that means server-only randomness, planned before real Kings. 220 core and 15 server tests. |
+| 2026-12-08 | The online game went live on free hosting, set up by Claude driving the user's built-in browser (the user signed in, granted access and pasted secrets): Supabase database, Render server (`grimfall-server`), Cloudflare Pages (`grimfall-cd9.pages.dev`; `grimfall.pages.dev` was taken) with `API_ORIGIN`, `PROXY_SECRET` and `NODE_VERSION`, and `PUBLIC_URL` on Render. Fixes along the way: the database password goes in its own `DATABASE_PASSWORD` value (any characters), and the server names the database it can't reach and gives up after 15 s. Lesson: browsers won't copy out of a password box, so the password is made up in Render's plain box and pasted into Supabase (now in DEPLOY.md). Checked live: guest sign-in, a key code minted in the SQL Editor and redeemed, then sign-up keeping the unlock. DEPLOY.md gained the live addresses and a SQL way to mint codes (tested: 500 valid codes). |

@@ -5,7 +5,7 @@
 import { randomInt } from 'node:crypto';
 import type pg from 'pg';
 
-/** No 0/O, 1/I/L, 5/S, 2/Z: easy to read aloud and type. 28 letters, 12 of them: about 58 bits. */
+/** No 0/O, 1/I/L, 5/S, 2/Z: easy to read aloud and type. 27 characters, 12 of them: about 57 bits. */
 const ALPHABET = 'ABCDEFGHJKMNPQRTUVWXY346789';
 
 export function newKeyCode(): string {
