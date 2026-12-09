@@ -186,6 +186,22 @@ export async function startOnlineRun(classId: string, replace: boolean, hardcore
   return enterRun(run);
 }
 
+export interface DailyInfo {
+  day: string;
+  run: RunView | null;
+  result: { classId: string; round: number; crowns: number } | null;
+}
+
+/** Today's Daily Run: the one in progress, or how it went. */
+export async function dailyInfo(): Promise<DailyInfo> {
+  return api<DailyInfo>('GET', '/daily');
+}
+
+export async function startDaily(classId: string): Promise<RunState> {
+  const { run } = await api<{ run: RunView }>('POST', '/daily', { classId });
+  return enterRun(run);
+}
+
 /** Starts playing a run the server sent: from here on, act() queues every action for it. */
 export function enterRun(view: RunView): RunState {
   if (view.version !== GAME_VERSION) throw new ApiError(426, 'This run belongs to another version of the game');

@@ -763,3 +763,5 @@ select, input { background: url('./ui/stone_dark.png') 0 0 / 256px; border: 1px 
 .renown-bar span { display: block; height: 100%; background: linear-gradient(90deg, #b8862e, #e8c060); }
 button.reroll { background: transparent; border: 1px solid #6b5536; color: #d9c49a; padding: 4px 12px; margin-top: 8px; }
 button.reroll:hover { border-color: #e8c060; color: #f2dc9e; }
+.acc-box.daily { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.online-screen a { color: #d9b866; } .online-screen a:hover { color: #f2dc9e; }

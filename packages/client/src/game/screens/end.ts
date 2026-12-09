@@ -3,6 +3,7 @@ import { RUNEWORDS, cycleOf, type RunState, HIDDEN_SEED } from '@grimfall/core';
 import { esc } from '../format';
 import { nav } from '../nav';
 import { store } from '../store';
+import { openOnline } from './account';
 
 export function endHtml(run: RunState): string {
   const wins = run.history.filter((h) => h.won).length;
@@ -19,8 +20,12 @@ export function endHtml(run: RunState): string {
       ${run.seed === HIDDEN_SEED ? '' : `<p class="muted small">Seed ${run.seed}</p>`}</div>
     </div>
     <div class="center end-buttons">
-      <button data-action="end-title">Title</button>
-      <button class="primary big" data-action="end-new">New run</button>
+      ${run.daily
+        ? `<p class="muted center">Today's Daily Run is done: it earned <span class="gold">Ash</span> for every round reached. A new one starts at midnight UTC.</p>
+          <button data-action="end-title">Title</button>
+          <button class="primary big" data-action="end-online">Back to Grimfall Online</button>`
+        : `<button data-action="end-title">Title</button>
+          <button class="primary big" data-action="end-new">New run</button>`}
     </div>
   </div>`;
 }
@@ -30,6 +35,11 @@ export function onEndClick(target: HTMLElement): boolean {
   if (action === 'end-new') {
     store.abandonRun();
     nav.go('classPick');
+    return true;
+  }
+  if (action === 'end-online') {
+    store.abandonRun();
+    void openOnline();
     return true;
   }
   if (action === 'end-title') {

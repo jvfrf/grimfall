@@ -61,6 +61,8 @@ export const nav = {
   reveal: null as Reveal | null,
   /** The class pick starts an online run (from the online screen) rather than an offline one. */
   onlinePick: false,
+  /** ...and that online run is today's Daily Run. */
+  dailyPick: false,
   fight: null as WatchedFight | null,
   /** Set by main.ts: redraws the current screen. */
   render: (): void => {},

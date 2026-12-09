@@ -8,6 +8,7 @@
 import { mkdirSync } from 'node:fs';
 import pg from 'pg';
 import { THRONE_MIGRATIONS } from './throne.js';
+import { DAILY_MIGRATIONS } from './daily.js';
 import type { Config } from './config.js';
 
 export interface Db {
@@ -113,5 +114,5 @@ const MIGRATIONS = [
 ];
 
 export async function migrate(pool: pg.Pool): Promise<void> {
-  for (const sql of [...MIGRATIONS, ...THRONE_MIGRATIONS]) await pool.query(sql);
+  for (const sql of [...MIGRATIONS, ...THRONE_MIGRATIONS, ...DAILY_MIGRATIONS]) await pool.query(sql);
 }

@@ -222,6 +222,8 @@ export interface RunState {
   /** Starter rerolls left (online: one per run), and how many were used (each draws anew). */
   rerolls?: number;
   rerolled?: number;
+  /** The Daily Run's day (UTC, YYYY-MM-DD): the same seed for everyone that day, Ash only, no real Kings. */
+  daily?: string;
 }
 
 /** Soul stones a Hardcore run starts with (bible §3). */
@@ -234,7 +236,7 @@ export const REVEAL_AT: Record<number, number> = { 5: 3, 9: 7 };
 
 // ---------- starting a run ----------
 
-export function newRun(seed: RunSeed, classId: string, options: { codex?: string[]; hints?: Hints; hardcore?: boolean; fortune?: number; rerolls?: number } = {}): RunState {
+export function newRun(seed: RunSeed, classId: string, options: { codex?: string[]; hints?: Hints; hardcore?: boolean; fortune?: number; rerolls?: number; daily?: string } = {}): RunState {
   if (!CLASSES[classId]) throw new Error(`Unknown class: ${classId}`);
   const rng = new Rng(seedFromString(`${seed}:schedule`));
   const outer = pick(rng, Object.values(ZONES).filter((z) => z.stage === 'outer'));
@@ -261,6 +263,7 @@ export function newRun(seed: RunSeed, classId: string, options: { codex?: string
     ...(options.hardcore ? { hardcore: true as const } : {}),
     ...(options.fortune ? { fortune: Math.min(MAX_FORTUNE, Math.max(0, options.fortune)) } : {}),
     ...(options.rerolls ? { rerolls: options.rerolls } : {}),
+    ...(options.daily ? { daily: options.daily } : {}),
   };
   addModifiers(new Rng(seedFromString(`${seed}:mods:1`)), state.schedule);
   state.chests = starterChests(state);

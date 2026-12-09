@@ -80,8 +80,17 @@ export async function linkGuest(pool: pg.Pool, guestId: string, userId: string):
       );
     }
     // The account keeps its own run in progress if it has one; otherwise it takes the guest's.
-    const hasActive = (await client.query("SELECT 1 FROM runs WHERE user_id = $1 AND status = 'active'", [userId])).rowCount;
-    if (hasActive) await client.query("UPDATE runs SET status = 'abandoned' WHERE user_id = $1 AND status = 'active'", [guestId]);
+    // (Per kind: the main run and the Daily Run.) A Daily Run both played on the same day keeps the account's.
+    await client.query(
+      `UPDATE runs SET status = 'abandoned' WHERE user_id = $1 AND status = 'active'
+         AND kind IN (SELECT kind FROM runs WHERE user_id = $2 AND status = 'active')`,
+      [guestId, userId],
+    );
+    await client.query(
+      `UPDATE runs SET status = CASE WHEN status = 'active' THEN 'abandoned' ELSE status END, daily = NULL
+       WHERE user_id = $1 AND daily IN (SELECT daily FROM runs WHERE user_id = $2 AND daily IS NOT NULL)`,
+      [guestId, userId],
+    );
     await client.query('UPDATE runs SET user_id = $2 WHERE user_id = $1', [guestId, userId]);
     await client.query('UPDATE key_codes SET redeemed_by = $2 WHERE redeemed_by = $1', [guestId, userId]);
     await client.query('COMMIT');

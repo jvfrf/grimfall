@@ -5,7 +5,7 @@ import { nav } from '../nav';
 import { lifetimeStats, store, codex } from '../store';
 import { confirm, toast } from '../ui';
 import { openOnline } from './account';
-import { online, startOnlineRun } from '../online';
+import { online, startDaily, startOnlineRun } from '../online';
 import { artInfo } from '../../sprites';
 
 const CLASS_LIST: { id: string; name: string; blurb: string }[] = [
@@ -63,7 +63,9 @@ export function classPickHtml(): string {
     <div class="class-foot">
       <button data-action="back">Back</button>
       ${nav.onlinePick
-        ? `<span class="muted small">Online run: the server picks the seed</span>${online.me?.hardcoreOpen ? '<label class="small hardcore-pick"><input id="hardcore-input" type="checkbox" /> <b class="tt-red">Hardcore</b>: one soul stone, its own throne and leaderboards, twice the Ash</label>' : ''}`
+        ? nav.dailyPick
+          ? '<span class="muted small">Today\'s Daily Run: the same seed for everyone, one attempt, Ash only</span>'
+          : `<span class="muted small">Online run: the server picks the seed</span>${online.me?.hardcoreOpen ? '<label class="small hardcore-pick"><input id="hardcore-input" type="checkbox" /> <b class="tt-red">Hardcore</b>: one soul stone, its own throne and leaderboards, twice the Ash</label>' : ''}`
         : '<label class="muted small">Seed (optional, for testing) <input id="seed-input" type="number" min="1" placeholder="random" /></label>'}
     </div>
   </div>`;
@@ -82,6 +84,7 @@ export async function onMenuClick(target: HTMLElement): Promise<boolean> {
       if (store.savedRun() && !(await confirm('Start a new run?', '<p>Your current run will be abandoned.</p>', 'Abandon it'))) return true;
       store.abandonRun();
       nav.onlinePick = false;
+      nav.dailyPick = false;
       nav.go('classPick');
       return true;
     }
@@ -97,7 +100,8 @@ export async function onMenuClick(target: HTMLElement): Promise<boolean> {
         try {
           action.setAttribute('disabled', '');
           const hardcore = (document.getElementById('hardcore-input') as HTMLInputElement | null)?.checked === true;
-          store.enterOnline(await startOnlineRun(action.dataset.class ?? 'reaver', true, hardcore));
+          const classId = action.dataset.class ?? 'reaver';
+          store.enterOnline(nav.dailyPick ? await startDaily(classId) : await startOnlineRun(classId, true, hardcore));
         } catch (err) {
           action.removeAttribute('disabled');
           toast(err instanceof Error ? err.message : 'Could not start the run', 'error');

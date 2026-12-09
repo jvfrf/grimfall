@@ -12,6 +12,9 @@
  *   POST /api/runs/:id/actions        { version, actions: [{ seq, a, h }] }  actions the browser already applied
  *   POST /api/runs/:id/do             { version, seq, action }  a dice action only the server can do
  *   POST /api/runs/:id/abandon
+ *   GET  /api/daily                   today's Daily Run: the one in progress, or how it went
+ *   POST /api/daily                   { classId } starts today's Daily Run (once a day)
+ *   GET  /api/boards/daily            the day's board (?day=YYYY-MM-DD), display only
  */
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -22,6 +25,7 @@ import type { Config } from './config.js';
 import { redeemKey } from './keys.js';
 import { abandonRun, applyActions, currentRun, doAction, startRun } from './runs.js';
 import { board, boardBuild, parseBoardQuery } from './boards.js';
+import { dailyBoard, dailyInfo, startDaily } from './daily.js';
 import { RENOWN, defenseReplay, fortuneOf, hasCrowned, kingHall, markNewsSeen, renownLevel, throneNews } from './throne.js';
 
 /** Renown as the profile shows it: level, progress to the next, and the Fortune it gives. */
@@ -90,6 +94,7 @@ export function createApp(config: Config, pool: pg.Pool, auth: Auth): Hono<Env> 
   app.use('/api/keys/*', signedIn);
   app.use('/api/runs', signedIn);
   app.use('/api/runs/*', signedIn);
+  app.use('/api/daily', signedIn);
 
   app.get('/api/me', async (c) => {
     const user = c.get('user');
@@ -140,7 +145,20 @@ export function createApp(config: Config, pool: pg.Pool, auth: Auth): Hono<Env> 
     return c.json(result);
   });
 
+  // The Daily Run: beside the main run, once a day, the same seed for everyone.
+  app.get('/api/daily', async (c) => c.json(await dailyInfo(pool, c.get('userId'))));
+  app.post('/api/daily', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const result = await startDaily(pool, c.get('userId'), String(body.classId ?? ''));
+    return result.ok ? c.json({ run: result.run }) : c.json({ error: result.reason }, result.status as 400);
+  });
+
   // Leaderboards: public, no sign-in needed.
+  app.get('/api/boards/daily', async (c) => {
+    const day = c.req.query('day');
+    if (day && !/^\d{4}-\d{2}-\d{2}$/.test(day)) return c.json({ error: 'Bad day' }, 400);
+    return c.json(await dailyBoard(pool, day || undefined));
+  });
   app.get('/api/boards/:board', async (c) => {
     const q = parseBoardQuery(c.req.param('board'), c.req.query('class') || undefined, c.req.query('hardcore'), c.req.query('season'));
     return q ? c.json(await board(pool, q)) : c.json({ error: 'No such board' }, 400);

@@ -504,7 +504,7 @@ function roadPanel(run: RunState): string {
   return panel(
     'Waypoint',
     // The next fight and its button come first (user's layout, 2026-12-06), then the road.
-    `${next}<div class="wp-cycle">${run.hardcore ? '<b class="tt-red">Hardcore</b> · ' : ''}Cycle ${cycleOf(run.round)}${run.crowns ? ` · ${run.crowns} King${run.crowns === 1 ? '' : 's'} dethroned` : ''}</div>
+    `${next}<div class="wp-cycle">${run.hardcore ? '<b class="tt-red">Hardcore</b> · ' : ''}${run.daily ? '<b class="gold">Daily Run</b> · ' : ''}Cycle ${cycleOf(run.round)}${run.crowns ? ` · ${run.crowns} King${run.crowns === 1 ? '' : 's'} dethroned` : ''}</div>
     <div class="wp-list">${group(zoneName(run, c0), c0, c0 + 4)}${group(zoneName(run, c0 + 5), c0 + 5, c0 + 8)}${group(zoneName(run, c0 + 9), c0 + 9, c0 + 11)}</div>`,
     'waypoint',
   );

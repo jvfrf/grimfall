@@ -56,7 +56,7 @@ export async function board(pool: pg.Pool, q: BoardQuery): Promise<{ season: num
         `SELECT * FROM (
            SELECT DISTINCT ON (r.user_id) r.id, r.class_id, r.best_round AS value, r.updated_at, ${NAME_COLS}
            FROM runs r JOIN "user" u ON u.id = r.user_id JOIN players p ON p.user_id = r.user_id
-           WHERE r.season = $1 AND r.hardcore = $2 AND r.best_round > 0${where}
+           WHERE r.season = $1 AND r.hardcore = $2 AND r.kind = 'main' AND r.best_round > 0${where}
            ORDER BY r.user_id, r.best_round DESC, r.updated_at ASC
          ) best ORDER BY value DESC, updated_at ASC LIMIT ${SIZE}`,
         args,

@@ -19,6 +19,7 @@ import {
   parseAction, partsOf, redactDeep, redactRun, runBuild, saveRun, type Action, type Hints, type RunState, type Team,
 } from '@grimfall/core';
 import type pg from 'pg';
+import { prepareDailyThrone } from './daily.js';
 import { ASH, afterFight, beforeFight, currentSeason, fortuneOf, hasCrowned, nextSkill, prepareThrone, renownFor, renownLevel, type FightOutcome } from './throne.js';
 
 export const MAX_BATCH = 200;
@@ -53,7 +54,7 @@ export async function startRun(pool: pg.Pool, userId: string, classId: string, r
       await client.query('ROLLBACK');
       return { ok: false, status: 403, reason: 'Hardcore opens after your first crown' };
     }
-    const active = (await client.query("SELECT id FROM runs WHERE user_id = $1 AND status = 'active'", [userId])).rows[0];
+    const active = (await client.query("SELECT id FROM runs WHERE user_id = $1 AND status = 'active' AND kind = 'main'", [userId])).rows[0];
     if (active && !replace) {
       await client.query('ROLLBACK');
       return { ok: false, status: 409, reason: 'You already have a run in progress' };
@@ -81,7 +82,7 @@ export async function startRun(pool: pg.Pool, userId: string, classId: string, r
 }
 
 export async function currentRun(pool: pg.Pool, userId: string): Promise<RunView | null> {
-  const row = (await pool.query("SELECT id, seq, game_version, state FROM runs WHERE user_id = $1 AND status = 'active'", [userId])).rows[0];
+  const row = (await pool.query("SELECT id, seq, game_version, state FROM runs WHERE user_id = $1 AND status = 'active' AND kind = 'main'", [userId])).rows[0];
   if (!row) return null;
   const state = loadRun(row.state);
   // A run that reached a throne round before its candidates could be chosen gets them now.
@@ -133,7 +134,11 @@ async function storeRun(client: pg.PoolClient, userId: string, runId: string, st
   // The build as it stands after each fight: what the leaderboards show for this run (relics hidden there).
   if (fought || ended) await client.query('UPDATE runs SET final_build = $2 WHERE id = $1', [runId, JSON.stringify(partsOf(state, true))]);
   await recordKnowledge(client, userId, state);
-  if (ended) {
+  if (ended && state.daily) {
+    // The Daily Run pays Ash only (bible §3): nothing else about the account moves.
+    await client.query('UPDATE players SET ash = ash + $2 WHERE user_id = $1', [userId, bestRound * ASH.perRound + (state.crowns ?? 0) * ASH.crown]);
+    await client.query('DELETE FROM run_actions WHERE run_id = $1', [runId]);
+  } else if (ended) {
     const skill = Number((await client.query('SELECT skill FROM players WHERE user_id = $1', [userId])).rows[0]?.skill ?? 0);
     // A finished run pays Ash for how far it got (bible §3); Hardcore pays more.
     const ash = bestRound * ASH.perRound * (state.hardcore ? ASH.hardcore : 1);
@@ -227,14 +232,17 @@ export async function doAction(pool: pg.Pool, userId: string, runId: string, ver
       : undefined;
     // The throne: a build entering round 10 or 11 is saved for others to meet; a King's defense is counted;
     // a win at round 12 crowns. Then the next throne round gets its three candidates.
-    const partsBefore = fight ? await beforeFight(client, userId, runId, state) : '';
+    // A Daily Run never touches the throne: its Kings are the house's, the same for everyone.
+    const daily = !!state.daily;
+    const partsBefore = fight && !daily ? await beforeFight(client, userId, runId, state) : '';
     // The challenger exactly as it fought (for a King's defense replay).
     const buildBefore = fight ? JSON.stringify(runBuild(state)) : '';
     const raw = applyAction(state, action);
-    const throne: FightOutcome | undefined = fight && raw && typeof raw === 'object' && 'record' in raw && raw.ok
+    const throne: FightOutcome | undefined = fight && !daily && raw && typeof raw === 'object' && 'record' in raw && raw.ok
       ? await afterFight(client, userId, runId, raw.record, partsBefore, buildBefore, !!state.hardcore)
       : undefined;
-    await prepareThrone(client, userId, state);
+    if (daily) prepareDailyThrone(state);
+    else await prepareThrone(client, userId, state);
     const result = redactDeep(raw);
     await logAction(client, runId, seq, action);
     await storeRun(client, userId, runId, state, seq + 1, false, !!fight);

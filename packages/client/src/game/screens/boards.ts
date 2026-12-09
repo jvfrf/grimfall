@@ -8,7 +8,7 @@ import { esc } from '../format';
 import { api } from '../online';
 import { toast } from '../ui';
 
-type Board = 'round' | 'crowns' | 'reign' | 'rating';
+type Board = 'round' | 'crowns' | 'reign' | 'rating' | 'daily';
 
 interface Entry {
   rank: number;
@@ -24,6 +24,7 @@ const TITLES: Record<Board, [string, (v: number) => string]> = {
   crowns: ['Most crowns', (v) => `${v} crown${v === 1 ? '' : 's'}`],
   reign: ['Longest reign', (v) => (v >= 48 ? `${Math.floor(v / 24)} days` : `${v} hour${v === 1 ? '' : 's'}`)],
   rating: ['Reign rating', (v) => `${v}`],
+  daily: ['Daily Run', (v) => `Round ${v}`],
 };
 
 export const boards = {
@@ -33,6 +34,8 @@ export const boards = {
   classId: '',
   hardcore: false,
   season: 1,
+  /** The Daily Run board's day (UTC). */
+  day: '',
   entries: [] as Entry[],
   /** The build being looked at. */
   shown: null as { name: string; owner: string; parts: BuildParts } | null,
@@ -42,10 +45,20 @@ async function load(render: () => void): Promise<void> {
   boards.loading = true;
   render();
   try {
-    const q = new URLSearchParams({ ...(boards.classId ? { class: boards.classId } : {}), ...(boards.hardcore ? { hardcore: '1' } : {}) });
-    const res = await api<{ season: number; entries: Entry[] }>('GET', `/boards/${boards.board}?${q}`);
-    boards.entries = res.entries;
-    boards.season = res.season;
+    if (boards.board === 'daily') {
+      // The day's board: display only, no rewards (bible §3).
+      const res = await api<{ day: string; entries: { rank: number; name: string; classId: string; round: number; crowns: number; live: boolean; open: { kind: 'run'; id: string } }[] }>('GET', '/boards/daily');
+      boards.day = res.day;
+      boards.entries = res.entries.map((e) => ({
+        rank: e.rank, name: e.name, classId: e.classId, value: e.round, open: e.open,
+        build: `${CLASSES[e.classId]?.name ?? e.classId}${e.crowns ? ' · crowned' : ''}${e.live ? ' · still playing' : ''}`,
+      }));
+    } else {
+      const q = new URLSearchParams({ ...(boards.classId ? { class: boards.classId } : {}), ...(boards.hardcore ? { hardcore: '1' } : {}) });
+      const res = await api<{ season: number; entries: Entry[] }>('GET', `/boards/${boards.board}?${q}`);
+      boards.entries = res.entries;
+      boards.season = res.season;
+    }
   } catch (err) {
     toast(err instanceof Error ? err.message : 'Can\'t reach the server', 'error');
   } finally {
@@ -54,14 +67,16 @@ async function load(render: () => void): Promise<void> {
   }
 }
 
-export async function openBoards(render: () => void): Promise<void> {
+export async function openBoards(render: () => void, board?: Board): Promise<void> {
   boards.open = true;
+  if (board) boards.board = board;
   boards.shown = null;
   await load(render);
 }
 
 export function boardsHtml(): string {
   const [, fmt] = TITLES[boards.board];
+  const daily = boards.board === 'daily';
   const tabs = (Object.keys(TITLES) as Board[])
     .map((b) => `<button class="tab ${b === boards.board ? 'active' : ''}" data-action="board-tab" data-board="${b}">${esc(TITLES[b][0])}</button>`)
     .join('');
@@ -75,10 +90,10 @@ export function boardsHtml(): string {
     : '';
   return `<div class="screen title-screen online-screen"><div class="title-block boards">
     <h1 class="logo small-logo">LEADERBOARDS</h1>
-    <p class="muted small">Season ${boards.season}${boards.hardcore ? ' · Hardcore' : ''}. Click an entry to see the build (relics stay hidden).</p>
+    <p class="muted small">${daily ? `Daily Run, ${esc(boards.day)} (UTC): everyone on the same seed. For show only, no rewards.` : `Season ${boards.season}${boards.hardcore ? ' · Hardcore' : ''}.`} Click an entry to see the build (relics stay hidden).</p>
     <div class="trade-tabs">${tabs}</div>
-    <div class="acc-row board-filters">${classes}<label class="small"><input type="checkbox" data-action="board-hardcore" ${boards.hardcore ? 'checked' : ''} /> Hardcore</label></div>
-    <div class="board-list">${boards.loading ? '<p class="muted">Counting…</p>' : rows ? `<table class="board">${rows}</table>` : '<p class="muted">Nobody here yet this season.</p>'}</div>
+    ${daily ? '' : `<div class="acc-row board-filters">${classes}<label class="small"><input type="checkbox" data-action="board-hardcore" ${boards.hardcore ? 'checked' : ''} /> Hardcore</label></div>`}
+    <div class="board-list">${boards.loading ? '<p class="muted">Counting…</p>' : rows ? `<table class="board">${rows}</table>` : `<p class="muted">Nobody here yet ${daily ? 'today' : 'this season'}.</p>`}</div>
     ${shown}
     <div class="acc-row acc-foot"><button data-action="board-back">Back</button></div>
   </div></div>`;

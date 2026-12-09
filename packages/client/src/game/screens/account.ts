@@ -9,7 +9,9 @@ import { nav } from '../nav';
 import {
   api,
   ApiError,
+  type DailyInfo,
   type Me,
+  dailyInfo,
   currentRun,
   enterRun,
   loadConfig,
@@ -33,6 +35,7 @@ const view = {
   loading: false,
   error: '',
   current: null as RunView | null,
+  daily: null as DailyInfo | null,
 };
 
 /** Opens the online screen and fetches who is signed in. */
@@ -49,6 +52,7 @@ async function refresh(): Promise<void> {
     if (!online.config) await loadConfig();
     const me = await refreshMe();
     view.current = me?.ownsOnline ? await currentRun() : null;
+    view.daily = me?.ownsOnline ? await dailyInfo() : null;
   } catch (err) {
     view.error = err instanceof ApiError && err.status >= 500 ? 'The server is having trouble. Try again in a minute.' : 'Can\'t reach the server. Check your connection and try again.';
   } finally {
@@ -114,6 +118,7 @@ export function onlineHtml(): string {
           <button class="${cur ? '' : 'primary '}big" data-action="acc-new">New online run</button>
         </div>
         <p class="muted small">${me.stats.runs} online run${me.stats.runs === 1 ? '' : 's'} · ${me.stats.crowns} crown${me.stats.crowns === 1 ? '' : 's'} · best round ${me.stats.bestRound || '–'} · ${me.stats.codex} runeword${me.stats.codex === 1 ? '' : 's'} in your Codex</p>
+        ${dailyHtml(view.daily)}
         ${renownHtml(me)}
         <p class="small"><span class="gold">${me.stats.ash} Ash</span> · ${me.stats.reigning} King${me.stats.reigning === 1 ? '' : 's'} on the throne · <a href="#" data-action="acc-hall">King hall</a> · <a href="#" data-action="acc-boards">Leaderboards</a></p>
         <label class="small muted"><input type="checkbox" data-action="acc-anon" ${me.anonymous ? 'checked' : ''} /> Appear as "Anonymous King" to other players</label>
@@ -131,6 +136,21 @@ export function onlineHtml(): string {
       </div>
     </div>
   </div>`;
+}
+
+/** The Daily Run (bible §3): once a day, beside the main run. */
+function dailyHtml(d: DailyInfo | null): string {
+  if (!d) return '';
+  const board = '<a href="#" data-action="acc-daily-board">Today\'s board</a>';
+  if (d.run) {
+    const r = loadRun(d.run.state);
+    return `<div class="acc-box daily"><b class="gold">Daily Run</b> <button data-action="acc-daily-continue">Continue: ${esc(CLASSES[r.classId]?.name ?? r.classId)}, round ${r.round}</button> ${board}</div>`;
+  }
+  if (d.result) {
+    return `<div class="acc-box daily"><b class="gold">Daily Run</b> <span class="small">Today: ${esc(CLASSES[d.result.classId]?.name ?? d.result.classId)}, reached round ${d.result.round}. The next one starts at midnight UTC.</span> ${board}</div>`;
+  }
+  return `<div class="acc-box daily"><b class="gold">Daily Run</b> <span class="small muted">One try today, on the same seed as everyone else; it earns Ash and doesn't touch your run in progress.</span>
+    <button data-action="acc-daily">Play today's Daily Run</button> ${board}</div>`;
 }
 
 /** Renown (bible §3): the account level, its bar, and the Fortune it gives. */
@@ -234,9 +254,28 @@ export async function onOnlineClick(target: HTMLElement): Promise<boolean> {
         }
       }
       return true;
+    case 'acc-daily':
+      nav.onlinePick = true;
+      nav.dailyPick = true;
+      nav.go('classPick');
+      return true;
+    case 'acc-daily-continue':
+      if (view.daily?.run) {
+        try {
+          store.enterOnline(enterRun(view.daily.run));
+          nav.go('run');
+        } catch (err) {
+          toast(err instanceof Error ? err.message : 'That run can\'t be continued', 'error');
+        }
+      }
+      return true;
+    case 'acc-daily-board':
+      await openBoards(() => nav.render(), 'daily');
+      return true;
     case 'acc-new':
       if (view.current && !(await confirm('Start a new online run?', '<p>Your online run in progress will be abandoned.</p>', 'Abandon it'))) return true;
       nav.onlinePick = true;
+      nav.dailyPick = false;
       nav.go('classPick');
       return true;
     default:
