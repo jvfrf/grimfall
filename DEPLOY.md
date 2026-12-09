@@ -193,11 +193,14 @@ streamers are made the same way; give them out directly.
 ## The admin page
 
 The online screen shows an **Admin** link to accounts listed in `ADMIN_USER_IDS`
-on Render (comma-separated account ids). Your account id is at the bottom of
-the Grimfall Online screen. Ids are used rather than emails because nobody can
+on Render (comma-separated account ids), or marked admin in the database:
+in Supabase's SQL Editor,
+`update players set admin = true where user_id = (select id from "user" where email = 'you@example.com');`
+(the account must have opened the online screen once). Your account id is at
+the bottom of the Grimfall Online screen. Ids are used rather than emails because nobody can
 claim someone else's id by signing up with their address. The page shows
 players, owners, runs, key codes left per batch, runs the server had to
-correct, and has moderation tools: rename a player, retire a King, start the
+correct, and has moderation tools: rename a player, give Ash (for testing), retire a King, start the
 next season early.
 
 ## Terms, privacy and players' data

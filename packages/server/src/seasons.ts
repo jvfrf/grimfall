@@ -41,6 +41,8 @@ export const SEASON_MIGRATIONS = [
     PRIMARY KEY (user_id, skin_id)
   )`,
   `ALTER TABLE players ADD COLUMN IF NOT EXISTS skins text NOT NULL DEFAULT '{}'`,
+  // Admins can also be named in the database (players.admin), besides ADMIN_USER_IDS.
+  `ALTER TABLE players ADD COLUMN IF NOT EXISTS admin boolean NOT NULL DEFAULT false`,
 ];
 
 export interface SeasonInfo {

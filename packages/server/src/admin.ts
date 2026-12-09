@@ -1,7 +1,8 @@
 /**
  * The admin page's numbers and tools: how many play and own the game, key codes left, runs the server
  * had to correct (a sign of tampering, or of a bug), and moderation (rename a player, retire a King,
- * start the next season early). Only account ids in ADMIN_USER_IDS may use it.
+ * start the next season early, give Ash for testing). Admins: account ids in ADMIN_USER_IDS, or players
+ * with admin = true in the database.
  */
 import { TWISTS } from '@grimfall/core';
 import type pg from 'pg';
@@ -61,12 +62,25 @@ export async function adminFind(pool: pg.Pool, q: string): Promise<Record<string
   )).rows;
 }
 
+/** Whether an account may use the admin page. */
+export async function isAdmin(pool: pg.Pool, envAdmins: string[], userId: string): Promise<boolean> {
+  if (envAdmins.includes(userId)) return true;
+  return Boolean((await pool.query('SELECT admin FROM players WHERE user_id = $1', [userId])).rows[0]?.admin);
+}
+
 export type AdminResult = { ok: true } | { ok: false; status: number; reason: string };
 
 export async function adminRename(pool: pg.Pool, userId: string, name: string): Promise<AdminResult> {
   const clean = name.trim().slice(0, 32);
   if (!clean || !cleanName(clean)) return { ok: false, status: 400, reason: 'Not an acceptable name' };
   const res = await pool.query('UPDATE "user" SET name = $2 WHERE id = $1', [userId, clean]);
+  return res.rowCount ? { ok: true } : { ok: false, status: 404, reason: 'No such player' };
+}
+
+/** Gives (or with a negative amount, takes) Ash: for testing the shop, or making good a lost reward. */
+export async function adminGiveAsh(pool: pg.Pool, userId: string, amount: number): Promise<AdminResult> {
+  if (!Number.isInteger(amount) || amount === 0 || Math.abs(amount) > 100_000) return { ok: false, status: 400, reason: 'Give a whole number of Ash, at most 100000' };
+  const res = await pool.query('UPDATE players SET ash = GREATEST(0, ash + $2) WHERE user_id = $1', [userId, amount]);
   return res.rowCount ? { ok: true } : { ok: false, status: 404, reason: 'No such player' };
 }
 

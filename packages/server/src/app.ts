@@ -23,7 +23,7 @@
  *   POST /api/shop/wear-skin          { classId, id | null } wears an owned skin, or the class's own look
  *   GET  /api/me/export               a copy of everything kept about the player (JSON)
  *   POST /api/me/delete               { confirm: 'DELETE' } deletes the account and all its data
- *   *    /api/admin/*                 the admin page (ADMIN_USER_IDS only): stats, flags, find, rename, retire, season
+ *   *    /api/admin/*                 the admin page (ADMIN_USER_IDS or players.admin): stats, flags, find, rename, ash, retire, season
  */
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -36,7 +36,7 @@ import { abandonRun, applyActions, currentRun, doAction, startRun } from './runs
 import { board, boardBuild, parseBoardQuery } from './boards.js';
 import { dailyBoard, dailyInfo, startDaily } from './daily.js';
 import { deleteAccount, exportAccount } from './account.js';
-import { adminFind, adminFlags, adminNewSeason, adminRename, adminRetireKing, adminStats, type AdminResult } from './admin.js';
+import { adminFind, adminFlags, adminGiveAsh, isAdmin, adminNewSeason, adminRename, adminRetireKing, adminStats, type AdminResult } from './admin.js';
 import { buySkin, buyTitle, rolloverIfDue, wearSkin, seasonInfo, shopView, wearTitle } from './seasons.js';
 import { RENOWN, defenseReplay, fortuneOf, hasCrowned, kingHall, markNewsSeen, renownLevel, throneNews } from './throne.js';
 
@@ -111,7 +111,7 @@ export function createApp(config: Config, pool: pg.Pool, auth: Auth): Hono<Env> 
   app.use('/api/shop/*', signedIn);
   app.use('/api/admin/*', signedIn);
   app.use('/api/admin/*', async (c, next) => {
-    if (!config.admins.includes(c.get('userId'))) return c.json({ error: 'Not an admin' }, 403);
+    if (!(await isAdmin(pool, config.admins, c.get('userId')))) return c.json({ error: 'Not an admin' }, 403);
     await next();
   });
 
@@ -133,7 +133,7 @@ export function createApp(config: Config, pool: pg.Pool, auth: Auth): Hono<Env> 
       renown: renownView(p?.renown_xp ?? 0),
       anonymous: Boolean(p?.anonymous),
       news: p?.owns_online ? await throneNews(pool, user.id) : null,
-      ...(config.admins.includes(user.id) ? { admin: true } : {}),
+      ...((await isAdmin(pool, config.admins, user.id)) ? { admin: true } : {}),
     });
   });
 
@@ -157,6 +157,10 @@ export function createApp(config: Config, pool: pg.Pool, auth: Auth): Hono<Env> 
   app.post('/api/admin/rename', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     return done(c, await adminRename(pool, String(body.userId ?? ''), String(body.name ?? '')));
+  });
+  app.post('/api/admin/ash', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    return done(c, await adminGiveAsh(pool, String(body.userId ?? ''), Number(body.amount)));
   });
   app.post('/api/admin/retire', async (c) => {
     const body = await c.req.json().catch(() => ({}));

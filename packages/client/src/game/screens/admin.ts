@@ -1,6 +1,7 @@
 /**
  * The admin page (online, ADMIN_USER_IDS only): numbers at a glance, runs the server had to correct,
- * and moderation: find a player, rename them, retire a King, start the next season early.
+ * and moderation: find a player, rename them, give them Ash (for testing), retire a King, start the next
+ * season early.
  */
 import { esc } from '../format';
 import { api } from '../online';
@@ -62,6 +63,7 @@ export function adminHtml(): string {
         <div class="acc-row"><input id="adm-q" type="text" placeholder="Name, email or account id" /><button data-action="adm-find">Find</button></div>
         <table class="board">${admin.found.map((p) => `<tr><td>${esc(String(p.name ?? ''))}</td><td class="muted small">${esc(String(p.email ?? (p.guest ? 'guest' : '')))}</td><td class="muted small">${esc(String(p.id))}</td><td>${p.owns_online ? 'owner' : ''}</td><td>${esc(String(p.runs ?? 0))} runs</td></tr>`).join('')}</table>
         <div class="acc-row"><input id="adm-uid" type="text" placeholder="Account id" /><input id="adm-name" type="text" placeholder="New name" maxlength="32" /><button data-action="adm-rename">Rename</button></div>
+        <div class="acc-row"><input id="adm-ash-uid" type="text" placeholder="Account id" /><input id="adm-ash" type="number" placeholder="Ash (minus takes away)" /><button data-action="adm-ash">Give Ash</button></div>
         <div class="acc-row"><input id="adm-king" type="text" placeholder="King id (from the King hall or a board)" /><button data-action="adm-retire">Retire this King</button></div>
       </div>`;
   return `<div class="screen title-screen online-screen"><div class="title-block boards admin">
@@ -100,6 +102,9 @@ export async function onAdminAction(action: string | undefined, render: () => vo
       return true;
     case 'adm-rename':
       await call('/admin/rename', { userId: value('adm-uid'), name: value('adm-name') }, 'Renamed', render);
+      return true;
+    case 'adm-ash':
+      await call('/admin/ash', { userId: value('adm-ash-uid'), amount: Number(value('adm-ash')) }, 'Ash given', render);
       return true;
     case 'adm-retire':
       await call('/admin/retire', { kingId: value('adm-king') }, 'King retired', render);

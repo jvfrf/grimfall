@@ -50,6 +50,15 @@ describe('your data', () => {
 });
 
 describe('the admin page', () => {
+  it('can also be opened by players marked admin in the database', async () => {
+    const b = await owner();
+    const id = await userId(b);
+    expect((await b.call('GET', '/api/admin/stats')).status).toBe(403);
+    await db.pool.query('UPDATE players SET admin = true WHERE user_id = $1', [id]);
+    expect((await b.call('GET', '/api/me')).json.admin).toBe(true);
+    expect((await b.call('GET', '/api/admin/stats')).status).toBe(200);
+  });
+
   it('is for admins only, and gives numbers and moderation tools', async () => {
     const a = await owner();
     expect((await a.call('GET', '/api/admin/stats')).status).toBe(403);
@@ -68,6 +77,9 @@ describe('the admin page', () => {
       expect((await a.call('POST', '/api/admin/rename', { userId: id, name: 'Renamed Player' })).status).toBe(200);
       expect((await db.pool.query('SELECT name FROM "user" WHERE id = $1', [id])).rows[0].name).toBe('Renamed Player');
       expect((await a.call('POST', '/api/admin/retire', { kingId: '00000000-0000-0000-0000-000000000000' })).status).toBe(404);
+      expect((await a.call('POST', '/api/admin/ash', { userId: id, amount: 500 })).status).toBe(200);
+      expect((await a.call('POST', '/api/admin/ash', { userId: id, amount: 1.5 })).status).toBe(400);
+      expect((await a.call('GET', '/api/shop')).json.ash).toBe(500);
       const before = stats.season.number;
       expect((await a.call('POST', '/api/admin/season', { twist: 'season_of_sets' })).status).toBe(400);
       expect((await a.call('POST', '/api/admin/season', { confirm: 'NEW SEASON', twist: 'season_of_sets' })).status).toBe(200);
