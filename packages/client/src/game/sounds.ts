@@ -187,7 +187,11 @@ export function fightStartSound(role: string, zoneFirst: string | undefined, bos
   const throne = role === 'pretender' || role === 'challenger' || role === 'king';
   music(throne ? 'music.throne' : role === 'boss' || role === 'elite' ? 'music.boss' : 'music.fight');
   ambience(null);
-  if (throne) play(`voice.throne.${role}`, { always: true });
+  if (role === 'pretender') {
+    // the first throne round: the narrator, then the herald
+    play('voice.narrator.throne', { always: true });
+    setTimeout(() => play('voice.throne.pretender', { always: true }), 3200);
+  } else if (throne) play(`voice.throne.${role}`, { always: true });
   else if (role === 'boss' || role === 'elite') {
     play('voice.narrator.boss', { always: true });
     setTimeout(bossLine, 2500);
