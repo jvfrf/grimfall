@@ -1,180 +1,487 @@
-"""
-Grimfall: make every sound effect and music track with Stable Audio Open.
-
-Run from anywhere, in the Python that has torch + diffusers + soundfile:
-
-    python tools/audio/make_sfx.py                 # everything still missing
-    python tools/audio/make_sfx.py --only hit swing  # just cues starting with these
-    python tools/audio/make_sfx.py --list          # show what would be made
-    python tools/audio/make_sfx.py --force --only ui.click   # remake one
-
-Each take is trimmed, faded and written straight into the game as
-packages/client/src/audio/<cue path>_<n>.ogg (cue "hit.fire" -> hit/fire_1.ogg),
-which the game picks up by itself. The untrimmed .wav of every take is kept in
-art/audio_raw/, and art/audio_raw/log.csv records each prompt and seed.
-
-Don't like a take? Delete its .ogg and run the script again: it only makes
-what is missing. Voice lines with words aren't here (Stable Audio can't speak);
-only Grimfang's lines, which are howls and snarls.
-"""
-import argparse
-import csv
-import json
-import random
-import time
-from pathlib import Path
-
-import numpy as np
+import os
+import torch
 import soundfile as sf
+import numpy as np
+from diffusers import StableAudioPipeline
+import random
 
-ROOT = Path(__file__).resolve().parents[2]
-GAME = ROOT / "packages" / "client" / "src" / "audio"
-RAW = ROOT / "art" / "audio_raw"
+# Output folder: Grimfall's audio folder. The game plays any file here whose
+# name matches a sound, e.g. hit/fire_1.ogg is the fire hit. Numbered files
+# (_1, _2, ...) are versions of one sound; the game picks one at random.
+output_dir = r"C:\Users\EZ\Desktop\MealzOnWheelz\Grimfall\packages\client\src\audio"
+os.makedirs(output_dir, exist_ok=True)
 
-# Added to every effect prompt / music prompt.
-SFX_TAIL = ", sound effect, isolated, close mic, dry, clean, high quality"
-MUSIC_TAIL = ", instrumental, high quality, stereo, mastered"
-SFX_NEGATIVE = "music, melody, speech, talking, words, low quality, distorted, noise, hiss, clipping"
-MUSIC_NEGATIVE = "vocals, lyrics, singing words, low quality, distorted, noise, clipping, abrupt ending"
+# One line = one audio file: (file name in the game, seconds, prompt)
+prompts = [
+    # --- Music (loops) ---
+    ("music/title_1", 47, "Dark fantasy ambient orchestral loop, slow 60 BPM, lone mournful low cello melody over a deep drone, distant male choir, minor key, gothic, haunting, Diablo-like"),
+    ("music/title_2", 47, "Dark fantasy ambient orchestral loop, slow 60 BPM, lone mournful low cello melody over a deep drone, distant male choir, minor key, gothic, haunting, Diablo-like"),
+    ("music/camp_1", 47, "Melancholic dark fantasy campfire music, solo medieval lute and nylon guitar fingerpicking, slow 70 BPM, warm and intimate, minor key, folk"),
+    ("music/camp_2", 47, "Melancholic dark fantasy campfire music, solo medieval lute and nylon guitar fingerpicking, slow 70 BPM, warm and intimate, minor key, folk"),
+    ("music/fight_1", 47, "Dark fantasy battle music loop, driving war drums and low staccato strings, 120 BPM, tense, minor key, gritty, steady rhythm"),
+    ("music/fight_2", 47, "Dark fantasy battle music loop, driving war drums and low staccato strings, 120 BPM, tense, minor key, gritty, steady rhythm"),
+    ("music/boss_1", 47, "Epic dark fantasy boss battle music, huge taiko drums, heavy brass stabs, ominous choir, low string ostinato, 130 BPM, minor key, intense"),
+    ("music/boss_2", 47, "Epic dark fantasy boss battle music, huge taiko drums, heavy brass stabs, ominous choir, low string ostinato, 130 BPM, minor key, intense"),
+    ("music/throne_1", 47, "Sinister royal coronation music, slow regal brass fanfare, pipe organ, dark choir and timpani, 90 BPM, minor key, ominous dark fantasy"),
+    ("music/throne_2", 47, "Sinister royal coronation music, slow regal brass fanfare, pipe organ, dark choir and timpani, 90 BPM, minor key, ominous dark fantasy"),
 
-# (cue, seconds, takes, prompt). Seconds is the length asked for; effects are
-# then trimmed to the sound itself.
-MUSIC = [
-    ("music.title", 47, 2, "Dark fantasy ambient orchestral loop, slow 60 BPM, lone mournful low cello melody over a deep drone, distant male choir, minor key, gothic, haunting, Diablo-like"),
-    ("music.camp", 47, 2, "Melancholic dark fantasy campfire music, solo medieval lute and nylon guitar fingerpicking, slow 70 BPM, warm and intimate, minor key, folk"),
-    ("music.fight", 47, 2, "Dark fantasy battle music loop, driving war drums and low staccato strings, 120 BPM, tense, minor key, gritty, steady rhythm"),
-    ("music.boss", 47, 2, "Epic dark fantasy boss battle music, huge taiko drums, heavy brass stabs, ominous choir, low string ostinato, 130 BPM, minor key, intense"),
-    ("music.throne", 47, 2, "Sinister royal coronation music, slow regal brass fanfare, pipe organ, dark choir and timpani, 90 BPM, minor key, ominous dark fantasy"),
-]
-AMBIENCE = [
-    ("ambience.camp", 47, 1, "Campfire crackling at night, soft wood pops and embers, gentle distant wind, an occasional far-off crow caw, field recording, no music"),
-]
-STINGERS = [
-    ("stinger.victory", 4, 2, "Short triumphant orchestral victory sting, brass fanfare and a timpani hit, dark fantasy"),
-    ("stinger.defeat", 4, 2, "Short grim orchestral defeat sting, low descending strings and one deep drum hit, dark fantasy"),
-    ("stinger.crown", 7, 2, "Majestic coronation sting, cathedral bells ringing and a swelling choir chord, dark fantasy orchestral"),
-    ("stinger.run_over", 6, 2, "A single deep church bell toll with a long reverberant decay, solemn"),
-    ("stinger.level_up", 3, 2, "Bright magical level up shimmer, rising chimes and a harp glissando, fantasy game"),
-]
-UI = [
-    ("ui.click", 1, 3, "Soft wooden button click, light leather tap, very short"),
-    ("ui.open", 1.5, 3, "Old parchment page turning, short"),
-    ("ui.close", 1, 3, "Soft leather book closing, gentle thud, short"),
-    ("ui.error", 1, 3, "Single dull wooden knock, short thud"),
-    ("ui.pickup", 1, 3, "Picking up chainmail and cloth, short rustle with a light metal jingle"),
-    ("ui.drop", 1, 3, "Setting down a leather bag with metal inside, soft short thud"),
-    ("ui.equip.armor", 1.5, 3, "Putting on chainmail armor, metal rings rattling and leather straps buckling"),
-    ("ui.equip.weapon", 1.5, 3, "Sword drawn from a scabbard, metallic ring"),
-    ("ui.equip.jewel", 1, 3, "Small gold ring and jewelry clinking, delicate"),
-    ("ui.discard", 1, 3, "Heavy object dropped into dirt, dull thud"),
-]
-LOOT = [
-    ("chest.open.0", 2, 2, "Old wooden chest lid creaking open"),
-    ("chest.open.1", 2.5, 2, "Wooden chest creaking open followed by a faint small sparkle chime"),
-    ("chest.open.2", 3, 2, "Wooden treasure chest opening with a soft magical chime"),
-    ("chest.open.3", 3.5, 2, "Heavy iron-bound treasure chest opening, rising magical chimes"),
-    ("chest.open.4", 4.5, 2, "Heavy treasure chest bursting open, bright magical whoosh, shimmering chimes and a heavenly choir note"),
-    ("chest.reroll", 2.5, 2, "Wooden crates shuffled and dragged across a stone floor"),
-    ("loot.common", 1, 3, "Small leather item dropped on a wooden table, soft thud"),
-    ("loot.magic", 2, 3, "Light magical ring, soft sparkling chime, fantasy item"),
-    ("loot.rare", 2, 3, "Bright golden chime, crisp magical sparkle, fantasy loot"),
-    ("loot.set", 2.5, 3, "Mystical ethereal swell, shimmering pad and a soft chime, fantasy"),
-    ("loot.unique", 3, 3, "Rich heavy golden bell chime with deep resonance, legendary item drop, fantasy game"),
-    ("loot.corrupted", 2.5, 3, "Dark corrupted magic, distorted reversed hiss and a low demonic growl, unsettling"),
-    ("gold.gain", 2, 3, "Handful of gold coins pouring into a leather pouch"),
-    ("merchant.buy", 2, 3, "Gold coins counted onto a wooden counter, clinking"),
-    ("merchant.sell", 1.5, 3, "A few coins dropped into a hand, clinking"),
-    ("gamble.roll", 2.5, 2, "Wooden box shaken with objects rattling inside, then a latch clicks open"),
-    ("identify", 2.5, 2, "Whispered magical shimmer, soft airy sparkle with faint ghostly whispers"),
-    ("altar.absorb", 3, 2, "Deep magical energy drawn in, low whooshing suction followed by one heavy pulse"),
-    ("scroll.use", 2.5, 2, "Parchment scroll unrolled followed by a bright magical flare whoosh"),
-    ("socket.rune", 1, 3, "Stone rune clicking firmly into a metal socket"),
-    ("runeword.forged", 3.5, 2, "Ancient runes resonating, bright magical chord swelling, crystalline shimmer, fantasy"),
-    ("skill.learn", 2.5, 2, "Soft magical rise, gentle shimmer and a warm swell, glowing tome"),
-]
-SWINGS = [
-    ("swing.axe", 1, 4, "Axe swung hard through the air, heavy whoosh, fight foley"),
-    ("swing.great_axe", 1.5, 4, "Very heavy two-handed battle axe swing, deep slow whoosh"),
-    ("swing.sword", 1, 4, "Sword slash whooshing through the air, sharp"),
-    ("swing.mace", 1, 4, "Heavy mace swung, blunt deep whoosh"),
-    ("swing.maul", 1.5, 4, "Huge war hammer swung, very heavy slow deep whoosh"),
-    ("swing.dagger", 0.8, 4, "Quick dagger stab, short fast swish"),
-    ("swing.katar", 0.8, 4, "Fast punch blade thrust, quick sharp swish"),
-    ("swing.bow", 1.5, 4, "Bowstring released with a twang and an arrow whistling through the air"),
-    ("swing.javelin", 1.5, 4, "Spear thrown, fast whoosh flying through the air"),
-    ("swing.staff", 1.5, 4, "Fireball spell cast, whooshing burst of flame"),
-    ("swing.wand", 1.5, 4, "Dark magic bolt cast, eerie whoosh with a low hum"),
-    ("swing.rod", 1.5, 4, "Lightning bolt spell cast, crackling electric zap"),
-    ("swing.scepter", 1.5, 4, "Holy mace swung with a bright angelic hum, whoosh"),
-    ("swing.unarmed", 0.8, 4, "Fast punch swing, short air whoosh"),
-    ("swing.claw", 1, 4, "Monster claws slashing through the air, fast swipe"),
-    ("swing.bite", 1, 4, "Large animal jaws snapping shut, teeth clack"),
-]
-HITS = [
-    ("hit.physical", 1, 4, "Sword hitting flesh and armor, meaty impact with a metal clang, fight foley"),
-    ("hit.fire", 1.5, 4, "Fire burst impact, flame whoosh and sizzle"),
-    ("hit.cold", 1.5, 4, "Ice shattering impact, frosty crack"),
-    ("hit.lightning", 1.5, 4, "Electric shock impact, sharp lightning crack and zap"),
-    ("hit.poison", 1.5, 4, "Wet acidic splash impact with a bubbling hiss"),
-    ("hit.holy", 1.5, 4, "Bright holy magic impact, shimmering bell-like ring"),
-    ("hit.crit", 1, 4, "Heavy brutal critical hit, deep meaty punch impact with a bone crunch"),
-    ("dot.burn", 1, 3, "Flesh sizzling briefly, quiet burn"),
-    ("dot.poison", 1, 3, "Sickly bubbling liquid, short and quiet"),
-    ("dot.bleed", 1, 3, "Blood dripping, small wet squelch, quiet"),
-    ("status.stun", 2, 2, "Dazed ringing tone after a blow to the head, short metallic whine"),
-    ("status.chill", 2, 2, "Frost spreading over glass, icy crackle"),
-    ("dodge", 0.8, 4, "Quick cloth whoosh, fast body dodge"),
-    ("block", 1, 4, "Sword striking a wooden shield with a steel rim, solid clang"),
-    ("barrier", 2, 2, "Magical shield forming, humming energy swell"),
-    ("absorb", 1, 3, "Magical shield absorbing a hit, glassy thrum"),
-    ("curse", 2.5, 2, "Dark curse, ominous whispering voices swelling"),
-    ("heal", 2, 3, "Healing spell, warm rising chime and soft shimmer"),
-    ("immune", 1, 3, "Dull deflected ping, an attack bouncing off"),
-    ("relic", 2, 2, "Short ancient bronze gong hit, resonant"),
-    ("cancel", 1, 3, "Sharp magical snap, a spell interrupted"),
-    ("summon", 2.5, 2, "Ground bursting open, bones rattling and rising, dark magic"),
-    ("sudden_death", 5, 2, "Deep war horn blast, long and ominous"),
-    ("death.hero", 2, 3, "Armored body falling to the ground, metal armor clatter and a heavy thud"),
-    ("death.monster", 2, 3, "Body collapsing to the ground, heavy thud"),
-    ("monster.attack", 1, 3, "Monster growl, aggressive creature grunt"),
-    ("monster.hurt", 1, 3, "Monster pained snarl, short creature yelp"),
-]
-# Monster cries: their voice, not their weapon. (attack, hurt, death)
-CRIES = {
-    "fallen_runt": ("Small goblin shrieking a battle cry, high pitched", "Small goblin squealing in pain", "Small goblin dying screech"),
-    "fallen_ghoul": ("Ghoul hissing snarl, raspy creature", "Ghoul pained hiss", "Ghoul dying gurgle"),
-    "bone_archer": ("Skeleton bones rattling with a dry hiss", "Skeleton bones clattering from a hit", "Skeleton collapsing into a pile of bones"),
-    "plague_rat": ("Giant rat hissing and squeaking aggressively", "Rat squealing in pain", "Rat dying squeak"),
-    "rotwood_wolf": ("Wolf snarling and growling aggressively", "Wolf yelping in pain", "Wolf dying whimper"),
-    "fungal_shambler": ("Wet squelching fungus creature groan", "Squishy wet creature gurgling in pain", "Fungus creature collapsing with a wet squelch and a puff of spores"),
-    "drowned_thrall": ("Drowned zombie gurgling moan with water bubbling", "Drowned zombie gurgling grunt", "Drowned zombie collapsing with a watery splash and gurgle"),
-    "drowned_harpooner": ("Drowned sailor zombie gurgling roar", "Waterlogged zombie grunt of pain", "Drowned zombie falling with a splash and a last gurgle"),
-    "skeleton_guard": ("Armored skeleton rattle, bones and metal clanking", "Skeleton bones cracking and armor clanking", "Armored skeleton collapsing, bones and armor clattering"),
-    "blighted_brute": ("Huge brute roaring, deep guttural", "Big brute grunting in pain", "Huge brute dying groan and a heavy fall"),
-    "ash_monk": ("Raspy hoarse grunt of effort, dry and dusty", "Raspy hoarse grunt of pain", "Raspy dying gasp fading into dust"),
-    "flame_zealot": ("Fanatic war cry with roaring flames", "Pained grunt with sizzling fire", "Dying scream fading under crackling fire"),
-    "grave_hound": ("Demonic hound snarling and barking", "Hound yelping in pain", "Hound dying whine"),
-    "corpse_hulk": ("Massive undead hulk bellowing, deep wet roar", "Deep wet groan of pain", "Huge corpse collapsing with a wet heavy thud"),
-    "the_bonelord": ("Ancient skeleton lord, deep echoing bone rattle and hiss", "Bones cracking with an echoing groan", "Huge skeleton crumbling to dust, bones clattering"),
-    "gravewarden": ("Armored undead knight, heavy metal clank and a deep growl", "Armored undead grunt with a metal clank", "Armored knight falling, heavy plate armor crash"),
-    "rotmother": ("Bloated monster wet gurgling hiss", "Wet squelching shriek", "Huge bloated creature bursting, wet splatter and gurgle"),
-    "tide_witch": ("Witch hissing over crashing water, eerie", "Witch shriek with a water splash", "Witch dying wail fading into ocean waves"),
-    "rat_king": ("Swarm of rats squeaking and chittering", "Rat swarm squealing angrily", "Rat swarm scattering with dying squeals"),
-    "grimfang": ("Huge wolf aggressive snarl and bark", "Big wolf yelp and growl", "Huge wolf dying whine and last growl"),
-    "old_gullet": ("Huge monster deep wet belch and gurgle", "Deep bubbling groan with water gurgling", "Huge creature collapsing into water, massive splash and gurgle"),
-    "burning_abbot": ("Roaring fire with an angry deep shout", "Fire whoosh and a pained grunt", "Fire dying out with a long sizzle and a groan"),
-    "bone_mother": ("Creepy old witch cackle with rattling bones", "Old witch shrieking in pain", "Witch scream and bones crumbling"),
-    "pale_regent": ("Icy wind howl with a cold ghostly hiss", "Ghostly cold shriek with ice cracking", "Ghost fading wail and ice shattering"),
-}
-MONSTERS = []
-for mid, (atk, hurt, death) in CRIES.items():
-    MONSTERS += [(f"monster.{mid}.attack", 1.5, 2, atk),
-                 (f"monster.{mid}.hurt", 1, 2, hurt),
-                 (f"monster.{mid}.death", 2.5, 2, death)]
+    # --- Ambience (loop) ---
+    ("ambience/camp_1", 47, "Campfire crackling at night, soft wood pops and embers, gentle distant wind, an occasional far-off crow caw, field recording, no music"),
 
-# Grimfang's boss lines are sounds, not words: one file per line, named as the
-# voice cues are (voice/boss/grimfang/intro_1.ogg = its first intro line).
-GRIMFANG_LINES = [
+    # --- Stings ---
+    ("stinger/victory_1", 4, "Short triumphant orchestral victory sting, brass fanfare and a timpani hit, dark fantasy"),
+    ("stinger/victory_2", 4, "Short triumphant orchestral victory sting, brass fanfare and a timpani hit, dark fantasy"),
+    ("stinger/defeat_1", 4, "Short grim orchestral defeat sting, low descending strings and one deep drum hit, dark fantasy"),
+    ("stinger/defeat_2", 4, "Short grim orchestral defeat sting, low descending strings and one deep drum hit, dark fantasy"),
+    ("stinger/crown_1", 7, "Majestic coronation sting, cathedral bells ringing and a swelling choir chord, dark fantasy orchestral"),
+    ("stinger/crown_2", 7, "Majestic coronation sting, cathedral bells ringing and a swelling choir chord, dark fantasy orchestral"),
+    ("stinger/run_over_1", 6, "A single deep church bell toll with a long reverberant decay, solemn"),
+    ("stinger/run_over_2", 6, "A single deep church bell toll with a long reverberant decay, solemn"),
+    ("stinger/level_up_1", 3, "Bright magical level up shimmer, rising chimes and a harp glissando, fantasy game"),
+    ("stinger/level_up_2", 3, "Bright magical level up shimmer, rising chimes and a harp glissando, fantasy game"),
+
+    # --- Interface ---
+    ("ui/click_1", 1, "Soft wooden button click, light leather tap, very short"),
+    ("ui/click_2", 1, "Soft wooden button click, light leather tap, very short"),
+    ("ui/click_3", 1, "Soft wooden button click, light leather tap, very short"),
+    ("ui/open_1", 1.5, "Old parchment page turning, short"),
+    ("ui/open_2", 1.5, "Old parchment page turning, short"),
+    ("ui/open_3", 1.5, "Old parchment page turning, short"),
+    ("ui/close_1", 1, "Soft leather book closing, gentle thud, short"),
+    ("ui/close_2", 1, "Soft leather book closing, gentle thud, short"),
+    ("ui/close_3", 1, "Soft leather book closing, gentle thud, short"),
+    ("ui/error_1", 1, "Single dull wooden knock, short thud"),
+    ("ui/error_2", 1, "Single dull wooden knock, short thud"),
+    ("ui/error_3", 1, "Single dull wooden knock, short thud"),
+    ("ui/pickup_1", 1, "Picking up chainmail and cloth, short rustle with a light metal jingle"),
+    ("ui/pickup_2", 1, "Picking up chainmail and cloth, short rustle with a light metal jingle"),
+    ("ui/pickup_3", 1, "Picking up chainmail and cloth, short rustle with a light metal jingle"),
+    ("ui/drop_1", 1, "Setting down a leather bag with metal inside, soft short thud"),
+    ("ui/drop_2", 1, "Setting down a leather bag with metal inside, soft short thud"),
+    ("ui/drop_3", 1, "Setting down a leather bag with metal inside, soft short thud"),
+    ("ui/equip/armor_1", 1.5, "Putting on chainmail armor, metal rings rattling and leather straps buckling"),
+    ("ui/equip/armor_2", 1.5, "Putting on chainmail armor, metal rings rattling and leather straps buckling"),
+    ("ui/equip/armor_3", 1.5, "Putting on chainmail armor, metal rings rattling and leather straps buckling"),
+    ("ui/equip/weapon_1", 1.5, "Sword drawn from a scabbard, metallic ring"),
+    ("ui/equip/weapon_2", 1.5, "Sword drawn from a scabbard, metallic ring"),
+    ("ui/equip/weapon_3", 1.5, "Sword drawn from a scabbard, metallic ring"),
+    ("ui/equip/jewel_1", 1, "Small gold ring and jewelry clinking, delicate"),
+    ("ui/equip/jewel_2", 1, "Small gold ring and jewelry clinking, delicate"),
+    ("ui/equip/jewel_3", 1, "Small gold ring and jewelry clinking, delicate"),
+    ("ui/discard_1", 1, "Heavy object dropped into dirt, dull thud"),
+    ("ui/discard_2", 1, "Heavy object dropped into dirt, dull thud"),
+    ("ui/discard_3", 1, "Heavy object dropped into dirt, dull thud"),
+
+    # --- Chests ---
+    ("chest/open/0_1", 2, "Old wooden chest lid creaking open"),
+    ("chest/open/0_2", 2, "Old wooden chest lid creaking open"),
+    ("chest/open/1_1", 2.5, "Wooden chest creaking open followed by a faint small sparkle chime"),
+    ("chest/open/1_2", 2.5, "Wooden chest creaking open followed by a faint small sparkle chime"),
+    ("chest/open/2_1", 3, "Wooden treasure chest opening with a soft magical chime"),
+    ("chest/open/2_2", 3, "Wooden treasure chest opening with a soft magical chime"),
+    ("chest/open/3_1", 3.5, "Heavy iron-bound treasure chest opening, rising magical chimes"),
+    ("chest/open/3_2", 3.5, "Heavy iron-bound treasure chest opening, rising magical chimes"),
+    ("chest/open/4_1", 4.5, "Heavy treasure chest bursting open, bright magical whoosh, shimmering chimes and a heavenly choir note"),
+    ("chest/open/4_2", 4.5, "Heavy treasure chest bursting open, bright magical whoosh, shimmering chimes and a heavenly choir note"),
+    ("chest/reroll_1", 2.5, "Wooden crates shuffled and dragged across a stone floor"),
+    ("chest/reroll_2", 2.5, "Wooden crates shuffled and dragged across a stone floor"),
+
+    # --- Loot and camp ---
+    ("loot/common_1", 1, "Small leather item dropped on a wooden table, soft thud"),
+    ("loot/common_2", 1, "Small leather item dropped on a wooden table, soft thud"),
+    ("loot/common_3", 1, "Small leather item dropped on a wooden table, soft thud"),
+    ("loot/magic_1", 2, "Light magical ring, soft sparkling chime, fantasy item"),
+    ("loot/magic_2", 2, "Light magical ring, soft sparkling chime, fantasy item"),
+    ("loot/magic_3", 2, "Light magical ring, soft sparkling chime, fantasy item"),
+    ("loot/rare_1", 2, "Bright golden chime, crisp magical sparkle, fantasy loot"),
+    ("loot/rare_2", 2, "Bright golden chime, crisp magical sparkle, fantasy loot"),
+    ("loot/rare_3", 2, "Bright golden chime, crisp magical sparkle, fantasy loot"),
+    ("loot/set_1", 2.5, "Mystical ethereal swell, shimmering pad and a soft chime, fantasy"),
+    ("loot/set_2", 2.5, "Mystical ethereal swell, shimmering pad and a soft chime, fantasy"),
+    ("loot/set_3", 2.5, "Mystical ethereal swell, shimmering pad and a soft chime, fantasy"),
+    ("loot/unique_1", 3, "Rich heavy golden bell chime with deep resonance, legendary item drop, fantasy game"),
+    ("loot/unique_2", 3, "Rich heavy golden bell chime with deep resonance, legendary item drop, fantasy game"),
+    ("loot/unique_3", 3, "Rich heavy golden bell chime with deep resonance, legendary item drop, fantasy game"),
+    ("loot/corrupted_1", 2.5, "Dark corrupted magic, distorted reversed hiss and a low demonic growl, unsettling"),
+    ("loot/corrupted_2", 2.5, "Dark corrupted magic, distorted reversed hiss and a low demonic growl, unsettling"),
+    ("loot/corrupted_3", 2.5, "Dark corrupted magic, distorted reversed hiss and a low demonic growl, unsettling"),
+    ("gold/gain_1", 2, "Handful of gold coins pouring into a leather pouch"),
+    ("gold/gain_2", 2, "Handful of gold coins pouring into a leather pouch"),
+    ("gold/gain_3", 2, "Handful of gold coins pouring into a leather pouch"),
+    ("merchant/buy_1", 2, "Gold coins counted onto a wooden counter, clinking"),
+    ("merchant/buy_2", 2, "Gold coins counted onto a wooden counter, clinking"),
+    ("merchant/buy_3", 2, "Gold coins counted onto a wooden counter, clinking"),
+    ("merchant/sell_1", 1.5, "A few coins dropped into a hand, clinking"),
+    ("merchant/sell_2", 1.5, "A few coins dropped into a hand, clinking"),
+    ("merchant/sell_3", 1.5, "A few coins dropped into a hand, clinking"),
+    ("gamble/roll_1", 2.5, "Wooden box shaken with objects rattling inside, then a latch clicks open"),
+    ("gamble/roll_2", 2.5, "Wooden box shaken with objects rattling inside, then a latch clicks open"),
+    ("identify_1", 2.5, "Whispered magical shimmer, soft airy sparkle with faint ghostly whispers"),
+    ("identify_2", 2.5, "Whispered magical shimmer, soft airy sparkle with faint ghostly whispers"),
+    ("altar/absorb_1", 3, "Deep magical energy drawn in, low whooshing suction followed by one heavy pulse"),
+    ("altar/absorb_2", 3, "Deep magical energy drawn in, low whooshing suction followed by one heavy pulse"),
+    ("scroll/use_1", 2.5, "Parchment scroll unrolled followed by a bright magical flare whoosh"),
+    ("scroll/use_2", 2.5, "Parchment scroll unrolled followed by a bright magical flare whoosh"),
+    ("socket/rune_1", 1, "Stone rune clicking firmly into a metal socket"),
+    ("socket/rune_2", 1, "Stone rune clicking firmly into a metal socket"),
+    ("socket/rune_3", 1, "Stone rune clicking firmly into a metal socket"),
+    ("runeword/forged_1", 3.5, "Ancient runes resonating, bright magical chord swelling, crystalline shimmer, fantasy"),
+    ("runeword/forged_2", 3.5, "Ancient runes resonating, bright magical chord swelling, crystalline shimmer, fantasy"),
+    ("skill/learn_1", 2.5, "Soft magical rise, gentle shimmer and a warm swell, glowing tome"),
+    ("skill/learn_2", 2.5, "Soft magical rise, gentle shimmer and a warm swell, glowing tome"),
+
+    # --- Weapons (an attack starts) ---
+    ("swing/axe_1", 1, "Axe swung hard through the air, heavy whoosh, fight foley"),
+    ("swing/axe_2", 1, "Axe swung hard through the air, heavy whoosh, fight foley"),
+    ("swing/axe_3", 1, "Axe swung hard through the air, heavy whoosh, fight foley"),
+    ("swing/axe_4", 1, "Axe swung hard through the air, heavy whoosh, fight foley"),
+    ("swing/great_axe_1", 1.5, "Very heavy two-handed battle axe swing, deep slow whoosh"),
+    ("swing/great_axe_2", 1.5, "Very heavy two-handed battle axe swing, deep slow whoosh"),
+    ("swing/great_axe_3", 1.5, "Very heavy two-handed battle axe swing, deep slow whoosh"),
+    ("swing/great_axe_4", 1.5, "Very heavy two-handed battle axe swing, deep slow whoosh"),
+    ("swing/sword_1", 1, "Sword slash whooshing through the air, sharp"),
+    ("swing/sword_2", 1, "Sword slash whooshing through the air, sharp"),
+    ("swing/sword_3", 1, "Sword slash whooshing through the air, sharp"),
+    ("swing/sword_4", 1, "Sword slash whooshing through the air, sharp"),
+    ("swing/mace_1", 1, "Heavy mace swung, blunt deep whoosh"),
+    ("swing/mace_2", 1, "Heavy mace swung, blunt deep whoosh"),
+    ("swing/mace_3", 1, "Heavy mace swung, blunt deep whoosh"),
+    ("swing/mace_4", 1, "Heavy mace swung, blunt deep whoosh"),
+    ("swing/maul_1", 1.5, "Huge war hammer swung, very heavy slow deep whoosh"),
+    ("swing/maul_2", 1.5, "Huge war hammer swung, very heavy slow deep whoosh"),
+    ("swing/maul_3", 1.5, "Huge war hammer swung, very heavy slow deep whoosh"),
+    ("swing/maul_4", 1.5, "Huge war hammer swung, very heavy slow deep whoosh"),
+    ("swing/dagger_1", 0.8, "Quick dagger stab, short fast swish"),
+    ("swing/dagger_2", 0.8, "Quick dagger stab, short fast swish"),
+    ("swing/dagger_3", 0.8, "Quick dagger stab, short fast swish"),
+    ("swing/dagger_4", 0.8, "Quick dagger stab, short fast swish"),
+    ("swing/katar_1", 0.8, "Fast punch blade thrust, quick sharp swish"),
+    ("swing/katar_2", 0.8, "Fast punch blade thrust, quick sharp swish"),
+    ("swing/katar_3", 0.8, "Fast punch blade thrust, quick sharp swish"),
+    ("swing/katar_4", 0.8, "Fast punch blade thrust, quick sharp swish"),
+    ("swing/bow_1", 1.5, "Bowstring released with a twang and an arrow whistling through the air"),
+    ("swing/bow_2", 1.5, "Bowstring released with a twang and an arrow whistling through the air"),
+    ("swing/bow_3", 1.5, "Bowstring released with a twang and an arrow whistling through the air"),
+    ("swing/bow_4", 1.5, "Bowstring released with a twang and an arrow whistling through the air"),
+    ("swing/javelin_1", 1.5, "Spear thrown, fast whoosh flying through the air"),
+    ("swing/javelin_2", 1.5, "Spear thrown, fast whoosh flying through the air"),
+    ("swing/javelin_3", 1.5, "Spear thrown, fast whoosh flying through the air"),
+    ("swing/javelin_4", 1.5, "Spear thrown, fast whoosh flying through the air"),
+    ("swing/staff_1", 1.5, "Fireball spell cast, whooshing burst of flame"),
+    ("swing/staff_2", 1.5, "Fireball spell cast, whooshing burst of flame"),
+    ("swing/staff_3", 1.5, "Fireball spell cast, whooshing burst of flame"),
+    ("swing/staff_4", 1.5, "Fireball spell cast, whooshing burst of flame"),
+    ("swing/wand_1", 1.5, "Dark magic bolt cast, eerie whoosh with a low hum"),
+    ("swing/wand_2", 1.5, "Dark magic bolt cast, eerie whoosh with a low hum"),
+    ("swing/wand_3", 1.5, "Dark magic bolt cast, eerie whoosh with a low hum"),
+    ("swing/wand_4", 1.5, "Dark magic bolt cast, eerie whoosh with a low hum"),
+    ("swing/rod_1", 1.5, "Lightning bolt spell cast, crackling electric zap"),
+    ("swing/rod_2", 1.5, "Lightning bolt spell cast, crackling electric zap"),
+    ("swing/rod_3", 1.5, "Lightning bolt spell cast, crackling electric zap"),
+    ("swing/rod_4", 1.5, "Lightning bolt spell cast, crackling electric zap"),
+    ("swing/scepter_1", 1.5, "Holy mace swung with a bright angelic hum, whoosh"),
+    ("swing/scepter_2", 1.5, "Holy mace swung with a bright angelic hum, whoosh"),
+    ("swing/scepter_3", 1.5, "Holy mace swung with a bright angelic hum, whoosh"),
+    ("swing/scepter_4", 1.5, "Holy mace swung with a bright angelic hum, whoosh"),
+    ("swing/unarmed_1", 0.8, "Fast punch swing, short air whoosh"),
+    ("swing/unarmed_2", 0.8, "Fast punch swing, short air whoosh"),
+    ("swing/unarmed_3", 0.8, "Fast punch swing, short air whoosh"),
+    ("swing/unarmed_4", 0.8, "Fast punch swing, short air whoosh"),
+    ("swing/claw_1", 1, "Monster claws slashing through the air, fast swipe"),
+    ("swing/claw_2", 1, "Monster claws slashing through the air, fast swipe"),
+    ("swing/claw_3", 1, "Monster claws slashing through the air, fast swipe"),
+    ("swing/claw_4", 1, "Monster claws slashing through the air, fast swipe"),
+    ("swing/bite_1", 1, "Large animal jaws snapping shut, teeth clack"),
+    ("swing/bite_2", 1, "Large animal jaws snapping shut, teeth clack"),
+    ("swing/bite_3", 1, "Large animal jaws snapping shut, teeth clack"),
+    ("swing/bite_4", 1, "Large animal jaws snapping shut, teeth clack"),
+
+    # --- Hits ---
+    ("hit/physical_1", 1, "Sword hitting flesh and armor, meaty impact with a metal clang, fight foley"),
+    ("hit/physical_2", 1, "Sword hitting flesh and armor, meaty impact with a metal clang, fight foley"),
+    ("hit/physical_3", 1, "Sword hitting flesh and armor, meaty impact with a metal clang, fight foley"),
+    ("hit/physical_4", 1, "Sword hitting flesh and armor, meaty impact with a metal clang, fight foley"),
+    ("hit/fire_1", 1.5, "Fire burst impact, flame whoosh and sizzle"),
+    ("hit/fire_2", 1.5, "Fire burst impact, flame whoosh and sizzle"),
+    ("hit/fire_3", 1.5, "Fire burst impact, flame whoosh and sizzle"),
+    ("hit/fire_4", 1.5, "Fire burst impact, flame whoosh and sizzle"),
+    ("hit/cold_1", 1.5, "Ice shattering impact, frosty crack"),
+    ("hit/cold_2", 1.5, "Ice shattering impact, frosty crack"),
+    ("hit/cold_3", 1.5, "Ice shattering impact, frosty crack"),
+    ("hit/cold_4", 1.5, "Ice shattering impact, frosty crack"),
+    ("hit/lightning_1", 1.5, "Electric shock impact, sharp lightning crack and zap"),
+    ("hit/lightning_2", 1.5, "Electric shock impact, sharp lightning crack and zap"),
+    ("hit/lightning_3", 1.5, "Electric shock impact, sharp lightning crack and zap"),
+    ("hit/lightning_4", 1.5, "Electric shock impact, sharp lightning crack and zap"),
+    ("hit/poison_1", 1.5, "Wet acidic splash impact with a bubbling hiss"),
+    ("hit/poison_2", 1.5, "Wet acidic splash impact with a bubbling hiss"),
+    ("hit/poison_3", 1.5, "Wet acidic splash impact with a bubbling hiss"),
+    ("hit/poison_4", 1.5, "Wet acidic splash impact with a bubbling hiss"),
+    ("hit/holy_1", 1.5, "Bright holy magic impact, shimmering bell-like ring"),
+    ("hit/holy_2", 1.5, "Bright holy magic impact, shimmering bell-like ring"),
+    ("hit/holy_3", 1.5, "Bright holy magic impact, shimmering bell-like ring"),
+    ("hit/holy_4", 1.5, "Bright holy magic impact, shimmering bell-like ring"),
+    ("hit/crit_1", 1, "Heavy brutal critical hit, deep meaty punch impact with a bone crunch"),
+    ("hit/crit_2", 1, "Heavy brutal critical hit, deep meaty punch impact with a bone crunch"),
+    ("hit/crit_3", 1, "Heavy brutal critical hit, deep meaty punch impact with a bone crunch"),
+    ("hit/crit_4", 1, "Heavy brutal critical hit, deep meaty punch impact with a bone crunch"),
+
+    # --- Damage over time ---
+    ("dot/burn_1", 1, "Flesh sizzling briefly, quiet burn"),
+    ("dot/burn_2", 1, "Flesh sizzling briefly, quiet burn"),
+    ("dot/burn_3", 1, "Flesh sizzling briefly, quiet burn"),
+    ("dot/poison_1", 1, "Sickly bubbling liquid, short and quiet"),
+    ("dot/poison_2", 1, "Sickly bubbling liquid, short and quiet"),
+    ("dot/poison_3", 1, "Sickly bubbling liquid, short and quiet"),
+    ("dot/bleed_1", 1, "Blood dripping, small wet squelch, quiet"),
+    ("dot/bleed_2", 1, "Blood dripping, small wet squelch, quiet"),
+    ("dot/bleed_3", 1, "Blood dripping, small wet squelch, quiet"),
+
+    # --- Fight effects ---
+    ("status/stun_1", 2, "Dazed ringing tone after a blow to the head, short metallic whine"),
+    ("status/stun_2", 2, "Dazed ringing tone after a blow to the head, short metallic whine"),
+    ("status/chill_1", 2, "Frost spreading over glass, icy crackle"),
+    ("status/chill_2", 2, "Frost spreading over glass, icy crackle"),
+    ("dodge_1", 0.8, "Quick cloth whoosh, fast body dodge"),
+    ("dodge_2", 0.8, "Quick cloth whoosh, fast body dodge"),
+    ("dodge_3", 0.8, "Quick cloth whoosh, fast body dodge"),
+    ("dodge_4", 0.8, "Quick cloth whoosh, fast body dodge"),
+    ("block_1", 1, "Sword striking a wooden shield with a steel rim, solid clang"),
+    ("block_2", 1, "Sword striking a wooden shield with a steel rim, solid clang"),
+    ("block_3", 1, "Sword striking a wooden shield with a steel rim, solid clang"),
+    ("block_4", 1, "Sword striking a wooden shield with a steel rim, solid clang"),
+    ("barrier_1", 2, "Magical shield forming, humming energy swell"),
+    ("barrier_2", 2, "Magical shield forming, humming energy swell"),
+    ("absorb_1", 1, "Magical shield absorbing a hit, glassy thrum"),
+    ("absorb_2", 1, "Magical shield absorbing a hit, glassy thrum"),
+    ("absorb_3", 1, "Magical shield absorbing a hit, glassy thrum"),
+    ("curse_1", 2.5, "Dark curse, ominous whispering voices swelling"),
+    ("curse_2", 2.5, "Dark curse, ominous whispering voices swelling"),
+    ("heal_1", 2, "Healing spell, warm rising chime and soft shimmer"),
+    ("heal_2", 2, "Healing spell, warm rising chime and soft shimmer"),
+    ("heal_3", 2, "Healing spell, warm rising chime and soft shimmer"),
+    ("immune_1", 1, "Dull deflected ping, an attack bouncing off"),
+    ("immune_2", 1, "Dull deflected ping, an attack bouncing off"),
+    ("immune_3", 1, "Dull deflected ping, an attack bouncing off"),
+    ("relic_1", 2, "Short ancient bronze gong hit, resonant"),
+    ("relic_2", 2, "Short ancient bronze gong hit, resonant"),
+    ("cancel_1", 1, "Sharp magical snap, a spell interrupted"),
+    ("cancel_2", 1, "Sharp magical snap, a spell interrupted"),
+    ("cancel_3", 1, "Sharp magical snap, a spell interrupted"),
+    ("summon_1", 2.5, "Ground bursting open, bones rattling and rising, dark magic"),
+    ("summon_2", 2.5, "Ground bursting open, bones rattling and rising, dark magic"),
+    ("sudden_death_1", 5, "Deep war horn blast, long and ominous"),
+    ("sudden_death_2", 5, "Deep war horn blast, long and ominous"),
+
+    # --- Deaths ---
+    ("death/hero_1", 2, "Armored body falling to the ground, metal armor clatter and a heavy thud"),
+    ("death/hero_2", 2, "Armored body falling to the ground, metal armor clatter and a heavy thud"),
+    ("death/hero_3", 2, "Armored body falling to the ground, metal armor clatter and a heavy thud"),
+    ("death/monster_1", 2, "Body collapsing to the ground, heavy thud"),
+    ("death/monster_2", 2, "Body collapsing to the ground, heavy thud"),
+    ("death/monster_3", 2, "Body collapsing to the ground, heavy thud"),
+
+    # --- Fight effects ---
+    ("monster/attack_1", 1, "Monster growl, aggressive creature grunt"),
+    ("monster/attack_2", 1, "Monster growl, aggressive creature grunt"),
+    ("monster/attack_3", 1, "Monster growl, aggressive creature grunt"),
+    ("monster/hurt_1", 1, "Monster pained snarl, short creature yelp"),
+    ("monster/hurt_2", 1, "Monster pained snarl, short creature yelp"),
+    ("monster/hurt_3", 1, "Monster pained snarl, short creature yelp"),
+
+    # --- Monster cries: fallen runt ---
+    ("monster/fallen_runt/attack_1", 1.5, "Small goblin shrieking a battle cry, high pitched"),
+    ("monster/fallen_runt/attack_2", 1.5, "Small goblin shrieking a battle cry, high pitched"),
+    ("monster/fallen_runt/hurt_1", 1, "Small goblin squealing in pain"),
+    ("monster/fallen_runt/hurt_2", 1, "Small goblin squealing in pain"),
+    ("monster/fallen_runt/death_1", 2.5, "Small goblin dying screech"),
+    ("monster/fallen_runt/death_2", 2.5, "Small goblin dying screech"),
+
+    # --- Monster cries: fallen ghoul ---
+    ("monster/fallen_ghoul/attack_1", 1.5, "Ghoul hissing snarl, raspy creature"),
+    ("monster/fallen_ghoul/attack_2", 1.5, "Ghoul hissing snarl, raspy creature"),
+    ("monster/fallen_ghoul/hurt_1", 1, "Ghoul pained hiss"),
+    ("monster/fallen_ghoul/hurt_2", 1, "Ghoul pained hiss"),
+    ("monster/fallen_ghoul/death_1", 2.5, "Ghoul dying gurgle"),
+    ("monster/fallen_ghoul/death_2", 2.5, "Ghoul dying gurgle"),
+
+    # --- Monster cries: bone archer ---
+    ("monster/bone_archer/attack_1", 1.5, "Skeleton bones rattling with a dry hiss"),
+    ("monster/bone_archer/attack_2", 1.5, "Skeleton bones rattling with a dry hiss"),
+    ("monster/bone_archer/hurt_1", 1, "Skeleton bones clattering from a hit"),
+    ("monster/bone_archer/hurt_2", 1, "Skeleton bones clattering from a hit"),
+    ("monster/bone_archer/death_1", 2.5, "Skeleton collapsing into a pile of bones"),
+    ("monster/bone_archer/death_2", 2.5, "Skeleton collapsing into a pile of bones"),
+
+    # --- Monster cries: plague rat ---
+    ("monster/plague_rat/attack_1", 1.5, "Giant rat hissing and squeaking aggressively"),
+    ("monster/plague_rat/attack_2", 1.5, "Giant rat hissing and squeaking aggressively"),
+    ("monster/plague_rat/hurt_1", 1, "Rat squealing in pain"),
+    ("monster/plague_rat/hurt_2", 1, "Rat squealing in pain"),
+    ("monster/plague_rat/death_1", 2.5, "Rat dying squeak"),
+    ("monster/plague_rat/death_2", 2.5, "Rat dying squeak"),
+
+    # --- Monster cries: rotwood wolf ---
+    ("monster/rotwood_wolf/attack_1", 1.5, "Wolf snarling and growling aggressively"),
+    ("monster/rotwood_wolf/attack_2", 1.5, "Wolf snarling and growling aggressively"),
+    ("monster/rotwood_wolf/hurt_1", 1, "Wolf yelping in pain"),
+    ("monster/rotwood_wolf/hurt_2", 1, "Wolf yelping in pain"),
+    ("monster/rotwood_wolf/death_1", 2.5, "Wolf dying whimper"),
+    ("monster/rotwood_wolf/death_2", 2.5, "Wolf dying whimper"),
+
+    # --- Monster cries: fungal shambler ---
+    ("monster/fungal_shambler/attack_1", 1.5, "Wet squelching fungus creature groan"),
+    ("monster/fungal_shambler/attack_2", 1.5, "Wet squelching fungus creature groan"),
+    ("monster/fungal_shambler/hurt_1", 1, "Squishy wet creature gurgling in pain"),
+    ("monster/fungal_shambler/hurt_2", 1, "Squishy wet creature gurgling in pain"),
+    ("monster/fungal_shambler/death_1", 2.5, "Fungus creature collapsing with a wet squelch and a puff of spores"),
+    ("monster/fungal_shambler/death_2", 2.5, "Fungus creature collapsing with a wet squelch and a puff of spores"),
+
+    # --- Monster cries: drowned thrall ---
+    ("monster/drowned_thrall/attack_1", 1.5, "Drowned zombie gurgling moan with water bubbling"),
+    ("monster/drowned_thrall/attack_2", 1.5, "Drowned zombie gurgling moan with water bubbling"),
+    ("monster/drowned_thrall/hurt_1", 1, "Drowned zombie gurgling grunt"),
+    ("monster/drowned_thrall/hurt_2", 1, "Drowned zombie gurgling grunt"),
+    ("monster/drowned_thrall/death_1", 2.5, "Drowned zombie collapsing with a watery splash and gurgle"),
+    ("monster/drowned_thrall/death_2", 2.5, "Drowned zombie collapsing with a watery splash and gurgle"),
+
+    # --- Monster cries: drowned harpooner ---
+    ("monster/drowned_harpooner/attack_1", 1.5, "Drowned sailor zombie gurgling roar"),
+    ("monster/drowned_harpooner/attack_2", 1.5, "Drowned sailor zombie gurgling roar"),
+    ("monster/drowned_harpooner/hurt_1", 1, "Waterlogged zombie grunt of pain"),
+    ("monster/drowned_harpooner/hurt_2", 1, "Waterlogged zombie grunt of pain"),
+    ("monster/drowned_harpooner/death_1", 2.5, "Drowned zombie falling with a splash and a last gurgle"),
+    ("monster/drowned_harpooner/death_2", 2.5, "Drowned zombie falling with a splash and a last gurgle"),
+
+    # --- Monster cries: skeleton guard ---
+    ("monster/skeleton_guard/attack_1", 1.5, "Armored skeleton rattle, bones and metal clanking"),
+    ("monster/skeleton_guard/attack_2", 1.5, "Armored skeleton rattle, bones and metal clanking"),
+    ("monster/skeleton_guard/hurt_1", 1, "Skeleton bones cracking and armor clanking"),
+    ("monster/skeleton_guard/hurt_2", 1, "Skeleton bones cracking and armor clanking"),
+    ("monster/skeleton_guard/death_1", 2.5, "Armored skeleton collapsing, bones and armor clattering"),
+    ("monster/skeleton_guard/death_2", 2.5, "Armored skeleton collapsing, bones and armor clattering"),
+
+    # --- Monster cries: blighted brute ---
+    ("monster/blighted_brute/attack_1", 1.5, "Huge brute roaring, deep guttural"),
+    ("monster/blighted_brute/attack_2", 1.5, "Huge brute roaring, deep guttural"),
+    ("monster/blighted_brute/hurt_1", 1, "Big brute grunting in pain"),
+    ("monster/blighted_brute/hurt_2", 1, "Big brute grunting in pain"),
+    ("monster/blighted_brute/death_1", 2.5, "Huge brute dying groan and a heavy fall"),
+    ("monster/blighted_brute/death_2", 2.5, "Huge brute dying groan and a heavy fall"),
+
+    # --- Monster cries: ash monk ---
+    ("monster/ash_monk/attack_1", 1.5, "Raspy hoarse grunt of effort, dry and dusty"),
+    ("monster/ash_monk/attack_2", 1.5, "Raspy hoarse grunt of effort, dry and dusty"),
+    ("monster/ash_monk/hurt_1", 1, "Raspy hoarse grunt of pain"),
+    ("monster/ash_monk/hurt_2", 1, "Raspy hoarse grunt of pain"),
+    ("monster/ash_monk/death_1", 2.5, "Raspy dying gasp fading into dust"),
+    ("monster/ash_monk/death_2", 2.5, "Raspy dying gasp fading into dust"),
+
+    # --- Monster cries: flame zealot ---
+    ("monster/flame_zealot/attack_1", 1.5, "Fanatic war cry with roaring flames"),
+    ("monster/flame_zealot/attack_2", 1.5, "Fanatic war cry with roaring flames"),
+    ("monster/flame_zealot/hurt_1", 1, "Pained grunt with sizzling fire"),
+    ("monster/flame_zealot/hurt_2", 1, "Pained grunt with sizzling fire"),
+    ("monster/flame_zealot/death_1", 2.5, "Dying scream fading under crackling fire"),
+    ("monster/flame_zealot/death_2", 2.5, "Dying scream fading under crackling fire"),
+
+    # --- Monster cries: grave hound ---
+    ("monster/grave_hound/attack_1", 1.5, "Demonic hound snarling and barking"),
+    ("monster/grave_hound/attack_2", 1.5, "Demonic hound snarling and barking"),
+    ("monster/grave_hound/hurt_1", 1, "Hound yelping in pain"),
+    ("monster/grave_hound/hurt_2", 1, "Hound yelping in pain"),
+    ("monster/grave_hound/death_1", 2.5, "Hound dying whine"),
+    ("monster/grave_hound/death_2", 2.5, "Hound dying whine"),
+
+    # --- Monster cries: corpse hulk ---
+    ("monster/corpse_hulk/attack_1", 1.5, "Massive undead hulk bellowing, deep wet roar"),
+    ("monster/corpse_hulk/attack_2", 1.5, "Massive undead hulk bellowing, deep wet roar"),
+    ("monster/corpse_hulk/hurt_1", 1, "Deep wet groan of pain"),
+    ("monster/corpse_hulk/hurt_2", 1, "Deep wet groan of pain"),
+    ("monster/corpse_hulk/death_1", 2.5, "Huge corpse collapsing with a wet heavy thud"),
+    ("monster/corpse_hulk/death_2", 2.5, "Huge corpse collapsing with a wet heavy thud"),
+
+    # --- Monster cries: the bonelord ---
+    ("monster/the_bonelord/attack_1", 1.5, "Ancient skeleton lord, deep echoing bone rattle and hiss"),
+    ("monster/the_bonelord/attack_2", 1.5, "Ancient skeleton lord, deep echoing bone rattle and hiss"),
+    ("monster/the_bonelord/hurt_1", 1, "Bones cracking with an echoing groan"),
+    ("monster/the_bonelord/hurt_2", 1, "Bones cracking with an echoing groan"),
+    ("monster/the_bonelord/death_1", 2.5, "Huge skeleton crumbling to dust, bones clattering"),
+    ("monster/the_bonelord/death_2", 2.5, "Huge skeleton crumbling to dust, bones clattering"),
+
+    # --- Monster cries: gravewarden ---
+    ("monster/gravewarden/attack_1", 1.5, "Armored undead knight, heavy metal clank and a deep growl"),
+    ("monster/gravewarden/attack_2", 1.5, "Armored undead knight, heavy metal clank and a deep growl"),
+    ("monster/gravewarden/hurt_1", 1, "Armored undead grunt with a metal clank"),
+    ("monster/gravewarden/hurt_2", 1, "Armored undead grunt with a metal clank"),
+    ("monster/gravewarden/death_1", 2.5, "Armored knight falling, heavy plate armor crash"),
+    ("monster/gravewarden/death_2", 2.5, "Armored knight falling, heavy plate armor crash"),
+
+    # --- Monster cries: rotmother ---
+    ("monster/rotmother/attack_1", 1.5, "Bloated monster wet gurgling hiss"),
+    ("monster/rotmother/attack_2", 1.5, "Bloated monster wet gurgling hiss"),
+    ("monster/rotmother/hurt_1", 1, "Wet squelching shriek"),
+    ("monster/rotmother/hurt_2", 1, "Wet squelching shriek"),
+    ("monster/rotmother/death_1", 2.5, "Huge bloated creature bursting, wet splatter and gurgle"),
+    ("monster/rotmother/death_2", 2.5, "Huge bloated creature bursting, wet splatter and gurgle"),
+
+    # --- Monster cries: tide witch ---
+    ("monster/tide_witch/attack_1", 1.5, "Witch hissing over crashing water, eerie"),
+    ("monster/tide_witch/attack_2", 1.5, "Witch hissing over crashing water, eerie"),
+    ("monster/tide_witch/hurt_1", 1, "Witch shriek with a water splash"),
+    ("monster/tide_witch/hurt_2", 1, "Witch shriek with a water splash"),
+    ("monster/tide_witch/death_1", 2.5, "Witch dying wail fading into ocean waves"),
+    ("monster/tide_witch/death_2", 2.5, "Witch dying wail fading into ocean waves"),
+
+    # --- Monster cries: rat king ---
+    ("monster/rat_king/attack_1", 1.5, "Swarm of rats squeaking and chittering"),
+    ("monster/rat_king/attack_2", 1.5, "Swarm of rats squeaking and chittering"),
+    ("monster/rat_king/hurt_1", 1, "Rat swarm squealing angrily"),
+    ("monster/rat_king/hurt_2", 1, "Rat swarm squealing angrily"),
+    ("monster/rat_king/death_1", 2.5, "Rat swarm scattering with dying squeals"),
+    ("monster/rat_king/death_2", 2.5, "Rat swarm scattering with dying squeals"),
+
+    # --- Monster cries: grimfang ---
+    ("monster/grimfang/attack_1", 1.5, "Huge wolf aggressive snarl and bark"),
+    ("monster/grimfang/attack_2", 1.5, "Huge wolf aggressive snarl and bark"),
+    ("monster/grimfang/hurt_1", 1, "Big wolf yelp and growl"),
+    ("monster/grimfang/hurt_2", 1, "Big wolf yelp and growl"),
+    ("monster/grimfang/death_1", 2.5, "Huge wolf dying whine and last growl"),
+    ("monster/grimfang/death_2", 2.5, "Huge wolf dying whine and last growl"),
+
+    # --- Monster cries: old gullet ---
+    ("monster/old_gullet/attack_1", 1.5, "Huge monster deep wet belch and gurgle"),
+    ("monster/old_gullet/attack_2", 1.5, "Huge monster deep wet belch and gurgle"),
+    ("monster/old_gullet/hurt_1", 1, "Deep bubbling groan with water gurgling"),
+    ("monster/old_gullet/hurt_2", 1, "Deep bubbling groan with water gurgling"),
+    ("monster/old_gullet/death_1", 2.5, "Huge creature collapsing into water, massive splash and gurgle"),
+    ("monster/old_gullet/death_2", 2.5, "Huge creature collapsing into water, massive splash and gurgle"),
+
+    # --- Monster cries: burning abbot ---
+    ("monster/burning_abbot/attack_1", 1.5, "Roaring fire with an angry deep shout"),
+    ("monster/burning_abbot/attack_2", 1.5, "Roaring fire with an angry deep shout"),
+    ("monster/burning_abbot/hurt_1", 1, "Fire whoosh and a pained grunt"),
+    ("monster/burning_abbot/hurt_2", 1, "Fire whoosh and a pained grunt"),
+    ("monster/burning_abbot/death_1", 2.5, "Fire dying out with a long sizzle and a groan"),
+    ("monster/burning_abbot/death_2", 2.5, "Fire dying out with a long sizzle and a groan"),
+
+    # --- Monster cries: bone mother ---
+    ("monster/bone_mother/attack_1", 1.5, "Creepy old witch cackle with rattling bones"),
+    ("monster/bone_mother/attack_2", 1.5, "Creepy old witch cackle with rattling bones"),
+    ("monster/bone_mother/hurt_1", 1, "Old witch shrieking in pain"),
+    ("monster/bone_mother/hurt_2", 1, "Old witch shrieking in pain"),
+    ("monster/bone_mother/death_1", 2.5, "Witch scream and bones crumbling"),
+    ("monster/bone_mother/death_2", 2.5, "Witch scream and bones crumbling"),
+
+    # --- Monster cries: pale regent ---
+    ("monster/pale_regent/attack_1", 1.5, "Icy wind howl with a cold ghostly hiss"),
+    ("monster/pale_regent/attack_2", 1.5, "Icy wind howl with a cold ghostly hiss"),
+    ("monster/pale_regent/hurt_1", 1, "Ghostly cold shriek with ice cracking"),
+    ("monster/pale_regent/hurt_2", 1, "Ghostly cold shriek with ice cracking"),
+    ("monster/pale_regent/death_1", 2.5, "Ghost fading wail and ice shattering"),
+    ("monster/pale_regent/death_2", 2.5, "Ghost fading wail and ice shattering"),
+
+    # --- Grimfang's boss lines (howls, not words) ---
     ("voice/boss/grimfang/intro_1", 5, "A single huge wolf giving a long chilling howl at night, reverb"),
     ("voice/boss/grimfang/intro_2", 3, "Huge wolf deep rising snarl, menacing"),
     ("voice/boss/grimfang/phase_1", 5, "Wolf howling to call its pack, several wolves answering in the distance"),
@@ -183,148 +490,108 @@ GRIMFANG_LINES = [
     ("voice/boss/grimfang/death_2", 3, "Huge wolf's last rattling growl fading out"),
 ]
 
-LOOPS = {c for c, *_ in MUSIC + AMBIENCE}
-ALL = MUSIC + AMBIENCE + STINGERS + UI + LOOT + SWINGS + HITS + MONSTERS
+# Music and ambience are made into seamless loops; everything else is trimmed.
+loops = ("ambience/camp", "music/boss", "music/camp", "music/fight", "music/throne", "music/title")
+stings = "stinger/"
+
+# Added to every prompt
+sfx_style = ", sound effect, isolated, close mic, dry, clean, high quality"
+music_style = ", instrumental, high quality, stereo, mastered"
+sfx_negative = "music, melody, speech, talking, words, low quality, distorted, noise, hiss, clipping"
+music_negative = "vocals, lyrics, singing words, low quality, distorted, noise, clipping, abrupt ending"
+
+# Configurable parameters
+steps = 100            # more = slower, a bit cleaner
+skip_existing = True   # only make files that are missing: delete a bad one and run again
+
+device = "cuda" if torch.cuda.is_available() else "cpu"
+print(f"Using device: {device}")
+
+# Load pipeline
+pipe = StableAudioPipeline.from_pretrained(
+    "stabilityai/stable-audio-open-1.0",
+    torch_dtype=torch.float16 if device=="cuda" else torch.float32
+)
+pipe.to(device)
+sample_rate = pipe.vae.sampling_rate
+
+# .ogg keeps the game small; falls back to .wav (the game reads both)
+ext = ".ogg" if "OGG" in sf.available_formats() else ".wav"
 
 
-def jobs():
-    """Every file to make: (cue, out path without extension, seconds, prompt, kind)."""
-    for cue, secs, takes, prompt in ALL:
-        kind = "loop" if cue in LOOPS else ("music" if cue.startswith("stinger.") else "sfx")
-        for n in range(1, takes + 1):
-            yield cue, cue.replace(".", "/") + f"_{n}", secs, prompt, kind
-    for path, secs, prompt in GRIMFANG_LINES:
-        yield path.replace("/", "."), path, secs, prompt, "sfx"
-
-
-def fade(n, sr, ms):
-    return min(n, int(sr * ms / 1000))
-
-
-def trim(x, sr):
-    """Cut the silence before and after the sound, fade the end."""
+def trim(x):
+    """Cut the silence before and after the sound and fade out the end."""
     level = np.abs(x).max(axis=1)
     peak = level.max()
     if peak <= 0:
         return x
     loud = np.where(level > peak * 10 ** (-36 / 20))[0]
     tail = np.where(level > peak * 10 ** (-50 / 20))[0]
-    start = max(0, loud[0] - int(0.004 * sr))
-    end = min(len(x), tail[-1] + int(0.06 * sr))
-    x = x[start:end].copy()
-    f = fade(len(x), sr, 60)
+    x = x[max(0, loud[0] - int(0.004 * sample_rate)): tail[-1] + int(0.06 * sample_rate)].copy()
+    f = min(len(x), int(0.06 * sample_rate))
     x[-f:] *= np.linspace(1, 0, f)[:, None] ** 2
-    f = fade(len(x), sr, 3)
+    f = min(len(x), int(0.003 * sample_rate))
     x[:f] *= np.linspace(0, 1, f)[:, None]
     return x
 
 
-def make_loop(x, sr, xfade=2.5):
-    """Drop the last second (the model often fades out), then crossfade the end into the start."""
-    x = x[: len(x) - sr]
-    n = int(sr * xfade)
+def make_loop(x, xfade=2.5):
+    """Drop the last second (it often fades out), then blend the end into the start."""
+    x = x[: len(x) - sample_rate]
+    n = int(sample_rate * xfade)
     t = np.linspace(0, np.pi / 2, n)[:, None]
     out = x[: len(x) - n].copy()
     out[:n] = x[:n] * np.sin(t) + x[len(x) - n:] * np.cos(t)
     return out
 
 
-def finish(x, sr, kind):
-    x = make_loop(x, sr) if kind == "loop" else trim(x, sr)
-    if kind == "music":  # stings: keep their own tail, just fade the very end
-        f = fade(len(x), sr, 300)
-        x[-f:] *= np.linspace(1, 0, f)[:, None]
-    peak = np.abs(x).max()
-    if peak > 0:
-        x = x * (0.89 / peak)  # peaks at -1 dB
-    return x.astype(np.float32)
+for i, (name, seconds, prompt) in enumerate(prompts, 1):
+    filepath = os.path.join(output_dir, *name.split("/")) + ext
+    if skip_existing and os.path.exists(filepath):
+        continue
+    is_loop = name.startswith(loops)
+    is_music = is_loop or name.startswith(stings)
+    print(f"\nGenerating [{i}/{len(prompts)}] {name}{ext}: {prompt}")
 
+    # Generate audio (a little longer than needed for effects; trimmed below)
+    audio_tensor = pipe(
+        prompt + (music_style if is_music else sfx_style),
+        negative_prompt=music_negative if is_music else sfx_negative,
+        num_inference_steps=steps,
+        audio_end_in_s=min(47.0, seconds if is_music else seconds + 0.75),
+        generator=torch.Generator(device).manual_seed(random.randrange(2**31)),
+    ).audios[0]
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--only", nargs="*", help="cue prefixes, e.g. hit swing music.boss")
-    ap.add_argument("--force", action="store_true", help="remake files that already exist")
-    ap.add_argument("--steps", type=int, default=100, help="diffusion steps (more = slower, a bit cleaner)")
-    ap.add_argument("--list", action="store_true", help="just list what would be made")
-    args = ap.parse_args()
+    # Convert to CPU/NumPy, shape (samples, channels)
+    audio_np = np.squeeze(audio_tensor.detach().float().cpu().numpy())
+    if audio_np.ndim == 1:
+        audio_np = audio_np[:, None]
+    elif audio_np.ndim == 2:
+        audio_np = audio_np.T
+    else:
+        raise ValueError(f"Unexpected audio shape: {audio_np.shape}")
 
-    ogg = "OGG" in sf.available_formats()
-    ext = ".ogg" if ogg else ".wav"
-    todo = []
-    for cue, rel, secs, prompt, kind in jobs():
-        if args.only and not any(cue == p or cue.startswith(p + ".") or cue.startswith(p) for p in args.only):
-            continue
-        out = GAME / (rel + ext)
-        if out.exists() and not args.force:
-            continue
-        todo.append((cue, rel, secs, prompt, kind, out))
+    # Loop or trim
+    if is_loop:
+        audio_np = make_loop(audio_np)
+    else:
+        audio_np = trim(audio_np)
+        if is_music:  # stings: fade the very end
+            f = min(len(audio_np), int(0.3 * sample_rate))
+            audio_np[-f:] *= np.linspace(1, 0, f)[:, None]
 
-    known = json.loads((ROOT / "data" / "audio.json").read_text(encoding="utf-8"))["cues"]
-    covered = {c for c, *_ in ALL}
-    missing = [c for c in known if not c.startswith("voice.") and c not in covered]
-    if missing:
-        print("No prompt yet for:", ", ".join(missing))
+    # Normalize: peaks at -1 dB
+    max_amp = np.max(np.abs(audio_np))
+    if max_amp > 0:
+        audio_np = 0.89 * audio_np / max_amp
+    audio_np = audio_np.astype(np.float32)
 
-    print(f"{len(todo)} files to make" + ("" if ogg else " (this soundfile can't write .ogg, writing .wav)"))
-    if args.list:
-        for cue, rel, secs, prompt, kind, out in todo:
-            print(f"  {rel}{ext}  {secs}s  {prompt}")
-        return
-    if not todo:
-        return
+    # Write it where the game looks for it
+    os.makedirs(os.path.dirname(filepath), exist_ok=True)
+    if ext == ".ogg":
+        sf.write(filepath, audio_np, sample_rate, format="OGG", subtype="VORBIS")
+    else:
+        sf.write(filepath, audio_np, sample_rate)
+    print(f"Saved: {filepath} ({len(audio_np) / sample_rate:.2f}s)")
 
-    import torch
-    from diffusers import StableAudioPipeline
-
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    print(f"Using {device}")
-    pipe = StableAudioPipeline.from_pretrained(
-        "stabilityai/stable-audio-open-1.0",
-        torch_dtype=torch.float16 if device == "cuda" else torch.float32,
-    ).to(device)
-    sr = pipe.vae.sampling_rate
-
-    RAW.mkdir(parents=True, exist_ok=True)
-    log_path = RAW / "log.csv"
-    new_log = not log_path.exists()
-    with open(log_path, "a", newline="", encoding="utf-8") as logf:
-        log = csv.writer(logf)
-        if new_log:
-            log.writerow(["file", "seconds", "seed", "steps", "prompt"])
-        t0 = time.time()
-        for i, (cue, rel, secs, prompt, kind, out) in enumerate(todo, 1):
-            music = kind in ("loop", "music")
-            full = prompt + (MUSIC_TAIL if music else SFX_TAIL)
-            seed = random.randrange(2**31)
-            ask = min(47.0, secs if music else secs + 0.75)
-            print(f"[{i}/{len(todo)}] {rel}{ext}  ({ask:.1f}s)  {prompt}")
-            audio = pipe(
-                full,
-                negative_prompt=MUSIC_NEGATIVE if music else SFX_NEGATIVE,
-                num_inference_steps=args.steps,
-                audio_end_in_s=ask,
-                generator=torch.Generator(device).manual_seed(seed),
-            ).audios[0]
-            x = np.squeeze(audio.detach().float().cpu().numpy())
-            x = x[:, None] if x.ndim == 1 else x.T  # -> (samples, channels)
-
-            raw = RAW / (rel + ".wav")
-            raw.parent.mkdir(parents=True, exist_ok=True)
-            sf.write(raw, x.astype(np.float32), sr)
-
-            y = finish(x, sr, kind)
-            out.parent.mkdir(parents=True, exist_ok=True)
-            if ogg:
-                sf.write(out, y, sr, format="OGG", subtype="VORBIS")
-            else:
-                sf.write(out, y, sr)
-            log.writerow([rel + ext, f"{ask:.2f}", seed, args.steps, full])
-            logf.flush()
-            left = (time.time() - t0) / i * (len(todo) - i)
-            print(f"    saved, {len(y) / sr:.2f}s long. About {left / 60:.0f} min left.")
-
-    print("\nDone. Start the game (npm run dev) and the new sounds play.")
-
-
-if __name__ == "__main__":
-    main()
+print("\n✅ All Grimfall sounds generated!")
