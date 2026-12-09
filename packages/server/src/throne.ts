@@ -19,6 +19,7 @@ import {
   type FightRecord, type RunState, type ThroneCandidate, type ThroneTier,
 } from '@grimfall/core';
 import type pg from 'pg';
+import { titleSql } from './seasons.js';
 
 export const THRONE_MIGRATIONS = [
   `CREATE TABLE IF NOT EXISTS throne (
@@ -163,13 +164,14 @@ export function cleanName(name: string): boolean {
 }
 
 /** How a player appears to others: their name, or "Anonymous King" if they chose so, if a guest, or if the name isn't fit to show. */
-export function displayName(row: { owner: string | null; anon: boolean | null; hidden?: boolean | null }): string {
+export function displayName(row: { owner: string | null; anon: boolean | null; hidden?: boolean | null; title?: string | null }): string {
   if (row.anon) return 'A nameless wanderer';
   if (row.hidden || !row.owner || !cleanName(row.owner)) return 'Anonymous King';
-  return row.owner.slice(0, 32);
+  // The worn title (Ash shop or a season placement), where the query brought it.
+  return row.title ? `${row.owner.slice(0, 32)}, ${row.title}` : row.owner.slice(0, 32);
 }
 
-function ownerName(row: { owner: string | null; anon: boolean | null; hidden?: boolean | null }): string {
+function ownerName(row: { owner: string | null; anon: boolean | null; hidden?: boolean | null; title?: string | null }): string {
   return displayName(row);
 }
 
@@ -221,12 +223,12 @@ export async function afterFight(
           [king.id, jewels, held ? 1 : 0, held ? 0 : 1, held ? REIGN_WIN : -REIGN_LOSS, dethroned ? 'retired' : 'reigning'],
         );
         // Tribute for a defense held; every challenge is kept for the owner's record and replays.
-        const me = (await client.query('SELECT p.skill, p.anonymous AS hidden, u.name, u."isAnonymous" AS anon FROM players p JOIN "user" u ON u.id = p.user_id WHERE p.user_id = $1', [userId])).rows[0];
+        const me = (await client.query(`SELECT p.skill, p.anonymous AS hidden, u.name, u."isAnonymous" AS anon, ${titleSql('p')} FROM players p JOIN "user" u ON u.id = p.user_id WHERE p.user_id = $1`, [userId])).rows[0];
         const ash = held ? tribute(Number(me?.skill ?? 0)) : 0;
         if (ash) await client.query('UPDATE players SET ash = ash + $2 WHERE user_id = $1', [king.owner, ash]);
         await client.query(
           'INSERT INTO king_events (king_id, owner_id, held, ash, challenger, challenger_build, seed, round) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
-          [king.id, king.owner, held, ash, ownerName({ owner: me?.name ?? null, anon: me?.anon ?? null, hidden: me?.hidden ?? null }), challengerBuild, record.seed, record.round],
+          [king.id, king.owner, held, ash, ownerName({ owner: me?.name ?? null, anon: me?.anon ?? null, hidden: me?.hidden ?? null, title: me?.title ?? null }), challengerBuild, record.seed, record.round],
         );
         await client.query(
           `DELETE FROM king_events WHERE king_id = $1 AND id NOT IN (SELECT id FROM king_events WHERE king_id = $1 ORDER BY at DESC LIMIT ${EVENTS_PER_KING})`,
@@ -278,7 +280,7 @@ export async function prepareThrone(client: pg.PoolClient | pg.Pool, userId: str
   const recent = JSON.parse(player?.recent_opponents ?? '[]') as string[];
   const king = tier === 'king';
   const rows = (await client.query(
-    `SELECT t.id, t.tier, t.round, t.name, t.parts, t.jewels, t.reign, t.defenses, p.renown_xp, u.name AS owner, u."isAnonymous" AS anon, p.anonymous AS hidden
+    `SELECT t.id, t.tier, t.round, t.name, t.parts, t.jewels, t.reign, t.defenses, p.renown_xp, u.name AS owner, u."isAnonymous" AS anon, p.anonymous AS hidden, ${titleSql('p')}
      FROM throne t JOIN "user" u ON u.id = t.user_id JOIN players p ON p.user_id = t.user_id
      WHERE t.tier = $1 AND t.round = $2 AND t.status = $3 AND t.user_id <> $4 AND NOT (t.id::text = ANY($5::text[])) AND t.hardcore = $7 AND t.season = $8
      ORDER BY ${king ? 'abs(t.reign - $6)' : 'abs(t.skill - $6)'} ASC, random() LIMIT 3`,

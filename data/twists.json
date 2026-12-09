@@ -1,0 +1,18 @@
+{
+  "_doc": "Seasonal twists (bible §3): one per season, chosen when the season starts. Effects the core understands: rarity multiplies how often chest loot rolls each rarity; sparkle makes every sparkle above Dull this much likelier (relative, added to Fortune, which keeps its own cap).",
+  "corrupted_tide": {
+    "name": "The Corrupted Tide",
+    "text": "Corrupted items drop twice as often from chests.",
+    "rarity": { "corrupted": 2 }
+  },
+  "gilded_season": {
+    "name": "The Gilded Season",
+    "text": "Chests sparkle more: every sparkle above Dull is 15% likelier.",
+    "sparkle": 0.15
+  },
+  "season_of_sets": {
+    "name": "The Season of Sets",
+    "text": "Set pieces drop twice as often from chests.",
+    "rarity": { "set": 2 }
+  }
+}

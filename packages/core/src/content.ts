@@ -12,6 +12,8 @@ import zonesJson from '../../../data/zones.json';
 import monstersJson from '../../../data/monsters.json';
 import relicsJson from '../../../data/relics.json';
 import setsJson from '../../../data/sets.json';
+import twistsJson from '../../../data/twists.json';
+import shopJson from '../../../data/shop.json';
 import gravecallerSkillsJson from '../../../data/skills/gravecaller.json';
 import huntressSkillsJson from '../../../data/skills/huntress.json';
 import pyromancerSkillsJson from '../../../data/skills/pyromancer.json';
@@ -20,7 +22,7 @@ import shadowbladeSkillsJson from '../../../data/skills/shadowblade.json';
 import templarSkillsJson from '../../../data/skills/templar.json';
 import { compileSkills, type ClassSkills } from './skills.js';
 import { emptyStats } from './stats.js';
-import type { Build, Item, Relic, StatKey, Stats, Trigger } from './types.js';
+import type { Build, Item, Rarity, Relic, StatKey, Stats, Trigger } from './types.js';
 
 interface ClassDef {
   name: string;
@@ -84,6 +86,27 @@ export interface ZoneDef {
 export const ZONES: Record<string, ZoneDef> = indexById(zonesJson as unknown as ZoneDef[]);
 
 export type ThroneTier = 'pretender' | 'challenger' | 'king';
+/** A season's twist (data/twists.json). */
+export interface Twist {
+  name: string;
+  text: string;
+  /** Multiplies how often chest loot rolls each rarity. */
+  rarity?: Partial<Record<Rarity, number>>;
+  /** Every sparkle above Dull this much likelier (relative). */
+  sparkle?: number;
+}
+
+export const TWISTS = Object.fromEntries(Object.entries(twistsJson).filter(([id]) => !id.startsWith('_'))) as unknown as Record<string, Twist>;
+
+/** A title in the Ash shop (data/shop.json). */
+export interface ShopTitle {
+  name: string;
+  price: number;
+  needs?: 'crown' | 'hardcoreCrown';
+}
+
+export const SHOP_TITLES = shopJson.titles as Record<string, ShopTitle>;
+
 export const DEV_KINGS = kingsJson as unknown as Record<ThroneTier, { level: number; builds: string[] }>;
 
 /** How much tougher a monster gets per level above its own (and weaker below). */

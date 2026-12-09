@@ -1,0 +1,14 @@
+{
+  "_doc": "The Ash shop (bible §3): cosmetics only, bought with Ash earned in play. Titles show beside your name on the leaderboards and to challengers. needs: 'crown' (crowned once online) or 'hardcoreCrown' (crowned once in Hardcore).",
+  "titles": {
+    "the_ashen": { "name": "the Ashen", "price": 60 },
+    "grave_walker": { "name": "Grave-walker", "price": 120 },
+    "of_the_drowned": { "name": "of the Drowned", "price": 120 },
+    "rat_catcher": { "name": "Rat-catcher", "price": 200 },
+    "bone_collector": { "name": "Bone-collector", "price": 300 },
+    "pyre_born": { "name": "Pyre-born", "price": 400 },
+    "kingslayer": { "name": "Kingslayer", "price": 250, "needs": "crown" },
+    "uncrowned_tyrant": { "name": "the Uncrowned Tyrant", "price": 600, "needs": "crown" },
+    "one_soul": { "name": "of One Soul", "price": 500, "needs": "hardcoreCrown" }
+  }
+}

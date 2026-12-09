@@ -84,3 +84,15 @@ describe('the Daily Run', () => {
     expect((await a.call('GET', '/api/daily')).json.result).toMatchObject({ classId: 'reaver', round: best });
   });
 });
+
+describe('migrations', () => {
+  it('run again safely on a database that has a main run and a Daily Run in progress', async () => {
+    const { migrate } = await import('../src/db.js');
+    const a = await owner();
+    await a.call('POST', '/api/runs', { classId: 'reaver', replace: true });
+    await a.call('POST', '/api/daily', { classId: 'reaver' });
+    await migrate(db.pool);
+    await migrate(db.pool);
+    expect((await a.call('GET', '/api/daily')).json.run).toBeTruthy();
+  });
+});

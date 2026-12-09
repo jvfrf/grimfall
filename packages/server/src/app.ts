@@ -15,6 +15,10 @@
  *   GET  /api/daily                   today's Daily Run: the one in progress, or how it went
  *   POST /api/daily                   { classId } starts today's Daily Run (once a day)
  *   GET  /api/boards/daily            the day's board (?day=YYYY-MM-DD), display only
+ *   GET  /api/season                  the season: number, end, twist
+ *   GET  /api/shop                    the Ash shop's titles, owned and worn
+ *   POST /api/shop/buy                { id } buys a title with Ash (and wears it)
+ *   POST /api/shop/wear               { id | null } wears an owned title, or none
  */
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -26,6 +30,7 @@ import { redeemKey } from './keys.js';
 import { abandonRun, applyActions, currentRun, doAction, startRun } from './runs.js';
 import { board, boardBuild, parseBoardQuery } from './boards.js';
 import { dailyBoard, dailyInfo, startDaily } from './daily.js';
+import { buyTitle, rolloverIfDue, seasonInfo, shopView, wearTitle } from './seasons.js';
 import { RENOWN, defenseReplay, fortuneOf, hasCrowned, kingHall, markNewsSeen, renownLevel, throneNews } from './throne.js';
 
 /** Renown as the profile shows it: level, progress to the next, and the Fortune it gives. */
@@ -95,8 +100,12 @@ export function createApp(config: Config, pool: pg.Pool, auth: Auth): Hono<Env> 
   app.use('/api/runs', signedIn);
   app.use('/api/runs/*', signedIn);
   app.use('/api/daily', signedIn);
+  app.use('/api/shop', signedIn);
+  app.use('/api/shop/*', signedIn);
 
   app.get('/api/me', async (c) => {
+    // A season that has ended rolls over the first time anyone looks after its end.
+    await rolloverIfDue(pool);
     const user = c.get('user');
     const p = (await pool.query(
       `SELECT owns_online, codex, runs, crowns, best_round, ash, anonymous, renown_xp,
@@ -151,6 +160,25 @@ export function createApp(config: Config, pool: pg.Pool, auth: Auth): Hono<Env> 
     const body = await c.req.json().catch(() => ({}));
     const result = await startDaily(pool, c.get('userId'), String(body.classId ?? ''));
     return result.ok ? c.json({ run: result.run }) : c.json({ error: result.reason }, result.status as 400);
+  });
+
+  // The season and its twist: public.
+  app.get('/api/season', async (c) => {
+    await rolloverIfDue(pool);
+    return c.json(await seasonInfo(pool));
+  });
+
+  // The Ash shop: cosmetic titles only.
+  app.get('/api/shop', async (c) => c.json(await shopView(pool, c.get('userId'))));
+  app.post('/api/shop/buy', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const result = await buyTitle(pool, c.get('userId'), String(body.id ?? ''));
+    return result.ok ? c.json({ ok: true }) : c.json({ error: result.reason }, result.status as 400);
+  });
+  app.post('/api/shop/wear', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const result = await wearTitle(pool, c.get('userId'), typeof body.id === 'string' ? body.id : null);
+    return result.ok ? c.json({ ok: true }) : c.json({ error: result.reason }, result.status as 400);
   });
 
   // Leaderboards: public, no sign-in needed.

@@ -135,3 +135,27 @@ describe('Fortune and the starter reroll', () => {
     expect(rerollStarters({ ...run, rerolls: 1 }).ok).toBe(false);
   });
 });
+
+describe('seasonal twists', () => {
+  it('loads the twists from data and applies them to chest rolls', async () => {
+    const { TWISTS, twistedRarities, rollChests } = await import('../src/run.js').then(async (m) => ({ ...m, ...(await import('../src/content.js')) }));
+    expect(Object.keys(TWISTS).length).toBeGreaterThan(0);
+    const tide = TWISTS.corrupted_tide!;
+    const w = twistedRarities(4, tide);
+    expect(w.find(([r]) => r === 'corrupted')![1]).toBe(22);
+    expect(w.find(([r]) => r === 'rare')![1]).toBe(45);
+    expect(newRun('ab', 'reaver', { twist: 'corrupted_tide' }).twist).toBe('corrupted_tide');
+    expect(newRun('ab', 'reaver', { twist: 'nonsense' }).twist).toBeUndefined();
+    // Over many chests, the Corrupted Tide gives more Corrupted gear.
+    const count = (twist?: string): number => {
+      let n = 0;
+      for (let s = 0; s < 300; s++) {
+        const run = newRun(`twist-${s}`, 'reaver', twist ? { twist } : {});
+        run.level = 10;
+        for (const c of rollChests(run, 10, 2)) n += c.loot.filter((l) => l.kind === 'gear' && l.rarity === 'corrupted').length;
+      }
+      return n;
+    };
+    expect(count('corrupted_tide')).toBeGreaterThan(count());
+  });
+});

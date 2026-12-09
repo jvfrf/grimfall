@@ -30,13 +30,28 @@ import { store } from '../store';
 import { confirm, toast } from '../ui';
 import { hall, hallHtml, onHallClick, openHall } from './kinghall';
 import { boards, boardsHtml, onBoardsAction, openBoards } from './boards';
+import { onShopAction, openShop, shop, shopHtml } from './shop';
 
 const view = {
   loading: false,
   error: '',
   current: null as RunView | null,
   daily: null as DailyInfo | null,
+  season: null as SeasonInfo | null,
 };
+
+interface SeasonInfo {
+  number: number;
+  endsAt: string;
+  twist: { name: string; text: string } | null;
+}
+
+/** The season, its end, and its twist (bible §3). */
+function seasonHtml(s: SeasonInfo | null): string {
+  if (!s) return '';
+  const ends = new Date(s.endsAt).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+  return `<p class="small season-line"><b>Season ${s.number}</b> · ends ${esc(ends)}${s.twist ? ` · <span class="gold">${esc(s.twist.name)}</span>: ${esc(s.twist.text)}` : ''}</p>`;
+}
 
 /** Opens the online screen and fetches who is signed in. */
 export async function openOnline(): Promise<void> {
@@ -53,6 +68,7 @@ async function refresh(): Promise<void> {
     const me = await refreshMe();
     view.current = me?.ownsOnline ? await currentRun() : null;
     view.daily = me?.ownsOnline ? await dailyInfo() : null;
+    view.season = await api<SeasonInfo>('GET', '/season').catch(() => null);
   } catch (err) {
     view.error = err instanceof ApiError && err.status >= 500 ? 'The server is having trouble. Try again in a minute.' : 'Can\'t reach the server. Check your connection and try again.';
   } finally {
@@ -86,6 +102,7 @@ function passwordForm(signUpOnly: boolean): string {
 export function onlineHtml(): string {
   if (hall.open) return hallHtml();
   if (boards.open) return boardsHtml();
+  if (shop.open) return shopHtml();
   const me = online.me;
   let body: string;
   if (view.loading && !me) {
@@ -118,9 +135,10 @@ export function onlineHtml(): string {
           <button class="${cur ? '' : 'primary '}big" data-action="acc-new">New online run</button>
         </div>
         <p class="muted small">${me.stats.runs} online run${me.stats.runs === 1 ? '' : 's'} · ${me.stats.crowns} crown${me.stats.crowns === 1 ? '' : 's'} · best round ${me.stats.bestRound || '–'} · ${me.stats.codex} runeword${me.stats.codex === 1 ? '' : 's'} in your Codex</p>
+        ${seasonHtml(view.season)}
         ${dailyHtml(view.daily)}
         ${renownHtml(me)}
-        <p class="small"><span class="gold">${me.stats.ash} Ash</span> · ${me.stats.reigning} King${me.stats.reigning === 1 ? '' : 's'} on the throne · <a href="#" data-action="acc-hall">King hall</a> · <a href="#" data-action="acc-boards">Leaderboards</a></p>
+        <p class="small"><span class="gold">${me.stats.ash} Ash</span> · ${me.stats.reigning} King${me.stats.reigning === 1 ? '' : 's'} on the throne · <a href="#" data-action="acc-hall">King hall</a> · <a href="#" data-action="acc-boards">Leaderboards</a> · <a href="#" data-action="acc-shop">Ash shop</a></p>
         <label class="small muted"><input type="checkbox" data-action="acc-anon" ${me.anonymous ? 'checked' : ''} /> Appear as "Anonymous King" to other players</label>
         ${newsHtml(me.news)}`
       : '';
@@ -206,7 +224,16 @@ export async function onOnlineClick(target: HTMLElement): Promise<boolean> {
   // Dropdowns and checkboxes answer to onOnlineChange instead.
   if (target instanceof HTMLSelectElement || (target instanceof HTMLInputElement && target.type === 'checkbox')) return true;
   if (await onBoardsAction(action, target, () => nav.render())) return true;
+  if (action === 'shop-back') {
+    shop.open = false;
+    await refresh();
+    return true;
+  }
+  if (await onShopAction(action, target, () => nav.render())) return true;
   switch (action) {
+    case 'acc-shop':
+      await openShop(() => nav.render());
+      return true;
     case 'acc-boards':
       await openBoards(() => nav.render());
       return true;

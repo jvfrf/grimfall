@@ -9,6 +9,7 @@ import { mkdirSync } from 'node:fs';
 import pg from 'pg';
 import { THRONE_MIGRATIONS } from './throne.js';
 import { DAILY_MIGRATIONS } from './daily.js';
+import { SEASON_MIGRATIONS } from './seasons.js';
 import type { Config } from './config.js';
 
 export interface Db {
@@ -100,7 +101,7 @@ const MIGRATIONS = [
     updated_at timestamptz NOT NULL DEFAULT now()
   )`,
   `CREATE INDEX IF NOT EXISTS runs_user_status ON runs (user_id, status)`,
-  `CREATE UNIQUE INDEX IF NOT EXISTS runs_one_active ON runs (user_id) WHERE status = 'active'`,
+  // (One run in progress per player and kind: the index is made in daily.ts, which added kinds.)
   // Every action of a run in progress. Deleted when the run ends, to keep the free database small.
   `CREATE TABLE IF NOT EXISTS run_actions (
     run_id uuid NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
@@ -114,5 +115,5 @@ const MIGRATIONS = [
 ];
 
 export async function migrate(pool: pg.Pool): Promise<void> {
-  for (const sql of [...MIGRATIONS, ...THRONE_MIGRATIONS, ...DAILY_MIGRATIONS]) await pool.query(sql);
+  for (const sql of [...MIGRATIONS, ...THRONE_MIGRATIONS, ...DAILY_MIGRATIONS, ...SEASON_MIGRATIONS]) await pool.query(sql);
 }

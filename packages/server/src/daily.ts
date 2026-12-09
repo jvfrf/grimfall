@@ -11,6 +11,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { CLASSES, DEV_PREFIX, GAME_VERSION, KING_POOL, Rng, currentOpponent, loadRun, newRun, saveRun, seedFromString, type Hints, type RunState, type ThroneCandidate } from '@grimfall/core';
 import type pg from 'pg';
 import { displayName, tierOf } from './throne.js';
+import { currentTwist, titleSql } from './seasons.js';
 import { viewOf, type RunView, type StartResult } from './runs.js';
 
 export const DAILY_MIGRATIONS = [
@@ -81,7 +82,9 @@ export async function startDaily(pool: pg.Pool, userId: string, classId: string)
     // Yesterday's Daily Run, if left unfinished, ends where it stands.
     await client.query("UPDATE runs SET status = 'abandoned', updated_at = now() WHERE user_id = $1 AND kind = 'daily' AND status = 'active'", [userId]);
     const seed = await dailySeed(client, day);
+    const twist = await currentTwist(client);
     const run = newRun(seed, classId, {
+      ...(twist ? { twist } : {}),
       codex: JSON.parse(player.codex) as string[],
       hints: JSON.parse(player.hints) as Hints,
       daily: day,
@@ -135,7 +138,7 @@ export interface DailyEntry {
 /** The day's board: furthest round, then a crown, then who got there first. Display only. */
 export async function dailyBoard(pool: pg.Pool, day = today()): Promise<{ day: string; entries: DailyEntry[] }> {
   const rows = (await pool.query(
-    `SELECT r.id, r.class_id, r.best_round, r.crowns, r.status, u.name AS owner, u."isAnonymous" AS anon, p.anonymous AS hidden
+    `SELECT r.id, r.class_id, r.best_round, r.crowns, r.status, u.name AS owner, u."isAnonymous" AS anon, p.anonymous AS hidden, ${titleSql('p')}
      FROM runs r JOIN "user" u ON u.id = r.user_id JOIN players p ON p.user_id = r.user_id
      WHERE r.daily = $1 AND r.best_round > 0
      ORDER BY r.best_round DESC, r.crowns DESC, r.updated_at ASC LIMIT 50`,

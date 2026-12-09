@@ -4,7 +4,7 @@
  * point, and choose 1 of 3 chests. The whole run is plain JSON (save it after
  * every round, resume anywhere) and every random roll comes from the run's seed.
  */
-import { BUILD_DEFS, CLASSES, DEV_KINGS, MONSTERS, RELICS, SKILL_TREES, ZONES, classStats, encounter, exampleBuildAtLevel, packName, monsterBuild, monsterTraits, type ThroneTier } from './content.js';
+import { BUILD_DEFS, CLASSES, DEV_KINGS, MONSTERS, RELICS, SKILL_TREES, TWISTS, ZONES, classStats, encounter, exampleBuildAtLevel, packName, monsterBuild, monsterTraits, type ThroneTier, type Twist } from './content.js';
 import { backpackCharms, emptyInventory, equip, equippedGear, addToBackpack, removeFromBackpack, setRelicSlots, unequip, type EquipResult, type EquipSlot, type Inventory } from './inventory.js';
 import { BASES, RUNES, RUNEWORDS, SCROLLS, generateGear, gearToItem, makeRelic, makeRune, makeScroll, mergeDuplicateAffixes, pick, setBonusItems, skillBonuses, type GearInstance, type Loot } from './items.js';
 import { learnTornRecipe, pickHintTarget, socketRune, type Hints, type SocketResult } from './runes.js';
@@ -224,6 +224,8 @@ export interface RunState {
   rerolled?: number;
   /** The Daily Run's day (UTC, YYYY-MM-DD): the same seed for everyone that day, Ash only, no real Kings. */
   daily?: string;
+  /** The season's twist (online), an id in data/twists.json. */
+  twist?: string;
 }
 
 /** Soul stones a Hardcore run starts with (bible §3). */
@@ -236,7 +238,7 @@ export const REVEAL_AT: Record<number, number> = { 5: 3, 9: 7 };
 
 // ---------- starting a run ----------
 
-export function newRun(seed: RunSeed, classId: string, options: { codex?: string[]; hints?: Hints; hardcore?: boolean; fortune?: number; rerolls?: number; daily?: string } = {}): RunState {
+export function newRun(seed: RunSeed, classId: string, options: { codex?: string[]; hints?: Hints; hardcore?: boolean; fortune?: number; rerolls?: number; daily?: string; twist?: string } = {}): RunState {
   if (!CLASSES[classId]) throw new Error(`Unknown class: ${classId}`);
   const rng = new Rng(seedFromString(`${seed}:schedule`));
   const outer = pick(rng, Object.values(ZONES).filter((z) => z.stage === 'outer'));
@@ -264,6 +266,7 @@ export function newRun(seed: RunSeed, classId: string, options: { codex?: string
     ...(options.fortune ? { fortune: Math.min(MAX_FORTUNE, Math.max(0, options.fortune)) } : {}),
     ...(options.rerolls ? { rerolls: options.rerolls } : {}),
     ...(options.daily ? { daily: options.daily } : {}),
+    ...(options.twist && TWISTS[options.twist] ? { twist: options.twist } : {}),
   };
   addModifiers(new Rng(seedFromString(`${seed}:mods:1`)), state.schedule);
   state.chests = starterChests(state);
@@ -596,6 +599,13 @@ export function openChest(state: RunState, index: number): ActionResult & { loot
   return { ok: true, loot: chest.loot, soldForGold, recipe };
 }
 
+/** A sparkle level's rarity odds with the season's twist applied. */
+export function twistedRarities(sparkle: Sparkle, twist?: Twist): [Rarity, number][] {
+  const base = RARITY_WEIGHTS[sparkle];
+  if (!twist?.rarity) return base;
+  return base.map(([r, w]): [Rarity, number] => [r, w * (twist.rarity![r] ?? 1)]);
+}
+
 /** Rarity odds per sparkle level, as weights over common / magic / rare / set / unique / corrupted. */
 const RARITY_WEIGHTS: Record<Sparkle, [Rarity, number][]> = {
   0: [['common', 70], ['magic', 28], ['rare', 2]],
@@ -647,14 +657,17 @@ function weighted<T>(rng: Rng, options: [T, number][]): T {
 export const TORN_RECIPE_CHANCE = [0, 0, 0.15, 0.3, 0.5];
 
 /** The three chests after a fight; `bonus` brightens every chest (beating a champion or unique). */
-function rollChests(state: RunState, roundFought: number, bonus = 0): Chest[] {
+export function rollChests(state: RunState, roundFought: number, bonus = 0): Chest[] {
   const level = state.level;
   const relicIds = Object.keys(RELICS);
   const runeIds = Object.values(RUNES).filter((r) => r.levelReq <= level + 2).map((r) => r.id);
   const chests: Chest[] = [];
   for (let c = 0; c < 3; c++) {
     const rng = new Rng(seedFromString(`${state.seed}:chest:${roundFought}:${c}`));
-    const sparkle = Math.min(4, weighted(rng, sparkleWeights(state.fortune).map((w, i): [Sparkle, number] => [i as Sparkle, w])) + bonus) as Sparkle;
+    const twist = state.twist ? TWISTS[state.twist] : undefined;
+    const sparkleW = sparkleWeights(state.fortune).map((w, i) => (i === 0 ? w : w * (1 + (twist?.sparkle ?? 0))));
+    const sparkle = Math.min(4, weighted(rng, sparkleW.map((w, i): [Sparkle, number] => [i as Sparkle, w])) + bonus) as Sparkle;
+    const rarities = twistedRarities(sparkle, twist);
     const [min, max] = pileSize(roundFought);
     const count = min + Math.floor(rng.next() * (max - min + 1));
     const loot: Loot[] = [];
@@ -671,13 +684,13 @@ function rollChests(state: RunState, roundFought: number, bonus = 0): Chest[] {
       // Brighter chests sometimes hold items for later: found now, equippable a few levels on.
       const future = sparkle >= 2 && rng.chance(sparkle >= 3 ? 0.4 : 0.25) ? 2 + Math.floor(rng.next() * 5) : 0;
       const itemLevel = level + future;
-      loot.push(generateGear(rng, { itemLevel, rarity: weighted(rng, RARITY_WEIGHTS[sparkle]), classId: state.classId, uid: uid(state) }));
+      loot.push(generateGear(rng, { itemLevel, rarity: weighted(rng, rarities), classId: state.classId, uid: uid(state) }));
     }
     // Every chest holds at least one piece of gear the player can equip right now.
     if (!loot.some((l) => l.kind === 'gear' && l.levelReq <= level)) {
       let gear: GearInstance | undefined;
       for (let tries = 0; tries < 10 && !gear; tries++) {
-        const candidate = generateGear(rng, { itemLevel: level, rarity: weighted(rng, RARITY_WEIGHTS[sparkle]), classId: state.classId, uid: `t${tries}` });
+        const candidate = generateGear(rng, { itemLevel: level, rarity: weighted(rng, rarities), classId: state.classId, uid: `t${tries}` });
         if (candidate.levelReq <= level) gear = candidate;
       }
       gear ??= generateGear(rng, { itemLevel: level, rarity: 'common', classId: state.classId, uid: 'fallback' });
