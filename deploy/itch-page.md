@@ -33,7 +33,7 @@ game: it says only what is built and live.
 
 **Grimfall is a dark-fantasy auto-battler roguelite.** Pick one of six classes, choose a chest, gear up at camp, and watch your build fight. Every 12 rounds ends at the King's Throne.
 
-**The whole game is free to play in your browser.** Click **Play Grimfall** below: no account, no download.
+**The whole game is free to play in your browser:** [grimfall-cd9.pages.dev](https://grimfall-cd9.pages.dev). No account, no download.
 
 ## What $4.99 buys: Grimfall Online
 
@@ -74,7 +74,9 @@ Grimfall is in development. The online game is live and every feature above work
 ## How to play online
 
 1. Buy Grimfall Online and claim your key code on your purchase page.
-2. Click **Play Grimfall**, choose **Play online**, and sign in (or play as a guest and save it with a login later).
+2. Open [grimfall-cd9.pages.dev](https://grimfall-cd9.pages.dev), choose **Play online**, and sign in (or play as a guest and save it with a login later).
 3. Enter your key code.
+
+The server sleeps when nobody is playing, so the first visit can take about a minute to start.
 
 [Terms of Use](https://grimfall-cd9.pages.dev/legal/terms.html) · [Privacy Policy](https://grimfall-cd9.pages.dev/legal/privacy.html)
