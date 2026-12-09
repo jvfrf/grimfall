@@ -5,6 +5,14 @@ below, and the old MealzOnWheelz draft (project 5557368) is removed by the user.
 bottom is what the page shows (as saved on the old page 2026-12-09; there the free-game link points
 straight at the site, since the "Play Grimfall" file is only shown after buying).
 
+## Status of the move (2026-12-09)
+
+New page: https://jvfrf.itch.io/grimfall (project 5564495, draft). Done: title, tagline, description,
+classification, in development, paid $4.99, genre, tags, comments, cover, five screenshots in order,
+theme colours and banner. Still to do: the "Play Grimfall" external link (itch.io refuses uploads until
+the jvfrf account's email is verified), the 500 external keys (need the codes from the database), the
+AI disclosure and payout settings (the user's), BUY_URL on Render, then publishing.
+
 ## Page settings (copied from the MealzOnWheelz page, 2026-12-09)
 
 - Title: Grimfall · URL slug: grimfall
