@@ -27,7 +27,8 @@ step 7 (itch.io) can come later.
 | Database | Supabase project `grimfall` (organization "Grimfall", us-west-2) |
 | Code | github.com/jvfrf/grimfall, branch `main`: a push redeploys both the game and the server |
 | Keepalive | Cloudflare Worker `grimfall-keepalive`, daily at 09:17 UTC (made in the dashboard, same code as `deploy/keepalive/worker.js` with the address written in) |
-| Sales | https://mealzonwheelz.itch.io/grimfall (itch.io project 5557368): paid, $4.99 minimum, external keys of type Other |
+| Sales | https://mealzonwheelz.itch.io/grimfall (itch.io project 5557368): paid, $4.99 minimum, external keys of type Other, plus an external link "Play Grimfall" (itch.io only shows Buy Now when there is something to download) |
+| Press kit | https://grimfall-cd9.pages.dev/press/ : `cover.png` (630x500), `banner.png`, `1-boss-fight.png` to `5-skills.png`; the files live in `packages/client/web-public/press/` |
 
 **Passwords:** a browser will not copy out of a password box (the kind that
 shows dots), so Ctrl+C there silently copies nothing. Make the password up in a
