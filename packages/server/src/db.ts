@@ -22,7 +22,7 @@ export async function openDb(config: Config, opts: { embeddedDir?: string; memor
     const ssl = local ? undefined : config.databaseCa ? { ca: config.databaseCa } : { rejectUnauthorized: false };
     if (!local && !config.databaseCa) console.warn('DATABASE_CA is not set: the database connection is encrypted but its certificate is not checked');
     url.searchParams.delete('sslmode');
-    const pool = new pg.Pool({ connectionString: url.toString(), ssl, max: 5, idleTimeoutMillis: 30_000 });
+    const pool = new pg.Pool({ connectionString: url.toString(), ssl, max: 5, idleTimeoutMillis: 30_000, connectionTimeoutMillis: 15_000 });
     return { pool, close: () => pool.end() };
   }
   // Development and tests: Postgres compiled to WebAssembly, behind a local socket.
@@ -45,6 +45,20 @@ export async function openDb(config: Config, opts: { embeddedDir?: string; memor
       await lite.close();
     },
   };
+}
+
+/**
+ * Where DATABASE_URL points, without the password, for error messages:
+ * "postgres.abcd @ aws-0-us-east-1.pooler.supabase.com:5432".
+ */
+export function describeDatabase(databaseUrl?: string): string {
+  if (!databaseUrl) return 'the embedded database';
+  try {
+    const url = new URL(databaseUrl);
+    return `${decodeURIComponent(url.username) || '(no user)'} @ ${url.hostname}:${url.port || '5432'}`;
+  } catch {
+    return 'an address that is not a valid connection string (a # / ? or % in the password breaks it: reset the password to letters and digits)';
+  }
 }
 
 /** Grimfall's own tables. Each statement is safe to run again. */

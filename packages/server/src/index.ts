@@ -7,12 +7,21 @@ import { GAME_VERSION } from '@grimfall/core';
 import { createApp } from './app.js';
 import { makeAuth, migrateAuth } from './auth.js';
 import { readConfig } from './config.js';
-import { migrate, openDb } from './db.js';
+import { describeDatabase, migrate, openDb } from './db.js';
 
 const config = readConfig();
 const db = await openDb(config);
-await migrateAuth(config, db.pool);
-await migrate(db.pool);
+try {
+  await migrateAuth(config, db.pool);
+  await migrate(db.pool);
+} catch (err) {
+  const where = describeDatabase(config.databaseUrl);
+  console.error(`\nCan't use the database (${where}): ${err instanceof Error ? err.message : String(err)}`);
+  if (config.databaseUrl && !/pooler\.supabase\.com$/.test(new URL(config.databaseUrl).hostname)) {
+    console.error('DATABASE_URL should be Supabase\'s Session pooler string: its host ends in pooler.supabase.com (see DEPLOY.md, step 2).');
+  }
+  process.exit(1);
+}
 const app = createApp(config, db.pool, makeAuth(config, db.pool));
 
 const server = serve({ fetch: app.fetch, port: config.port, hostname: '0.0.0.0' }, (info) => {
