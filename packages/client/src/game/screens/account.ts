@@ -129,7 +129,7 @@ export function onlineHtml(): string {
     const unlock = me.ownsOnline
       ? ''
       : `<div class="acc-box">
-          <p>Grimfall Online is in early access: a one-time purchase that unlocks online runs on your account, on any device. Real Kings, seasons and Hardcore are added as they are built, at no extra cost. Enter your key code:</p>
+          <p>Grimfall Online is a one-time purchase (early access) that unlocks, on your account and any device: the King's Throne with real players' builds and your own Kings defending it while you're away, seasons and leaderboards, Hardcore, the Daily Run, and Renown, Fortune, Ash and the Ash shop. Everything added during early access comes at no extra cost. Enter your key code:</p>
           <div class="acc-row"><input id="acc-key" type="text" placeholder="GRIM-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" /><button class="primary" data-action="acc-redeem">Unlock</button></div>
           ${online.config?.buyUrl ? `<p class="small"><a href="${esc(online.config.buyUrl)}" target="_blank" rel="noopener">Buy Grimfall online on itch.io</a>: your key code comes with it.</p>` : ''}
         </div>`;
