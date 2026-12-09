@@ -210,6 +210,8 @@ export interface Build {
   aura?: string;
   /** Undead monsters take 50% more holy damage. */
   undead?: boolean;
+  /** A hero's skin (online cosmetic, data/skins.json): which sprites show them. Fights ignore it. */
+  skin?: string;
 }
 
 export type EventKind =

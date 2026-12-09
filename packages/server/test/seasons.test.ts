@@ -77,3 +77,39 @@ describe('the Ash shop', () => {
     expect(top.name).toBe('Mira, the Ashen');
   });
 });
+
+describe('skins in the Ash shop', () => {
+  it('sells only skins marked for sale, wears a bought one for its class, and new runs and Kings show it', async () => {
+    const { SKINS, partsOf } = await import('@grimfall/core');
+    const a = await owner();
+    const id = await userId(a);
+    await db.pool.query('UPDATE players SET ash = 1000 WHERE user_id = $1', [id]);
+    expect((await a.call('GET', '/api/shop')).json.skins.some((k: { id: string }) => k.id === 'skin_000')).toBe(false);
+    expect((await a.call('POST', '/api/shop/buy-skin', { id: 'skin_000' })).status).toBe(400);
+
+    SKINS.skin_000!.forSale = true;
+    try {
+      const listed = (await a.call('GET', '/api/shop')).json.skins.find((k: { id: string }) => k.id === 'skin_000');
+      expect(listed).toMatchObject({ classId: 'reaver', owned: false, worn: false });
+      expect((await a.call('POST', '/api/shop/buy-skin', { id: 'skin_000' })).status).toBe(200);
+      expect((await a.call('POST', '/api/shop/buy-skin', { id: 'skin_000' })).status).toBe(409);
+      const shop = (await a.call('GET', '/api/shop')).json;
+      expect(shop.ash).toBe(1000 - SKINS.skin_000!.price);
+      expect(shop.skins.find((k: { id: string }) => k.id === 'skin_000')).toMatchObject({ owned: true, worn: true });
+
+      // A Reaver run wears it (and its build carries it); another class doesn't.
+      const reaver = loadRun((await a.call('POST', '/api/runs', { classId: 'reaver', replace: true })).json.run.state);
+      expect(reaver.skin).toBe('skin_000');
+      expect(partsOf(reaver).skin).toBe('skin_000');
+      const templar = loadRun((await a.call('POST', '/api/runs', { classId: 'templar', replace: true })).json.run.state);
+      expect(templar.skin).toBeUndefined();
+
+      // Taken off, the class's own look comes back; it can't be worn on another class.
+      expect((await a.call('POST', '/api/shop/wear-skin', { classId: 'templar', id: 'skin_000' })).status).toBe(400);
+      expect((await a.call('POST', '/api/shop/wear-skin', { classId: 'reaver', id: null })).status).toBe(200);
+      expect(loadRun((await a.call('POST', '/api/runs', { classId: 'reaver', replace: true })).json.run.state).skin).toBeUndefined();
+    } finally {
+      SKINS.skin_000!.forSale = false;
+    }
+  });
+});

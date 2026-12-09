@@ -11,7 +11,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { CLASSES, DEV_PREFIX, GAME_VERSION, KING_POOL, Rng, currentOpponent, loadRun, newRun, saveRun, seedFromString, type Hints, type RunState, type ThroneCandidate } from '@grimfall/core';
 import type pg from 'pg';
 import { displayName, tierOf } from './throne.js';
-import { currentTwist, titleSql } from './seasons.js';
+import { currentTwist, titleSql, wornSkin } from './seasons.js';
 import { viewOf, type RunView, type StartResult } from './runs.js';
 
 export const DAILY_MIGRATIONS = [
@@ -83,8 +83,10 @@ export async function startDaily(pool: pg.Pool, userId: string, classId: string)
     await client.query("UPDATE runs SET status = 'abandoned', updated_at = now() WHERE user_id = $1 AND kind = 'daily' AND status = 'active'", [userId]);
     const seed = await dailySeed(client, day);
     const twist = await currentTwist(client);
+    const skin = await wornSkin(client, userId, classId);
     const run = newRun(seed, classId, {
       ...(twist ? { twist } : {}),
+      ...(skin ? { skin } : {}),
       codex: JSON.parse(player.codex) as string[],
       hints: JSON.parse(player.hints) as Hints,
       daily: day,

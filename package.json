@@ -35,6 +35,9 @@
     "characters:sheet": "node tools/sprites/characters-sheet.mjs pack",
     "characters:import": "node tools/sprites/characters-sheet.mjs import",
     "characters:revert": "node tools/sprites/characters-sheet.mjs revert",
+    "skins:new": "node tools/skins/new-skin.mjs",
+    "skins:add": "node tools/skins/add-skins.mjs",
+    "skins:status": "node tools/skins/add-skins.mjs --status",
     "keys:mint": "npm run keys:mint -w @grimfall/server --"
   }
 }

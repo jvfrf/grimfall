@@ -10,8 +10,9 @@ interface Worn {
 
 /** The sheet names for a hero, best first: armour tier with the weapon, then the armour tier alone
  * (the class's default weapon), then the lightest tier. `shield` names the layer drawn over the body,
- * when they carry a shield or a second weapon and the class has one for it. `suffix` picks a variant such as `_camp`. */
-export function heroSheets(classId: string, items: Worn[], suffix = ''): { body: string[]; shield?: string } {
+ * when they carry a shield or a second weapon and the class has one for it. `suffix` picks a variant such as `_camp`;
+ * `skin` (online cosmetic) puts that skin's sheets first. */
+export function heroSheets(classId: string, items: Worn[], suffix = '', skin?: string): { body: string[]; shield?: string } {
   const look = (slot: string) => {
     const it = items.find((i) => (slot === 'offHand' ? i.slot === 'offHand' || i.offHandWeapon : i.slot === slot && !i.offHandWeapon));
     return it?.baseId ? BASES[it.baseId] : undefined;
@@ -22,5 +23,6 @@ export function heroSheets(classId: string, items: Worn[], suffix = ''): { body:
   const body = [`${classId}_${armor}${suffix}`, `${classId}_light${suffix}`];
   if (main?.look) body.unshift(`${classId}_${armor}_${main.look}${suffix}`);
   const shield = off?.look && !main?.twoHanded ? `${classId}_${armor}_off_${off.look}${suffix}` : undefined;
-  return { body, shield };
+  // A skin's sheets are named skin_NNN_<sheet>: tried first, the class's own look if one isn't there (off-hand layers aren't skinned).
+  return { body: skin ? [...body.map((b) => `${skin}_${b}`), ...body] : body, shield };
 }

@@ -1,0 +1,65 @@
+{
+ "sheet": "skin_003_gravecaller_medium_dagger_camp",
+ "width": 1536,
+ "height": 1024,
+ "cell": 112,
+ "size": 368,
+ "frames": [
+  {
+   "facing": "front",
+   "anim": "idle",
+   "i": 0,
+   "x": 8,
+   "y": 136
+  },
+  {
+   "facing": "front",
+   "anim": "idle",
+   "i": 1,
+   "x": 392,
+   "y": 136
+  },
+  {
+   "facing": "front",
+   "anim": "idle",
+   "i": 2,
+   "x": 776,
+   "y": 136
+  },
+  {
+   "facing": "front",
+   "anim": "idle",
+   "i": 3,
+   "x": 1160,
+   "y": 136
+  },
+  {
+   "facing": "front",
+   "anim": "idle",
+   "i": 4,
+   "x": 8,
+   "y": 520
+  },
+  {
+   "facing": "front",
+   "anim": "idle",
+   "i": 5,
+   "x": 392,
+   "y": 520
+  },
+  {
+   "facing": "front",
+   "anim": "idle",
+   "i": 6,
+   "x": 776,
+   "y": 520
+  },
+  {
+   "facing": "front",
+   "anim": "idle",
+   "i": 7,
+   "x": 1160,
+   "y": 520
+  }
+ ]
+}

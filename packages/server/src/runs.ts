@@ -20,7 +20,7 @@ import {
 } from '@grimfall/core';
 import type pg from 'pg';
 import { prepareDailyThrone } from './daily.js';
-import { currentTwist } from './seasons.js';
+import { currentTwist, wornSkin } from './seasons.js';
 import { ASH, afterFight, beforeFight, currentSeason, fortuneOf, hasCrowned, nextSkill, prepareThrone, renownFor, renownLevel, type FightOutcome } from './throne.js';
 
 export const MAX_BATCH = 200;
@@ -66,7 +66,8 @@ export async function startRun(pool: pg.Pool, userId: string, classId: string, r
     const hints = JSON.parse(player.hints) as Hints;
     // Online lifetime rewards: Fortune from Renown, and one starter reroll per run (bible §3).
     const twist = await currentTwist(client);
-    const run = newRun(seed, classId, { codex, hints, hardcore, ...(twist ? { twist } : {}), fortune: fortuneOf(renownLevel(player.renown_xp ?? 0)), rerolls: 1 });
+    const skin = await wornSkin(client, userId, classId);
+    const run = newRun(seed, classId, { codex, hints, hardcore, ...(twist ? { twist } : {}), ...(skin ? { skin } : {}), fortune: fortuneOf(renownLevel(player.renown_xp ?? 0)), rerolls: 1 });
     const id = randomUUID();
     await client.query(
       'INSERT INTO runs (id, user_id, game_version, class_id, seed, state, hardcore, season) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',

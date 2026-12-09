@@ -19,6 +19,8 @@
  *   GET  /api/shop                    the Ash shop's titles, owned and worn
  *   POST /api/shop/buy                { id } buys a title with Ash (and wears it)
  *   POST /api/shop/wear               { id | null } wears an owned title, or none
+ *   POST /api/shop/buy-skin           { id } buys a skin with Ash (and wears it for its class)
+ *   POST /api/shop/wear-skin          { classId, id | null } wears an owned skin, or the class's own look
  *   GET  /api/me/export               a copy of everything kept about the player (JSON)
  *   POST /api/me/delete               { confirm: 'DELETE' } deletes the account and all its data
  *   *    /api/admin/*                 the admin page (ADMIN_USER_IDS only): stats, flags, find, rename, retire, season
@@ -35,7 +37,7 @@ import { board, boardBuild, parseBoardQuery } from './boards.js';
 import { dailyBoard, dailyInfo, startDaily } from './daily.js';
 import { deleteAccount, exportAccount } from './account.js';
 import { adminFind, adminFlags, adminNewSeason, adminRename, adminRetireKing, adminStats, type AdminResult } from './admin.js';
-import { buyTitle, rolloverIfDue, seasonInfo, shopView, wearTitle } from './seasons.js';
+import { buySkin, buyTitle, rolloverIfDue, wearSkin, seasonInfo, shopView, wearTitle } from './seasons.js';
 import { RENOWN, defenseReplay, fortuneOf, hasCrowned, kingHall, markNewsSeen, renownLevel, throneNews } from './throne.js';
 
 /** Renown as the profile shows it: level, progress to the next, and the Fortune it gives. */
@@ -220,6 +222,17 @@ export function createApp(config: Config, pool: pg.Pool, auth: Auth): Hono<Env> 
   app.post('/api/shop/wear', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     const result = await wearTitle(pool, c.get('userId'), typeof body.id === 'string' ? body.id : null);
+    return result.ok ? c.json({ ok: true }) : c.json({ error: result.reason }, result.status as 400);
+  });
+
+  app.post('/api/shop/buy-skin', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const result = await buySkin(pool, c.get('userId'), String(body.id ?? ''));
+    return result.ok ? c.json({ ok: true }) : c.json({ error: result.reason }, result.status as 400);
+  });
+  app.post('/api/shop/wear-skin', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const result = await wearSkin(pool, c.get('userId'), String(body.classId ?? ''), typeof body.id === 'string' ? body.id : null);
     return result.ok ? c.json({ ok: true }) : c.json({ error: result.reason }, result.status as 400);
   });
 

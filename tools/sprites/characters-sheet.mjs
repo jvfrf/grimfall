@@ -18,6 +18,11 @@
 //   prompt.txt            what to ask the image generator, with who the character is (characters.json)
 //   incoming/             drop the re-render here (PNG, or JPEG/WebP: python3 with Pillow converts those)
 //
+// Skins (data/skins.json, tools/skins/new-skin.mjs) have kits too: skin_NNN_<sheet>, made from the
+// class's own sheet, with the skin's name in the prompt. A skin's import needs no Blender frames: the
+// re-render becomes all of its frames (art/renders/skin_NNN_<sheet>/), and the skin is added to
+// art/sprites.json.
+//
 // The kit is made from the packed sheets in packages/client/src/sprites/, so it works anywhere the
 // game does. The import needs the Blender frames in art/renders/<name>/ (the cloud session has them):
 // it cuts each square out of the re-render, removes the background (a flat colour found at the picture's
@@ -46,6 +51,19 @@ const SPRITES_DIR = join(ROOT, 'packages', 'client', 'src', 'sprites');
 const RENDERS = join(ROOT, 'art', 'renders');
 const SPRITES = JSON.parse(readFileSync(join(ROOT, 'art', 'sprites.json'), 'utf8'));
 const WHO = JSON.parse(readFileSync(join(KITS, 'characters.json'), 'utf8'));
+const SKINS = JSON.parse(readFileSync(join(ROOT, 'data', 'skins.json'), 'utf8'));
+
+/** A skin's sheet (skin_NNN_<sheet>): its skin id and the class's own sheet it copies. */
+function skinOf(name) {
+  const m = /^(skin_\d{3})_(.+)$/.exec(name);
+  return m ? { skin: m[1], base: m[2] } : null;
+}
+
+/** The packed sheet a kit is drawn from: a skin's own once imported, else the class's. */
+function sourceSheet(name) {
+  const k = skinOf(name);
+  return k && !existsSync(join(SPRITES_DIR, `${name}.png`)) ? k.base : name;
+}
 
 const W = 1536;
 const H = 1024;
@@ -123,6 +141,11 @@ function sample(img, x, y) {
 
 /** Who the sheet shows, for the prompt. */
 function describe(name) {
+  const k = skinOf(name);
+  if (k) {
+    const skin = SKINS[k.skin];
+    return `${describe(k.base)}. Give this character a new look, "${skin?.name ?? k.skin}": new colours, materials and armour details, but the same build, silhouette, weapon and poses, so it still reads as the same class`;
+  }
   const camp = name.endsWith('_camp');
   const core = camp ? name.slice(0, -5) : name;
   const [cls, tier, ...rest] = core.split('_');
@@ -139,8 +162,9 @@ function makeKit(name) {
   const dir = join(KITS, name);
   if (existsSync(join(dir, 'layout.json')) && !FORCE) return false;
   mkdirSync(join(dir, 'incoming', 'done'), { recursive: true });
-  const { json, frames } = framesOf(name);
-  const sheet = readPng(readFileSync(join(SPRITES_DIR, `${name}.png`)));
+  const source = sourceSheet(name);
+  const { json, frames } = framesOf(source);
+  const sheet = readPng(readFileSync(join(SPRITES_DIR, `${source}.png`)));
   const lay = layoutFor(frames, json.cell);
   const ref = blank(W, H, [0, 0, 0, 255]);
   const guide = blank(W, H, [0, 0, 0, 255]);
@@ -224,7 +248,8 @@ function importKit(name) {
   const dir = join(KITS, name);
   if (!existsSync(join(dir, 'layout.json'))) throw new Error(`No kit for ${name}: npm run characters:sheet -- --set=${name}`);
   const renders = join(RENDERS, name);
-  if (!existsSync(join(renders, 'meta.json'))) throw new Error(`The Blender frames for ${name} aren't here (art/renders/${name}/): run the import where they are.`);
+  if (skinOf(name)) prepareSkin(name);
+  else if (!existsSync(join(renders, 'meta.json'))) throw new Error(`The Blender frames for ${name} aren't here (art/renders/${name}/): run the import where they are.`);
   const incoming = join(dir, 'incoming');
   const files = readdirSync(incoming).filter((f) => /\.(png|jpe?g|webp)$/i.test(f));
   if (!files.length) throw new Error(`Nothing in art/character-sheet/${name}/incoming/`);
@@ -241,7 +266,7 @@ function importKit(name) {
     mkdirSync(keep);
     for (const f of readdirSync(renders).filter((f) => f.endsWith('.png'))) copyFileSync(join(renders, f), join(keep, f));
   }
-  const before = readPng(readFileSync(join(SPRITES_DIR, `${name}.png`)));
+  const before = readPng(readFileSync(join(SPRITES_DIR, `${sourceSheet(name)}.png`)));
   const cell = lay.cell;
   for (const f of lay.frames) {
     // the square in the re-render
@@ -308,6 +333,28 @@ function importKit(name) {
   console.log(`${name}: imported ${lay.frames.length} frames from ${files[0]} (background ${bg.join(',')}, tolerance ${TOLERANCE}); before and after in art/character-sheet/${name}/import_preview.png`);
 }
 
+/** A skin's first import: its frames folder (meta.json from the class's own sheet) and its art/sprites.json entry. */
+function prepareSkin(name) {
+  const { base } = skinOf(name);
+  const renders = join(RENDERS, name);
+  if (!existsSync(join(renders, 'meta.json'))) {
+    const json = JSON.parse(readFileSync(join(SPRITES_DIR, `${base}.json`), 'utf8'));
+    const facings = [], anims = {};
+    for (const [key, { frames }] of Object.entries(json.rows)) {
+      const [facing, anim] = key.split(':');
+      if (!facings.includes(facing)) facings.push(facing);
+      anims[anim] = frames;
+    }
+    mkdirSync(renders, { recursive: true });
+    writeFileSync(join(renders, 'meta.json'), JSON.stringify({ cell: json.cell, anchor: json.anchor, facings, anims }, null, 1));
+  }
+  if (!SPRITES[name]) {
+    SPRITES[name] = { ...SPRITES[base] };
+    const line = (v) => JSON.stringify(v).replace(/":/g, '": ').replace(/,"/g, ', "');
+    writeFileSync(join(ROOT, 'art', 'sprites.json'), `{\n${Object.entries(SPRITES).map(([k, v]) => `  ${JSON.stringify(k)}: ${line(v)}`).join(',\n')}\n}\n`);
+  }
+}
+
 function revert(name) {
   const renders = join(RENDERS, name);
   const keep = join(renders, '_before_rerender');
@@ -320,10 +367,13 @@ function revert(name) {
 }
 
 const names = SET ?? characterSheets();
-for (const name of names) if (!SPRITES[name]) throw new Error(`No sprite named ${name} in art/sprites.json`);
+for (const name of names) {
+  const k = skinOf(name);
+  if (k ? !SKINS[k.skin] || !SPRITES[k.base] : !SPRITES[name]) throw new Error(`No sprite named ${name} in art/sprites.json${k ? ` (or no ${k.skin} in data/skins.json)` : ''}`);
+}
 if (MODE === 'pack') {
   let made = 0;
-  for (const name of names) if (existsSync(join(SPRITES_DIR, `${name}.png`)) && makeKit(name)) made++;
+  for (const name of names) if (existsSync(join(SPRITES_DIR, `${sourceSheet(name)}.png`)) && makeKit(name)) made++;
   console.log(`${made} kit${made === 1 ? '' : 's'} written to art/character-sheet/ (${names.length - made} already there or not packed yet; --force rewrites)`);
 } else if (MODE === 'import') {
   if (!SET) throw new Error('Name the sheet: npm run characters:import -- --set=<name>');

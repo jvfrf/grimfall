@@ -14,6 +14,7 @@ import relicsJson from '../../../data/relics.json';
 import setsJson from '../../../data/sets.json';
 import twistsJson from '../../../data/twists.json';
 import shopJson from '../../../data/shop.json';
+import skinsJson from '../../../data/skins.json';
 import gravecallerSkillsJson from '../../../data/skills/gravecaller.json';
 import huntressSkillsJson from '../../../data/skills/huntress.json';
 import pyromancerSkillsJson from '../../../data/skills/pyromancer.json';
@@ -106,6 +107,16 @@ export interface ShopTitle {
 }
 
 export const SHOP_TITLES = shopJson.titles as Record<string, ShopTitle>;
+
+/** A skin (data/skins.json): a class's whole look, sold for Ash once rendered (forSale). */
+export interface Skin {
+  name: string;
+  class: string;
+  price: number;
+  forSale: boolean;
+}
+
+export const SKINS = Object.fromEntries(Object.entries(skinsJson).filter(([id]) => !id.startsWith('_'))) as unknown as Record<string, Skin>;
 
 export const DEV_KINGS = kingsJson as unknown as Record<ThroneTier, { level: number; builds: string[] }>;
 

@@ -59,7 +59,7 @@ function campSprite(name: string, fps = 6): string {
 /** The player's camp figure: their armour tier and weapon, as in the arena (shields are left off in camp). */
 function playerSprite(run: RunState): string {
   const worn = Object.entries(run.inventory.equipped).map(([slot, it]) => ({ slot, baseId: it?.baseId }));
-  for (const name of [...heroSheets(run.classId, worn, '_camp').body, 'reaver_light_camp']) {
+  for (const name of [...heroSheets(run.classId, worn, '_camp', run.skin).body, 'reaver_light_camp']) {
     const html = campSprite(name, 6);
     if (html) return html;
   }

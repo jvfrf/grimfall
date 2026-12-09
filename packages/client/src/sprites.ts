@@ -51,32 +51,60 @@ export function loadSprites(): Promise<Art> {
     const backdrops = new Map<string, Texture>();
     for (const [path, json] of Object.entries(jsons)) {
       const name = path.replace(/^.*\//, '').replace(/\.json$/, '');
-      if (isCampArt(name)) continue; // the camp is drawn with plain HTML, not in the arena
-      const url = pngs[`./sprites/${name}.png`];
-      if (!url) continue;
-      try {
-        const texture = await Assets.load<Texture>({ src: url, parser: 'texture' });
-        texture.source.scaleMode = 'nearest';
-        if (json.type === 'backdrop') {
-          backdrops.set(name.replace(/^arena_/, ''), texture);
-          continue;
-        }
-        const frames = new Map<string, Texture[]>();
-        for (const [key, { row, frames: count }] of Object.entries(json.rows)) {
-          frames.set(
-            key,
-            Array.from({ length: count }, (_, i) => new Texture({ source: texture.source, frame: new Rectangle(i * json.cell, row * json.cell, json.cell, json.cell) })),
-          );
-        }
-        sheets.set(name, { cell: json.cell, anchor: { x: json.anchor[0] / json.cell, y: json.anchor[1] / json.cell }, top: json.top ?? 60, fps: json.fps, impact: json.impact ?? 0, frames });
-      } catch (err) {
-        // A missing or broken sheet falls back to the placeholder shapes.
-        console.warn(`Sprite sheet ${name} failed to load`, err);
-      }
+      if (isCampArt(name) || name.startsWith('skin_')) continue; // the camp is plain HTML; skins load when worn
+      await loadSheet(name, json, sheets, backdrops);
     }
     return { sheets, backdrops };
   })();
   return loading;
+}
+
+async function loadSheet(name: string, json: SheetJson, sheets: Map<string, SpriteSheet>, backdrops: Map<string, Texture>): Promise<void> {
+  const url = pngs[`./sprites/${name}.png`];
+  if (!url) return;
+  try {
+    const texture = await Assets.load<Texture>({ src: url, parser: 'texture' });
+    texture.source.scaleMode = 'nearest';
+    if (json.type === 'backdrop') {
+      backdrops.set(name.replace(/^arena_/, ''), texture);
+      return;
+    }
+    const frames = new Map<string, Texture[]>();
+    for (const [key, { row, frames: count }] of Object.entries(json.rows)) {
+      frames.set(
+        key,
+        Array.from({ length: count }, (_, i) => new Texture({ source: texture.source, frame: new Rectangle(i * json.cell, row * json.cell, json.cell, json.cell) })),
+      );
+    }
+    sheets.set(name, { cell: json.cell, anchor: { x: json.anchor[0] / json.cell, y: json.anchor[1] / json.cell }, top: json.top ?? 60, fps: json.fps, impact: json.impact ?? 0, frames });
+  } catch (err) {
+    // A missing or broken sheet falls back to the placeholder shapes.
+    console.warn(`Sprite sheet ${name} failed to load`, err);
+  }
+}
+
+const skinsLoaded = new Map<string, Promise<void>>();
+const skinsReady = new Set<string>();
+
+/** Loads a skin's arena sheets (skin_NNN_*) once, the first time a fighter wears it. */
+export function loadSkin(art: Art, skin: string): Promise<void> {
+  let p = skinsLoaded.get(skin);
+  if (!p) {
+    p = (async () => {
+      for (const [path, json] of Object.entries(jsons)) {
+        const name = path.replace(/^.*\//, '').replace(/\.json$/, '');
+        if (name.startsWith(`${skin}_`) && !isCampArt(name)) await loadSheet(name, json, art.sheets, art.backdrops);
+      }
+      skinsReady.add(skin);
+    })();
+    skinsLoaded.set(skin, p);
+  }
+  return p;
+}
+
+/** Whether a skin's sheets have finished loading (a skin without sheets yet counts once looked for). */
+export function skinIsLoaded(skin: string): boolean {
+  return skinsReady.has(skin);
 }
 
 /** The camp's art (its backdrop, its people, the player standing in camp) isn't loaded into the arena. */

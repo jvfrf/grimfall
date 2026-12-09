@@ -4,7 +4,7 @@
  * point, and choose 1 of 3 chests. The whole run is plain JSON (save it after
  * every round, resume anywhere) and every random roll comes from the run's seed.
  */
-import { BUILD_DEFS, CLASSES, DEV_KINGS, MONSTERS, RELICS, SKILL_TREES, TWISTS, ZONES, classStats, encounter, exampleBuildAtLevel, packName, monsterBuild, monsterTraits, type ThroneTier, type Twist } from './content.js';
+import { BUILD_DEFS, CLASSES, DEV_KINGS, MONSTERS, RELICS, SKILL_TREES, SKINS, TWISTS, ZONES, classStats, encounter, exampleBuildAtLevel, packName, monsterBuild, monsterTraits, type ThroneTier, type Twist } from './content.js';
 import { backpackCharms, emptyInventory, equip, equippedGear, addToBackpack, removeFromBackpack, setRelicSlots, unequip, type EquipResult, type EquipSlot, type Inventory } from './inventory.js';
 import { BASES, RUNES, RUNEWORDS, SCROLLS, generateGear, gearToItem, makeRelic, makeRune, makeScroll, mergeDuplicateAffixes, pick, setBonusItems, skillBonuses, type GearInstance, type Loot } from './items.js';
 import { learnTornRecipe, pickHintTarget, socketRune, type Hints, type SocketResult } from './runes.js';
@@ -226,6 +226,8 @@ export interface RunState {
   daily?: string;
   /** The season's twist (online), an id in data/twists.json. */
   twist?: string;
+  /** The skin the hero wears (online cosmetic, set when the run starts). */
+  skin?: string;
 }
 
 /** Soul stones a Hardcore run starts with (bible §3). */
@@ -238,7 +240,7 @@ export const REVEAL_AT: Record<number, number> = { 5: 3, 9: 7 };
 
 // ---------- starting a run ----------
 
-export function newRun(seed: RunSeed, classId: string, options: { codex?: string[]; hints?: Hints; hardcore?: boolean; fortune?: number; rerolls?: number; daily?: string; twist?: string } = {}): RunState {
+export function newRun(seed: RunSeed, classId: string, options: { codex?: string[]; hints?: Hints; hardcore?: boolean; fortune?: number; rerolls?: number; daily?: string; twist?: string; skin?: string } = {}): RunState {
   if (!CLASSES[classId]) throw new Error(`Unknown class: ${classId}`);
   const rng = new Rng(seedFromString(`${seed}:schedule`));
   const outer = pick(rng, Object.values(ZONES).filter((z) => z.stage === 'outer'));
@@ -267,6 +269,7 @@ export function newRun(seed: RunSeed, classId: string, options: { codex?: string
     ...(options.rerolls ? { rerolls: options.rerolls } : {}),
     ...(options.daily ? { daily: options.daily } : {}),
     ...(options.twist && TWISTS[options.twist] ? { twist: options.twist } : {}),
+    ...(options.skin && SKINS[options.skin]?.class === classId ? { skin: options.skin } : {}),
   };
   addModifiers(new Rng(seedFromString(`${seed}:mods:1`)), state.schedule);
   state.chests = starterChests(state);
@@ -724,6 +727,8 @@ export interface BuildParts {
   charms: GearInstance[];
   /** Slotted relics, by id. */
   relics: string[];
+  /** The skin worn (cosmetic), so a King looks as its owner made it. */
+  skin?: string;
 }
 
 /** A run's build parts. With keep, deep copies that can be stored (a King's snapshot). */
@@ -733,7 +738,7 @@ export function partsOf(state: RunState, keep = false): BuildParts {
     const loot = inv.backpack.find((p) => p.loot.uid === uid)?.loot;
     return loot?.kind === 'relic' ? [loot.relicId] : [];
   });
-  const parts = { classId: state.classId, level: state.level, skills: state.skills, equipped: inv.equipped, charms: backpackCharms(inv), relics };
+  const parts: BuildParts = { classId: state.classId, level: state.level, skills: state.skills, equipped: inv.equipped, charms: backpackCharms(inv), relics, ...(state.skin ? { skin: state.skin } : {}) };
   return keep ? structuredClone(parts) : parts;
 }
 
@@ -762,6 +767,7 @@ export function buildFromParts(parts: BuildParts, name?: string): Build {
     items: [...skillItems, ...gear, ...sets],
     relics,
     skills: parts.skills,
+    ...(parts.skin ? { skin: parts.skin } : {}),
   };
 }
 

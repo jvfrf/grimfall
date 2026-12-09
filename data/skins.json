@@ -1,0 +1,39 @@
+{
+  "_doc": "Skins (Ash shop). One entry per skin: name (shown in the shop), class, price (Ash), forSale (true once its sprites are rendered and imported). Edit names, prices and forSale by hand; new entries are added by tools/skins/new-skin.mjs.",
+  "skin_000": {
+    "name": "Bloodforged Reaver",
+    "class": "reaver",
+    "price": 300,
+    "forSale": false
+  },
+  "skin_001": {
+    "name": "Wildwood Huntress",
+    "class": "huntress",
+    "price": 300,
+    "forSale": false
+  },
+  "skin_002": {
+    "name": "Emberveil Pyromancer",
+    "class": "pyromancer",
+    "price": 300,
+    "forSale": false
+  },
+  "skin_003": {
+    "name": "Bone-white Gravecaller",
+    "class": "gravecaller",
+    "price": 300,
+    "forSale": false
+  },
+  "skin_004": {
+    "name": "Gilded Templar",
+    "class": "templar",
+    "price": 300,
+    "forSale": false
+  },
+  "skin_005": {
+    "name": "Nightshroud Shadowblade",
+    "class": "shadowblade",
+    "price": 300,
+    "forSale": false
+  }
+}

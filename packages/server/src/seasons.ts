@@ -11,7 +11,7 @@
  * shows beside the player's name on the leaderboards and to challengers.
  */
 import { randomInt } from 'node:crypto';
-import { SHOP_TITLES, TWISTS } from '@grimfall/core';
+import { CLASSES, SHOP_TITLES, SKINS, TWISTS } from '@grimfall/core';
 import type pg from 'pg';
 import { hasCrowned } from './throne.js';
 
@@ -33,6 +33,14 @@ export const SEASON_MIGRATIONS = [
     PRIMARY KEY (user_id, title_id)
   )`,
   `ALTER TABLE players ADD COLUMN IF NOT EXISTS title text`,
+  // Skins owned, and the one worn for each class ({ classId: skinId }).
+  `CREATE TABLE IF NOT EXISTS player_skins (
+    user_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+    skin_id text NOT NULL,
+    at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, skin_id)
+  )`,
+  `ALTER TABLE players ADD COLUMN IF NOT EXISTS skins text NOT NULL DEFAULT '{}'`,
 ];
 
 export interface SeasonInfo {
@@ -129,6 +137,8 @@ export interface ShopView {
   ash: number;
   worn: string | null;
   titles: { id: string; name: string; price: number | null; owned: boolean; locked: string | null }[];
+  /** Skins on sale (and any owned), with the one worn for each class. */
+  skins: { id: string; name: string; classId: string; price: number; owned: boolean; worn: boolean }[];
 }
 
 async function hasHardcoreCrown(client: pg.Pool | pg.PoolClient, userId: string): Promise<boolean> {
@@ -142,7 +152,7 @@ async function lockReason(client: pg.Pool | pg.PoolClient, userId: string, needs
 }
 
 export async function shopView(pool: pg.Pool, userId: string): Promise<ShopView> {
-  const player = (await pool.query('SELECT ash, title FROM players WHERE user_id = $1', [userId])).rows[0];
+  const player = (await pool.query('SELECT ash, title, skins FROM players WHERE user_id = $1', [userId])).rows[0];
   const owned = (await pool.query('SELECT title_id, name FROM player_titles WHERE user_id = $1 ORDER BY at', [userId])).rows as { title_id: string; name: string }[];
   const ownedIds = new Set(owned.map((o) => o.title_id));
   const titles: ShopView['titles'] = [];
@@ -151,7 +161,65 @@ export async function shopView(pool: pg.Pool, userId: string): Promise<ShopView>
   }
   // Earned titles (season placements) are owned, never sold.
   for (const o of owned) if (!SHOP_TITLES[o.title_id]) titles.push({ id: o.title_id, name: o.name, price: null, owned: true, locked: null });
-  return { ash: Number(player?.ash ?? 0), worn: player?.title ?? null, titles };
+  const ownedSkins = new Set(((await pool.query('SELECT skin_id FROM player_skins WHERE user_id = $1', [userId])).rows as { skin_id: string }[]).map((r) => r.skin_id));
+  const wornSkins = JSON.parse(player?.skins ?? '{}') as Record<string, string>;
+  const skins = Object.entries(SKINS)
+    .filter(([id, k]) => k.forSale || ownedSkins.has(id))
+    .map(([id, k]) => ({ id, name: k.name, classId: k.class, price: k.price, owned: ownedSkins.has(id), worn: wornSkins[k.class] === id }));
+  return { ash: Number(player?.ash ?? 0), worn: player?.title ?? null, titles, skins };
+}
+
+/** The skin a player wears for a class (one they own), for a new run. */
+export async function wornSkin(client: pg.Pool | pg.PoolClient, userId: string, classId: string): Promise<string | undefined> {
+  const row = (await client.query('SELECT skins FROM players WHERE user_id = $1', [userId])).rows[0];
+  const id = (JSON.parse(row?.skins ?? '{}') as Record<string, string>)[classId];
+  if (!id || SKINS[id]?.class !== classId) return undefined;
+  return (await client.query('SELECT 1 FROM player_skins WHERE user_id = $1 AND skin_id = $2', [userId, id])).rowCount ? id : undefined;
+}
+
+export async function buySkin(pool: pg.Pool, userId: string, skinId: string): Promise<ShopResult> {
+  const k = SKINS[skinId];
+  if (!k || !k.forSale) return { ok: false, status: 400, reason: 'No such skin for sale' };
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const player = (await client.query('SELECT owns_online, ash, skins FROM players WHERE user_id = $1 FOR UPDATE', [userId])).rows[0];
+    const fail = async (status: number, reason: string): Promise<ShopResult> => {
+      await client.query('ROLLBACK');
+      return { ok: false, status, reason };
+    };
+    if (!player?.owns_online) return await fail(403, 'The online game needs a key code');
+    if ((await client.query('SELECT 1 FROM player_skins WHERE user_id = $1 AND skin_id = $2', [userId, skinId])).rowCount) return await fail(409, 'You already have it');
+    if (Number(player.ash) < k.price) return await fail(402, 'Not enough Ash');
+    // Bought means worn, for its class, from the next run.
+    const worn = { ...(JSON.parse(player.skins ?? '{}') as Record<string, string>), [k.class]: skinId };
+    await client.query('UPDATE players SET ash = ash - $2, skins = $3 WHERE user_id = $1', [userId, k.price, JSON.stringify(worn)]);
+    await client.query('INSERT INTO player_skins (user_id, skin_id) VALUES ($1, $2)', [userId, skinId]);
+    await client.query('COMMIT');
+    return { ok: true };
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+/** Wears an owned skin for its class, or the class's own look again (skinId null). */
+export async function wearSkin(pool: pg.Pool, userId: string, classId: string, skinId: string | null): Promise<ShopResult> {
+  if (!CLASSES[classId]) return { ok: false, status: 400, reason: 'No such class' };
+  if (skinId !== null) {
+    if (SKINS[skinId]?.class !== classId) return { ok: false, status: 400, reason: 'That skin is for another class' };
+    if (!(await pool.query('SELECT 1 FROM player_skins WHERE user_id = $1 AND skin_id = $2', [userId, skinId])).rowCount) {
+      return { ok: false, status: 400, reason: 'You don\'t have that skin' };
+    }
+  }
+  const row = (await pool.query('SELECT skins FROM players WHERE user_id = $1', [userId])).rows[0];
+  const worn = JSON.parse(row?.skins ?? '{}') as Record<string, string>;
+  if (skinId) worn[classId] = skinId;
+  else delete worn[classId];
+  await pool.query('UPDATE players SET skins = $2 WHERE user_id = $1', [userId, JSON.stringify(worn)]);
+  return { ok: true };
 }
 
 export type ShopResult = { ok: true } | { ok: false; status: number; reason: string };

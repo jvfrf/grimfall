@@ -9,7 +9,7 @@
 import { MONSTERS, computeStats, monsterBuild, type Build, type DamageType, type FightResult, type SimEvent, type Team } from '@grimfall/core';
 import { AnimatedSprite, Application, Container, Graphics, Sprite, Text } from 'pixi.js';
 import { heroSheets } from './looks';
-import { loadSprites, type Art, type Facing, type SpriteSheet } from './sprites';
+import { loadSkin, loadSprites, skinIsLoaded, type Art, type Facing, type SpriteSheet } from './sprites';
 
 export const ARENA_WIDTH = 640;
 export const ARENA_HEIGHT = 360;
@@ -198,6 +198,14 @@ export class Arena {
 
   /** Starts replaying a fight. `left` and `right` must be the fighters the result was simulated with. */
   play(result: FightResult, left: Build, right: Team, options: PlayOptions = {}): void {
+    // A skin's sheets load the first time someone wears it; the fight starts once they're in.
+    const skins = [...new Set([left, ...(Array.isArray(right) ? right : [right])].flatMap((b) => (b.skin ? [b.skin] : [])))];
+    const missing = skins.filter((k) => !skinIsLoaded(k));
+    if (missing.length) {
+      this.finished = false;
+      void Promise.all(missing.map((k) => loadSkin(this.art, k))).then(() => this.play(result, left, right, options));
+      return;
+    }
     this.result = result;
     this.names = options.names ?? [result.summary[0].name, result.summary[1].name];
     this.rightList = Array.isArray(right) ? right : [right];
@@ -363,7 +371,7 @@ export class Arena {
   private sheetFor(build: Build): SpriteSheet | undefined {
     const monster = monsterId(build);
     if (monster) return this.art.sheets.get(monster);
-    for (const name of heroSheets(build.classId, build.items).body) {
+    for (const name of heroSheets(build.classId, build.items, '', build.skin).body) {
       const sheet = this.art.sheets.get(name);
       if (sheet) return sheet;
     }

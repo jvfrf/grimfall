@@ -776,3 +776,9 @@ button.reroll:hover { border-color: #e8c060; color: #f2dc9e; }
 .admin .acc-box table { width: 100%; font-size: 14px; }
 .admin .acc-row input { min-width: 0; flex: 1; }
 .admin { max-height: 680px; overflow-y: auto; }
+.shop-head { margin: 14px 0 2px; color: #e8c060; }
+.skin-grid { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.skin-card { display: flex; align-items: center; gap: 8px; border: 1px solid #4a3a28; padding: 4px 10px 4px 4px; text-align: left; }
+.skin-card.worn { border-color: #e8c060; }
+.skin-pic { display: block; background-repeat: no-repeat; background-position: 0 0; image-rendering: pixelated; }
+.skin-card button { padding: 2px 10px; font-size: 13px; margin-top: 4px; }
