@@ -84,6 +84,38 @@ async function refresh(): Promise<void> {
   }
 }
 
+/** The eye icons for the show/hide password button (open: shown; struck through: hidden). */
+const EYE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
+const EYE_OFF = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 3l18 18" stroke="currentColor" stroke-width="1.8"/></svg>';
+
+/** A password box with an eye button that shows or hides what was typed. */
+function passwordInput(id: string, placeholder: string, autocomplete: string): string {
+  return `<span class="pw-wrap"><input id="${id}" type="password" placeholder="${esc(placeholder)}" autocomplete="${autocomplete}" />` +
+    `<button type="button" class="pw-eye" data-pw-toggle="${id}" aria-label="Show password" aria-pressed="false" title="Show password">${EYE}</button></span>`;
+}
+
+// The eye buttons work on their own, wherever a password box is drawn.
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-pw-toggle]');
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const input = document.getElementById(btn.dataset.pwToggle ?? '') as HTMLInputElement | null;
+    if (!input) return;
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    btn.innerHTML = show ? EYE_OFF : EYE;
+    const label = show ? 'Hide password' : 'Show password';
+    btn.setAttribute('aria-label', label);
+    btn.title = label;
+    btn.setAttribute('aria-pressed', String(show));
+    input.focus();
+    const end = input.value.length;
+    input.setSelectionRange(end, end);
+  }, true);
+}
+
 function socialButtons(): string {
   const s = online.config?.signIn;
   return [
@@ -97,7 +129,7 @@ function passwordForm(signUpOnly: boolean): string {
   return `<div class="acc-form">
     ${signUpOnly ? '<input id="acc-name" type="text" placeholder="Display name" maxlength="32" autocomplete="nickname" />' : ''}
     <input id="acc-email" type="email" placeholder="Email" autocomplete="email" />
-    <input id="acc-pass" type="password" placeholder="Password (8 or more characters)" autocomplete="${signUpOnly ? 'new-password' : 'current-password'}" />
+    ${passwordInput('acc-pass', 'Password (8 or more characters)', signUpOnly ? 'new-password' : 'current-password')}
     <div class="acc-row">
       ${signUpOnly ? '' : '<button data-action="acc-sign-in">Sign in</button>'}
       <button data-action="acc-sign-up">${signUpOnly ? 'Save my account' : 'Create account'}</button>
@@ -121,8 +153,8 @@ function resetHtml(): string {
     <h1 class="logo small-logo">GRIMFALL ONLINE</h1>
     <p>Choose a new password for your account.</p>
     <div class="acc-form">
-      <input id="acc-new-pass" type="password" placeholder="New password (8 or more characters)" autocomplete="new-password" />
-      <input id="acc-new-pass2" type="password" placeholder="The new password again" autocomplete="new-password" />
+      ${passwordInput('acc-new-pass', 'New password (8 or more characters)', 'new-password')}
+      ${passwordInput('acc-new-pass2', 'The new password again', 'new-password')}
       <div class="acc-row"><button class="primary" data-action="acc-reset-save">Set my new password</button></div>
     </div>
     <div class="acc-row acc-foot"><button data-action="acc-reset-done">Cancel</button></div>
@@ -132,8 +164,8 @@ function resetHtml(): string {
 function changePasswordHtml(): string {
   return `<details class="acc-box small"><summary>Change my password</summary>
     <div class="acc-form">
-      <input id="acc-cur-pass" type="password" placeholder="Current password" autocomplete="current-password" />
-      <input id="acc-chg-pass" type="password" placeholder="New password (8 or more characters)" autocomplete="new-password" />
+      ${passwordInput('acc-cur-pass', 'Current password', 'current-password')}
+      ${passwordInput('acc-chg-pass', 'New password (8 or more characters)', 'new-password')}
       <div class="acc-row"><button data-action="acc-change-pass">Change it</button></div>
     </div></details>`;
 }
