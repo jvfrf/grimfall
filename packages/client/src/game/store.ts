@@ -14,6 +14,8 @@ const STATS_KEY = 'grimfall.stats';
 
 export interface Settings {
   fightSpeed: number;
+  /** Sound volumes (see audio.ts); missing until changed. */
+  audio?: import('../audio').Volumes;
 }
 
 /** Lifetime numbers for the title screen. Offline only; nothing here changes a run. */

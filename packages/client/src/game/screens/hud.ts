@@ -3,6 +3,7 @@
  * the soul-stone orb on the right, the relic belt and the panel buttons between
  * them, and the road's twelve rounds as the "experience" bar.
  */
+import { soundHtml } from './sound';
 import { RELIC_SLOTS, ROUNDS, START_SOUL_STONES, ZONES, computeStats, cycleOf, roundInCycle, runBuild, skillPointsLeft, type RunState } from '@grimfall/core';
 import { esc } from '../format';
 import { itemTile } from '../inventory';
@@ -123,7 +124,7 @@ export function mapTextHtml(run: RunState): string {
 export async function openMenu(): Promise<void> {
   const choice = await modal(
     'Grimfall',
-    '<p class="muted center">Your run is saved after every action. You can quit at any time and continue later.</p>',
+    `<p class="muted center">Your run is saved after every action. You can quit at any time and continue later.</p>${soundHtml()}`,
     [
       { label: 'Abandon run', value: 'abandon' },
       { label: 'Save and exit', value: 'quit' },

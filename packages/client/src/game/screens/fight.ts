@@ -6,6 +6,7 @@ import { roll } from '../act';
 import { ROUNDS, RELICS, currentOpponent, cycleOf, roundInCycle, fightGold, type RunState } from '@grimfall/core';
 import { Arena, type FloorTint } from '../../arena';
 import { spriteProgress } from '../../sprites';
+import { fightEndSound, fightStartSound } from '../sounds';
 import { esc } from '../format';
 import { nav } from '../nav';
 import { store } from '../store';
@@ -50,7 +51,9 @@ export async function startFight(run: RunState): Promise<void> {
   nav.left = 'seer';
   nav.right = 'inventory';
   nav.altar = { sacrifice: null, target: null };
-  nav.fight = { result: result.result, record: result.record, left, right, names: [left.name, o.name], round: o.round, ...(o.zone ? { zone: o.zone } : {}), ...(done.throne ? { throne: done.throne } : {}), ...before };
+  const prev = run.schedule.find((r) => r.round === o.round - 1);
+  const newZone = o.zone && o.zone !== 'throne' && prev?.zone !== o.zone ? o.zone : undefined;
+  nav.fight = { result: result.result, record: result.record, left, right, names: [left.name, o.name], round: o.round, role: o.role, ...(newZone ? { newZone } : {}), ...(o.zone ? { zone: o.zone } : {}), ...(done.throne ? { throne: done.throne } : {}), ...before };
   nav.view = 'fight';
   store.changed();
 }
@@ -152,6 +155,7 @@ export async function mountArena(): Promise<void> {
     creating ??= Arena.create(document.createElement('div'), { bars: false }).then((a) => {
       a.onFinish = () => {
         finished = true;
+        if (nav.fight) fightEndSound(nav.fight.result.winner === 0, nav.fight.left.classId, nav.fight.role ?? '');
         nav.render();
       };
       a.onHp = (side, hp, max) => {
@@ -182,6 +186,8 @@ export async function mountArena(): Promise<void> {
     finished = false;
     liveHp = [f.result.summary[0].maxHp, f.result.summary[0].maxHp, 1, 1];
     arena.play(f.result, f.left, f.right, { names: f.names, floor: floorFor(f.round), ...(f.zone ? { zone: f.zone } : {}) });
+    const a = arena;
+    fightStartSound(f.role ?? '', f.newZone, () => a.bossLine('intro'));
     nav.render();
   }
 }

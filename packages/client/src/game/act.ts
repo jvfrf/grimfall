@@ -14,6 +14,7 @@ import { applyAction, currentOpponent, isServerAction, opponentTeam, runBuild, t
 import type { ThroneOutcome } from './nav';
 import { doOnServer, online, record } from './online';
 import { store } from './store';
+import { actionSound, beforeAction } from './sounds';
 import { toast } from './ui';
 
 /** Both sides of a fight as they stood before it, for the fight screen to play it out. */
@@ -31,8 +32,10 @@ export interface Rolled<A extends Action> {
 
 export function act<A extends Action>(run: RunState, a: A): ActionResults[A['t']] {
   if (online.active && isServerAction(a, run)) throw new Error(`"${a.t}" is the server's to do: use roll()`);
+  const before = beforeAction(run, a);
   const result = applyAction(run, a);
   record(run, a);
+  actionSound(run, a, result, before);
   return result;
 }
 
@@ -53,7 +56,9 @@ export async function roll<A extends Action>(run: RunState, a: A): Promise<Rolle
   if (rolling) return null;
   rolling = true;
   try {
+    const before = beforeAction(run, a);
     const res = await doOnServer(run, a);
+    actionSound(store.run ?? run, a, res.result, before);
     return { result: res.result as ActionResults[A['t']], ...(res.fight ? { fight: res.fight } : {}), ...(res.throne ? { throne: res.throne } : {}) };
   } catch (err) {
     toast(err instanceof Error ? err.message : 'Something went wrong', 'error');

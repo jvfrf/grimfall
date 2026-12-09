@@ -1,4 +1,5 @@
 /** The title screen and class pick. */
+import { openSoundSettings } from './sound';
 import { CLASSES, SKILL_TREES, cycleOf } from '@grimfall/core';
 import { esc } from '../format';
 import { nav } from '../nav';
@@ -29,6 +30,7 @@ export function titleHtml(): string {
         ${saved ? `<button class="primary big" data-action="continue">Continue run<span class="small muted">Round ${saved.round} (cycle ${cycleOf(saved.round)}) · Level ${saved.level} · ${saved.soulStones} soul stone${saved.soulStones === 1 ? '' : 's'}</span></button>` : ''}
         <button class="${saved ? '' : 'primary '}big" data-action="new">New run</button>
         ${__ONLINE__ ? '<button class="big" data-action="online">Play online<span class="small muted">Early access: your runs on any device</span></button>' : ''}
+        <button data-action="sound">Sound</button>
         ${['playtest', 'share', 'web'].includes(import.meta.env.MODE) ? '' : '<a class="button" href="./viewer.html">Fight viewer (dev tool)</a>'}
       </div>
       <p class="muted small">${stats.runs} run${stats.runs === 1 ? '' : 's'} · ${stats.crowns} King${stats.crowns === 1 ? '' : 's'} dethroned · best round ${stats.bestRound || '–'} · ${found} runeword${found === 1 ? '' : 's'} in your Codex</p>
@@ -76,6 +78,9 @@ export async function onMenuClick(target: HTMLElement): Promise<boolean> {
   switch (action?.dataset.action) {
     case 'continue':
       if (store.resume()) nav.go('run');
+      return true;
+    case 'sound':
+      void openSoundSettings();
       return true;
     case 'online':
       await openOnline();

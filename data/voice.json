@@ -1,0 +1,514 @@
+{
+ "_doc": "Every spoken line, by cue (see data/audio.json). Line N of a cue is recorded as the file named by the cue with _N: voice.reaver.attack line 1 is audio/voice/reaver/attack_1.ogg. \"who\" describes the voice for casting; text in (brackets) is a direction, not a word to say.",
+ "cues": {
+  "voice.reaver.attack": [
+   "Hah!",
+   "Break!",
+   "Down you go!",
+   "Bleed!",
+   "Again!",
+   "Hrraagh!"
+  ],
+  "voice.reaver.hurt": [
+   "Hngh!",
+   "Is that all?",
+   "Ugh!",
+   "Rrgh, still standing.",
+   "Hah, a scratch."
+  ],
+  "voice.reaver.low_life": [
+   "Not... yet.",
+   "I have bled worse.",
+   "Hold, damn you. Hold!"
+  ],
+  "voice.reaver.death": [
+   "No... not... here...",
+   "Rraagh... ugh...",
+   "Tell them... I fought."
+  ],
+  "voice.reaver.victory": [
+   "Next.",
+   "Weak.",
+   "That was nothing.",
+   "Who else?"
+  ],
+  "voice.reaver.level_up": [
+   "Stronger.",
+   "I feel it in the blood.",
+   "More!"
+  ],
+  "voice.reaver.crowned": [
+   "The throne is mine. Let them come.",
+   "Kneel. All of you."
+  ],
+  "voice.reaver.run_start": [
+   "The moors stink of death. Good.",
+   "Let us begin the slaughter.",
+   "Three stones. Enough."
+  ],
+  "voice.huntress.attack": [
+   "Loose.",
+   "Got you.",
+   "Steady.",
+   "There.",
+   "Hold still."
+  ],
+  "voice.huntress.hurt": [
+   "Ah!",
+   "Tch.",
+   "Hnn!",
+   "Too close.",
+   "Careful, now."
+  ],
+  "voice.huntress.low_life": [
+   "Keep your distance...",
+   "One more shot. Just one.",
+   "Breathe. Aim."
+  ],
+  "voice.huntress.death": [
+   "The hunt... is over...",
+   "Ah... missed...",
+   "No..."
+  ],
+  "voice.huntress.victory": [
+   "Clean kill.",
+   "Easy prey.",
+   "Moving on.",
+   "Not even close."
+  ],
+  "voice.huntress.level_up": [
+   "Sharper.",
+   "My aim grows truer.",
+   "Good."
+  ],
+  "voice.huntress.crowned": [
+   "A crown for the hunter. Let them stalk me now.",
+   "I have taken bigger game."
+  ],
+  "voice.huntress.run_start": [
+   "Fresh tracks. Let's go.",
+   "Quiet. Something's out there.",
+   "The hunt begins."
+  ],
+  "voice.pyromancer.attack": [
+   "Burn!",
+   "Ignis!",
+   "Feel the heat!",
+   "Ashes!",
+   "Flame, take them!"
+  ],
+  "voice.pyromancer.hurt": [
+   "Ah!",
+   "How dare you!",
+   "Hss!",
+   "You'll pay for that.",
+   "Ngh!"
+  ],
+  "voice.pyromancer.low_life": [
+   "The fire... is fading...",
+   "Not like this!",
+   "Burn brighter. Burn!"
+  ],
+  "voice.pyromancer.death": [
+   "The flame... goes out...",
+   "No... no...",
+   "Ahh... embers..."
+  ],
+  "voice.pyromancer.victory": [
+   "Only ash remains.",
+   "Was that warm enough?",
+   "Crisp.",
+   "Beautiful."
+  ],
+  "voice.pyromancer.level_up": [
+   "The fire grows!",
+   "Yes... more power.",
+   "Hotter. Brighter."
+  ],
+  "voice.pyromancer.crowned": [
+   "Let the throne burn with my name on it.",
+   "A queen of cinders. Fitting."
+  ],
+  "voice.pyromancer.run_start": [
+   "Something here needs burning.",
+   "Let's light up the dark.",
+   "My hands are already warm."
+  ],
+  "voice.gravecaller.attack": [
+   "Wither.",
+   "Rot.",
+   "Your bones are mine.",
+   "Decay.",
+   "Rise... and fall."
+  ],
+  "voice.gravecaller.hurt": [
+   "Hmm.",
+   "Pain is... instructive.",
+   "Ah.",
+   "Mere flesh.",
+   "Tsk."
+  ],
+  "voice.gravecaller.low_life": [
+   "The grave... calls me too...",
+   "Not yet, old friends. Not yet.",
+   "Death... is patient."
+  ],
+  "voice.gravecaller.death": [
+   "At last... the quiet...",
+   "I go... to my servants...",
+   "Ahh..."
+  ],
+  "voice.gravecaller.victory": [
+   "Another for the pit.",
+   "Rest now.",
+   "You will serve me yet.",
+   "Silence."
+  ],
+  "voice.gravecaller.level_up": [
+   "The veil thins.",
+   "I hear them clearer now.",
+   "Deeper."
+  ],
+  "voice.gravecaller.crowned": [
+   "A throne of bones. How appropriate.",
+   "Even kings end in my care."
+  ],
+  "voice.gravecaller.run_start": [
+   "So many dead here. So many voices.",
+   "The grave is open. Let us walk.",
+   "Come, my patient ones."
+  ],
+  "voice.templar.attack": [
+   "For the Light!",
+   "Be judged!",
+   "Repent!",
+   "Fall!",
+   "By faith!"
+  ],
+  "voice.templar.hurt": [
+   "Ugh!",
+   "Light, shield me.",
+   "Hngh!",
+   "I endure.",
+   "My faith holds."
+  ],
+  "voice.templar.low_life": [
+   "Light... do not forsake me...",
+   "I will not yield!",
+   "Grant me strength..."
+  ],
+  "voice.templar.death": [
+   "Forgive me... I have failed...",
+   "Into the Light... I go...",
+   "Ahh..."
+  ],
+  "voice.templar.victory": [
+   "Judgement is done.",
+   "Rest in the Light.",
+   "Another evil purged.",
+   "Amen."
+  ],
+  "voice.templar.level_up": [
+   "I am made stronger.",
+   "The Light blesses me.",
+   "My oath deepens."
+  ],
+  "voice.templar.crowned": [
+   "I take this throne in His name.",
+   "Let the unworthy try to take it."
+  ],
+  "voice.templar.run_start": [
+   "Darkness ahead. I am ready.",
+   "Light, guide my hand.",
+   "The road to the throne begins."
+  ],
+  "voice.shadowblade.attack": [
+   "Too slow.",
+   "Here.",
+   "Behind you.",
+   "Snick.",
+   "Sleep."
+  ],
+  "voice.shadowblade.hurt": [
+   "Ah!",
+   "Lucky.",
+   "Tch!",
+   "Hmph.",
+   "Sloppy of me."
+  ],
+  "voice.shadowblade.low_life": [
+   "Getting... interesting...",
+   "Into the shadows. Now.",
+   "Don't... slip..."
+  ],
+  "voice.shadowblade.death": [
+   "Heh... caught me...",
+   "The shadows... close...",
+   "Ah..."
+  ],
+  "voice.shadowblade.victory": [
+   "Never saw it coming.",
+   "Messy.",
+   "Next contract.",
+   "Quiet again."
+  ],
+  "voice.shadowblade.level_up": [
+   "Quicker.",
+   "Sharper edges.",
+   "Nice."
+  ],
+  "voice.shadowblade.crowned": [
+   "A crown? I usually just take the purse.",
+   "Let them come for me. In the dark."
+  ],
+  "voice.shadowblade.run_start": [
+   "Let's get this done. Quietly.",
+   "Plenty of shadows here.",
+   "Time to work."
+  ],
+  "voice.boss.the_bonelord.intro": [
+   "Your bones will join my court.",
+   "Kneel before the Bonelord."
+  ],
+  "voice.boss.the_bonelord.phase": [
+   "Rise, my guards! Rise!",
+   "Bones... to me!"
+  ],
+  "voice.boss.the_bonelord.death": [
+   "My court... crumbles...",
+   "Dust... again..."
+  ],
+  "voice.boss.rotmother.intro": [
+   "Come to Mother, little one.",
+   "Such sweet, soft flesh..."
+  ],
+  "voice.boss.rotmother.phase": [
+   "My children! Feed!",
+   "Mother is hungry!"
+  ],
+  "voice.boss.rotmother.death": [
+   "My... children...",
+   "Mother... rots..."
+  ],
+  "voice.boss.tide_witch.intro": [
+   "The tide takes all.",
+   "Drown with the rest of them."
+  ],
+  "voice.boss.tide_witch.phase": [
+   "Rise from the deep, my drowned!",
+   "The storm answers me!"
+  ],
+  "voice.boss.tide_witch.death": [
+   "The tide... recedes...",
+   "Back... to the deep..."
+  ],
+  "voice.boss.rat_king.intro": [
+   "Mine! All mine! Hehehe!",
+   "The swarm is hungry, morsel."
+  ],
+  "voice.boss.rat_king.phase": [
+   "More teeth! More!",
+   "Frenzy, my lovelies, frenzy!"
+  ],
+  "voice.boss.rat_king.death": [
+   "No... my crown... my rats...",
+   "Squeee... eee..."
+  ],
+  "voice.boss.grimfang.intro": [
+   "(a long, chilling howl)",
+   "(a deep, rising snarl)"
+  ],
+  "voice.boss.grimfang.phase": [
+   "(a howl that calls the pack)",
+   "(a furious bark and snap)"
+  ],
+  "voice.boss.grimfang.death": [
+   "(a wounded whine)",
+   "(a last rattling growl)"
+  ],
+  "voice.boss.old_gullet.intro": [
+   "Hungry... always... hungry...",
+   "Old Gullet... eats... you..."
+  ],
+  "voice.boss.old_gullet.phase": [
+   "(a huge brine-spewing retch) Rise... drowned ones...",
+   "More... more... MORE!"
+  ],
+  "voice.boss.old_gullet.death": [
+   "Full... at last...",
+   "(a long, gurgling sigh)"
+  ],
+  "voice.boss.gravewarden.intro": [
+   "None leave the catacombs.",
+   "You are trespassing in the house of the dead."
+  ],
+  "voice.boss.gravewarden.phase": [
+   "Guards! To your warden!",
+   "The sentence is death."
+  ],
+  "voice.boss.gravewarden.death": [
+   "The gates... open...",
+   "My watch... ends..."
+  ],
+  "voice.boss.burning_abbot.intro": [
+   "Kneel and be purified!",
+   "The fire will cleanse your sins!"
+  ],
+  "voice.boss.burning_abbot.phase": [
+   "Brothers! Bring the flame!",
+   "Ash, shield your servant!"
+  ],
+  "voice.boss.burning_abbot.death": [
+   "The flame... abandons me...",
+   "Ashes... to ashes..."
+  ],
+  "voice.boss.bone_mother.intro": [
+   "Another little bone for my necklace.",
+   "Mother knows what lies beneath your skin."
+  ],
+  "voice.boss.bone_mother.phase": [
+   "Come, my hounds! Come to Mother!",
+   "Mother mends, child. Mother always mends."
+  ],
+  "voice.boss.bone_mother.death": [
+   "My bones... my beautiful bones...",
+   "Mother... breaks..."
+  ],
+  "voice.boss.pale_regent.intro": [
+   "You approach the throne uninvited.",
+   "Kneel, peasant, and freeze where you kneel."
+  ],
+  "voice.boss.pale_regent.phase": [
+   "My guard! Defend your regent!",
+   "Winter does not end. Neither do I."
+  ],
+  "voice.boss.pale_regent.death": [
+   "The throne... was never... mine...",
+   "Cold... so cold..."
+  ],
+  "voice.throne.pretender": [
+   "A pretender blocks your path.",
+   "One who would be king stands before you."
+  ],
+  "voice.throne.challenger": [
+   "A challenger rises to meet you.",
+   "Another claims the right to the throne."
+  ],
+  "voice.throne.king": [
+   "The King awaits. Kneel, or take the crown.",
+   "Before you sits the King of the Throne."
+  ],
+  "voice.throne.defeated": [
+   "The King has fallen!",
+   "The throne is empty. Claim it."
+  ],
+  "voice.merchant.greet": [
+   "Ah, a customer! Still breathing, too!",
+   "Gold for steel, steel for gold.",
+   "Look, but don't bleed on the goods."
+  ],
+  "voice.merchant.buy": [
+   "A fine choice!",
+   "Pleasure doing business.",
+   "That'll keep you alive. Probably."
+  ],
+  "voice.merchant.sell": [
+   "I'll take that off your hands.",
+   "Hmm, it's worth something.",
+   "Found that on a corpse, did you?"
+  ],
+  "voice.merchant.poor": [
+   "Come back with more gold, friend.",
+   "Credit? In this place? Ha!"
+  ],
+  "voice.gambler.greet": [
+   "Feeling lucky?",
+   "What's inside? Only one way to know.",
+   "Every box a mystery, darling."
+  ],
+  "voice.gambler.win": [
+   "Oh, the dice love you today.",
+   "Now that is a prize."
+  ],
+  "voice.gambler.lose": [
+   "Fortune is fickle, darling.",
+   "Better luck next time."
+  ],
+  "voice.seer.greet": [
+   "Bring me what you do not understand.",
+   "I see what hides in iron and stone."
+  ],
+  "voice.seer.identify": [
+   "Ah. Now I see it.",
+   "Its secrets are yours."
+  ],
+  "voice.seer.absorb": [
+   "One gives, the other grows.",
+   "Sacrifice brings strength."
+  ],
+  "voice.narrator.run_start": [
+   "Three soul stones. One road. And at its end, a throne.",
+   "Another soul walks the road to the throne."
+  ],
+  "voice.narrator.zone.blighted_moors": [
+   "The Blighted Moors. Where the dead do not stay buried."
+  ],
+  "voice.narrator.zone.sunken_catacombs": [
+   "The Sunken Catacombs. Cold water, colder graves."
+  ],
+  "voice.narrator.zone.rotwood": [
+   "The Rotwood. Every tree here is hungry."
+  ],
+  "voice.narrator.zone.drowned_village": [
+   "The Drowned Village. The tide never left."
+  ],
+  "voice.narrator.zone.ashen_monastery": [
+   "The Ashen Monastery. Their prayers still burn."
+  ],
+  "voice.narrator.zone.bone_pits": [
+   "The Bone Pits. All roads end here."
+  ],
+  "voice.narrator.boss": [
+   "A great evil stirs ahead.",
+   "Something old and terrible is waiting."
+  ],
+  "voice.narrator.throne": [
+   "The road climbs to the throne.",
+   "The throne is near. Its keepers are not kind."
+  ],
+  "voice.narrator.crowned": [
+   "A new King takes the throne. Let all who follow beware.",
+   "The crown is won. For now."
+  ],
+  "voice.narrator.run_over": [
+   "The last soul stone shatters. The road claims another.",
+   "And so the tale ends, as they all do, in the dark."
+  ],
+  "voice.narrator.daily": [
+   "Today's road is the same for every soul. Walk it well."
+  ]
+ },
+ "who": {
+  "reaver": "The Reaver: a hulking barbarian, male, 40s. Deep, gravelly, few words; violence is his language. Think a war-chief who has buried every friend.",
+  "huntress": "The Huntress: a lithe archer, female, late 20s. Calm, dry, precise; a hunter who never wastes a breath or an arrow.",
+  "pyromancer": "The Pyromancer: a fire sorceress, female, 30s. Intense, proud, a little too fond of burning things; a smile you can hear.",
+  "gravecaller": "The Gravecaller: a gaunt necromancer, male, ageless. Soft, hollow, unhurried; speaks to the dead more than the living. Never shouts.",
+  "templar": "The Templar: a holy warrior, male, 40s. Steady, solemn, battle-weary faith; prayers under his breath, steel in his voice.",
+  "shadowblade": "The Shadowblade: an assassin, female, early 30s. Low, quick, amused; a whisper from behind you. Cool even when hurt.",
+  "the_bonelord": "An ancient skeletal lord. Dry, rattling, echoing, slow; bones grinding in every word.",
+  "rotmother": "A bloated fungal matriarch. Wet, cooing, motherly and revolting; a lullaby gone rotten.",
+  "tide_witch": "A drowned sea witch. Hissing, layered, like a voice underwater; storms in her breath.",
+  "rat_king": "A swollen king of rats. Chittering, greedy, fast; squeaks and giggles between words.",
+  "grimfang": "A monstrous wolf; no words, only sound: a long howl, snarls, a dying whine. (Voice actor or animal sounds.)",
+  "old_gullet": "A huge drowned glutton. Deep, slow, bubbling, burping; every word a wet gulp.",
+  "gravewarden": "A cold undead warden. Iron and frost, formal, a jailer reading a sentence.",
+  "burning_abbot": "A fanatic abbot wreathed in fire. Booming sermon, mad with zeal; crackling flames.",
+  "bone_mother": "A crone of bone and sinew. Cackling, crooning, spiteful; brittle and wet at once.",
+  "pale_regent": "The undead regent of the throne road. Regal, icy, contemptuous; a whisper that fills a hall.",
+  "herald": "The Herald of the throne: an old, grand voice announcing who sits on the throne; ceremonial, ominous. (One actor for all throne lines.)",
+  "merchant": "The merchant: a stout, cheerful trader, male, 50s, too happy given where he is. Warm, quick, always selling.",
+  "gambler": "The gambler: a sly hooded figure, female, 40s. Purring, teasing, delighted by risk.",
+  "seer": "The Seer: a blind old woman, ancient, calm, knowing. Speaks slowly, as if seeing far away.",
+  "narrator": "The narrator: a deep, weathered voice, the storyteller of Grimfall. Slow, grave, a little sorrowful. Like a tale told by a dying fire."
+ }
+}

@@ -1,0 +1,202 @@
+/**
+ * When the game makes sounds outside a fight (the arena plays its own): what an action does (buy,
+ * equip, open a chest…), what changed in the run (a level, gold, a runeword, a crown), which panel
+ * opened (the merchant greets you), and the music for the screen. Cues and files: data/audio.json.
+ */
+import type { Action, RunState } from '@grimfall/core';
+import { ambience, music, play } from '../audio';
+import { nav } from './nav';
+import { store } from './store';
+
+
+type Rarity = 'common' | 'magic' | 'rare' | 'set' | 'unique' | 'corrupted';
+const RARITY_ORDER: Rarity[] = ['common', 'magic', 'rare', 'set', 'unique', 'corrupted'];
+
+function bestRarity(loot: unknown): Rarity | undefined {
+  if (!Array.isArray(loot)) return undefined;
+  let best: Rarity | undefined;
+  for (const l of loot as { kind?: string; rarity?: Rarity }[]) {
+    if (l.kind !== 'gear' || !l.rarity) continue;
+    if (!best || RARITY_ORDER.indexOf(l.rarity) > RARITY_ORDER.indexOf(best)) best = l.rarity;
+  }
+  return best;
+}
+
+const WEAPON_SLOTS = new Set(['mainHand', 'offHand']);
+const JEWEL_SLOTS = new Set(['ring1', 'ring2', 'amulet', 'charm']);
+
+/** Captured before an action, for sounds that depend on what was there (the chest's sparkle). */
+export function beforeAction(run: RunState, a: Action): { sparkle?: number } {
+  if (a.t === 'open') return { sparkle: run.chests[a.index]?.sparkle };
+  return {};
+}
+
+/** The sound of an action the player took, once it is done. */
+export function actionSound(run: RunState, a: Action, result: unknown, before: { sparkle?: number } = {}): void {
+  const r = result as { ok?: boolean; reason?: string; loot?: unknown; item?: { rarity?: Rarity }; gear?: { rarity?: Rarity } } | undefined;
+  if (r && r.ok === false) {
+    if ((a.t === 'buy' || a.t === 'gamble' || a.t === 'gambleRune' || a.t === 'buyback') && /gold/i.test(r.reason ?? '')) play('voice.merchant.poor');
+    else play('ui.error');
+    return;
+  }
+  switch (a.t) {
+    case 'learn':
+      play('skill.learn');
+      return;
+    case 'equip': {
+      const slot = a.slot ?? Object.entries(run.inventory.equipped).find(([, g]) => g?.uid === a.uid)?.[0] ?? '';
+      play(WEAPON_SLOTS.has(slot) ? 'ui.equip.weapon' : JEWEL_SLOTS.has(slot) ? 'ui.equip.jewel' : 'ui.equip.armor');
+      return;
+    }
+    case 'unequip':
+      play('ui.pickup');
+      return;
+    case 'relics':
+      play('ui.equip.jewel');
+      return;
+    case 'move':
+    case 'sort':
+      play('ui.drop');
+      return;
+    case 'discard':
+      play('ui.discard');
+      return;
+    case 'socket':
+      play('socket.rune');
+      return;
+    case 'scroll':
+      play('scroll.use');
+      return;
+    case 'open': {
+      play(`chest.open.${before.sparkle ?? 0}`);
+      const best = bestRarity(r?.loot);
+      if (best) setTimeout(() => play(`loot.${best}`), 450);
+      return;
+    }
+    case 'buy':
+    case 'buyback':
+      play('merchant.buy');
+      play('voice.merchant.buy');
+      return;
+    case 'sell':
+      play('merchant.sell');
+      play('voice.merchant.sell');
+      return;
+    case 'identify':
+      play('identify');
+      play('voice.seer.identify');
+      return;
+    case 'absorb':
+      play('altar.absorb');
+      play('voice.seer.absorb');
+      return;
+    case 'gamble':
+    case 'gambleRune': {
+      play('gamble.roll');
+      const got = r?.item?.rarity ?? r?.gear?.rarity ?? bestRarity(r?.loot);
+      if (got) setTimeout(() => play(RARITY_ORDER.indexOf(got) >= 2 ? 'voice.gambler.win' : 'voice.gambler.lose'), 500);
+      return;
+    }
+    case 'reroll':
+      play('chest.reroll');
+      return;
+    default:
+      return;
+  }
+}
+
+// ---------- what changed since the last screen drawn ----------
+
+interface Seen {
+  run: RunState | null;
+  level: number;
+  gold: number;
+  codex: number;
+  crowns: number;
+  phase: string;
+  left: string | null;
+  view: string;
+}
+
+let seen: Seen | null = null;
+
+/** Called after every redraw: music for the screen, and sounds for what changed in the run. */
+export function afterRender(): void {
+  const run = store.run;
+  const view = nav.view;
+  // Music by screen (the fight screen sets its own when the fight starts).
+  if (view === 'title' || view === 'classPick' || view === 'online' || !run) {
+    music('music.title');
+    ambience(null);
+  } else if (view !== 'fight') {
+    if (run.phase === 'ended') {
+      music(null);
+      ambience(null);
+    } else {
+      music('music.camp');
+      ambience('ambience.camp');
+    }
+  }
+
+  const now: Seen = {
+    run,
+    level: run?.level ?? 0,
+    gold: run?.gold ?? 0,
+    codex: run?.codex.length ?? 0,
+    crowns: run?.crowns ?? 0,
+    phase: run?.phase ?? '',
+    left: nav.left ?? null,
+    view,
+  };
+  const was = seen;
+  seen = now;
+  if (!run || !was) return;
+  if (was.run !== run) {
+    // A new run (or a run continued): the narrator and the hero, only for a run just begun.
+    if (run.phase === 'starter' && run.history.length === 0 && run.round <= 1) {
+      play(run.daily ? 'voice.narrator.daily' : 'voice.narrator.run_start', { always: true });
+      setTimeout(() => play(`voice.${run.classId}.run_start`, { always: true }), 4500);
+    }
+    return;
+  }
+  if (now.level > was.level) {
+    play('stinger.level_up');
+    play(`voice.${run.classId}.level_up`);
+  }
+  if (now.gold > was.gold && view !== 'fight') play('gold.gain');
+  if (now.codex > was.codex) play('runeword.forged');
+  if (now.crowns > was.crowns) {
+    play('stinger.crown');
+    play(`voice.${run.classId}.crowned`, { always: true });
+    setTimeout(() => play('voice.narrator.crowned', { always: true }), 3500);
+  }
+  if (now.phase === 'ended' && was.phase !== 'ended') {
+    play('stinger.run_over');
+    setTimeout(() => play('voice.narrator.run_over', { always: true }), 2000);
+  }
+  if (now.left !== was.left && now.left) {
+    play('ui.open');
+    if (now.left === 'merchant') play('voice.merchant.greet');
+    if (now.left === 'gambler') play('voice.gambler.greet');
+    if (now.left === 'seer') play('voice.seer.greet');
+  } else if (!now.left && was.left) play('ui.close');
+}
+
+/** A fight begins: its music, and who speaks first (a boss, the throne's herald, the narrator). */
+export function fightStartSound(role: string, zoneFirst: string | undefined, bossLine: () => void): void {
+  const throne = role === 'pretender' || role === 'challenger' || role === 'king';
+  music(throne ? 'music.throne' : role === 'boss' || role === 'elite' ? 'music.boss' : 'music.fight');
+  ambience(null);
+  if (throne) play(`voice.throne.${role}`, { always: true });
+  else if (role === 'boss' || role === 'elite') {
+    play('voice.narrator.boss', { always: true });
+    setTimeout(bossLine, 2500);
+  } else if (zoneFirst) play(`voice.narrator.zone.${zoneFirst}`, { always: true });
+}
+
+/** A fight ends: a short sting, and the hero (or the throne's herald) has a word. */
+export function fightEndSound(won: boolean, classId: string, role: string): void {
+  play(won ? 'stinger.victory' : 'stinger.defeat', { always: true });
+  if (won && role === 'king') setTimeout(() => play('voice.throne.defeated', { always: true }), 1200);
+  else if (won) setTimeout(() => play(`voice.${classId}.victory`), 900);
+}

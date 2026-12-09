@@ -1,0 +1,1815 @@
+{
+ "_doc": "Every moment in the game that can make a sound (a cue), and how it plays. A cue plays the files named after it in packages/client/src/audio/: cue a.b.c plays audio/a/b/c.ogg, or picks at random from c_1.ogg, c_2.ogg, … (ogg, mp3, wav or m4a). A cue with no files is silent. bus: music, ambience, sfx, ui or voice (each has its own volume slider). volume 0-1. pitch: random pitch spread (0.05 = ±5%). chance: how often it plays (0-1). cooldownMs: the least time between two plays. loop: repeats (music, ambience). fallback: another cue to play when this one has no files. Voice cues list how many lines they have in data/voice.json.",
+ "defaultWeapon": {
+  "reaver": "axe",
+  "huntress": "bow",
+  "pyromancer": "staff",
+  "gravecaller": "wand",
+  "templar": "mace",
+  "shadowblade": "katar"
+ },
+ "monsterSwing": {
+  "fallen_ghoul": "claw",
+  "bone_archer": "bow",
+  "blighted_brute": "maul",
+  "the_bonelord": "sword",
+  "fallen_runt": "claw",
+  "plague_rat": "bite",
+  "skeleton_guard": "sword",
+  "gravewarden": "sword",
+  "rotwood_wolf": "bite",
+  "fungal_shambler": "claw",
+  "drowned_thrall": "claw",
+  "drowned_harpooner": "javelin",
+  "rotmother": "claw",
+  "tide_witch": "staff",
+  "ash_monk": "unarmed",
+  "flame_zealot": "staff",
+  "grave_hound": "bite",
+  "corpse_hulk": "maul",
+  "burning_abbot": "staff",
+  "bone_mother": "claw",
+  "rat_king": "bite",
+  "grimfang": "bite",
+  "old_gullet": "maul",
+  "pale_regent": "staff"
+ },
+ "cues": {
+  "music.title": {
+   "bus": "music",
+   "what": "Title screen: slow, dark, a lone low string or choir over a drone. 1-2 min loop.",
+   "loop": true,
+   "volume": 0.7
+  },
+  "music.camp": {
+   "bus": "music",
+   "what": "Camp between fights: quiet, melancholy, warm; acoustic guitar or lute by a fire. 2-3 min loop.",
+   "loop": true,
+   "volume": 0.6
+  },
+  "music.fight": {
+   "bus": "music",
+   "what": "Regular fights: driving dark percussion and low strings, tense but not epic. 1-2 min loop.",
+   "loop": true,
+   "volume": 0.55
+  },
+  "music.boss": {
+   "bus": "music",
+   "what": "Boss and elite fights: heavier, choir, big drums. 1-2 min loop.",
+   "loop": true,
+   "volume": 0.6
+  },
+  "music.throne": {
+   "bus": "music",
+   "what": "Throne fights (rounds 10-12): regal and ominous, brass and choir, a coronation turned sinister. Loop.",
+   "loop": true,
+   "volume": 0.6
+  },
+  "ambience.camp": {
+   "bus": "ambience",
+   "what": "Campfire crackle with distant wind and the odd crow. Seamless loop.",
+   "loop": true,
+   "volume": 0.5
+  },
+  "stinger.victory": {
+   "bus": "sfx",
+   "what": "Short triumphant sting at a won fight (2-3 s).",
+   "volume": 0.8
+  },
+  "stinger.defeat": {
+   "bus": "sfx",
+   "what": "Short grim sting when a fight is lost and a soul stone breaks (2-3 s).",
+   "volume": 0.8
+  },
+  "stinger.crown": {
+   "bus": "sfx",
+   "what": "Crowned King: bells and a choir swell (4-6 s).",
+   "volume": 0.9
+  },
+  "stinger.run_over": {
+   "bus": "sfx",
+   "what": "The run ends: a deep toll of a bell, fading (4 s).",
+   "volume": 0.9
+  },
+  "stinger.level_up": {
+   "bus": "sfx",
+   "what": "Level up: a bright rising shimmer (1-2 s).",
+   "volume": 0.8
+  },
+  "ui.click": {
+   "bus": "ui",
+   "what": "Button press: a soft leather or wood tap.",
+   "volume": 0.5,
+   "pitch": 0.04,
+   "cooldownMs": 40
+  },
+  "ui.open": {
+   "bus": "ui",
+   "what": "A panel opens: page turn or a chest lid lifting slightly.",
+   "volume": 0.5
+  },
+  "ui.close": {
+   "bus": "ui",
+   "what": "A panel closes: a soft thud.",
+   "volume": 0.4
+  },
+  "ui.error": {
+   "bus": "ui",
+   "what": "Not allowed: a dull wooden knock.",
+   "volume": 0.5
+  },
+  "ui.pickup": {
+   "bus": "ui",
+   "what": "Pick up an item in the inventory: cloth and metal rustle.",
+   "volume": 0.6,
+   "pitch": 0.05
+  },
+  "ui.drop": {
+   "bus": "ui",
+   "what": "Put an item down in the inventory.",
+   "volume": 0.6,
+   "pitch": 0.05
+  },
+  "ui.equip.armor": {
+   "bus": "ui",
+   "what": "Equip body armour, helm, gloves or boots: chainmail and leather.",
+   "volume": 0.7,
+   "pitch": 0.05
+  },
+  "ui.equip.weapon": {
+   "bus": "ui",
+   "what": "Equip a weapon or shield: steel drawn / grip.",
+   "volume": 0.7,
+   "pitch": 0.05
+  },
+  "ui.equip.jewel": {
+   "bus": "ui",
+   "what": "Equip a ring, amulet or charm: small jewellery clink.",
+   "volume": 0.6,
+   "pitch": 0.05
+  },
+  "ui.discard": {
+   "bus": "ui",
+   "what": "Throw an item away: thud into the dirt.",
+   "volume": 0.6
+  },
+  "chest.open.0": {
+   "bus": "sfx",
+   "what": "Opening a chest that sparkles dull, a plain wooden creak.",
+   "volume": 0.85
+  },
+  "chest.open.1": {
+   "bus": "sfx",
+   "what": "Opening a chest that sparkles faint, a creak and a small glint.",
+   "volume": 0.85
+  },
+  "chest.open.2": {
+   "bus": "sfx",
+   "what": "Opening a chest that sparkles glowing, a creak and a soft chime.",
+   "volume": 0.85
+  },
+  "chest.open.3": {
+   "bus": "sfx",
+   "what": "Opening a chest that sparkles bright, a heavy lid and a rising chime.",
+   "volume": 0.85
+  },
+  "chest.open.4": {
+   "bus": "sfx",
+   "what": "Opening a chest that sparkles radiant, a heavy lid, a burst of light and a choir note.",
+   "volume": 0.85
+  },
+  "loot.common": {
+   "bus": "sfx",
+   "what": "Loot reveal, a plain item lands.",
+   "volume": 0.8
+  },
+  "loot.magic": {
+   "bus": "sfx",
+   "what": "Loot reveal, a blue item: a light magical ring.",
+   "volume": 0.8
+  },
+  "loot.rare": {
+   "bus": "sfx",
+   "what": "Loot reveal, a yellow item: a bright chime.",
+   "volume": 0.8
+  },
+  "loot.set": {
+   "bus": "sfx",
+   "what": "Loot reveal, a green set item: a mystical swell.",
+   "volume": 0.8
+  },
+  "loot.unique": {
+   "bus": "sfx",
+   "what": "Loot reveal, a gold unique: a heavy, rich chime.",
+   "volume": 0.8
+  },
+  "loot.corrupted": {
+   "bus": "sfx",
+   "what": "Loot reveal, a corrupted item: a dark, wrong-sounding hiss and growl.",
+   "volume": 0.8
+  },
+  "gold.gain": {
+   "bus": "sfx",
+   "what": "Gold gained: coins pouring into a pouch.",
+   "volume": 0.7,
+   "pitch": 0.05
+  },
+  "merchant.buy": {
+   "bus": "sfx",
+   "what": "Buying from the merchant: coins counted onto a counter.",
+   "volume": 0.7
+  },
+  "merchant.sell": {
+   "bus": "sfx",
+   "what": "Selling to the merchant: coins dropped into your hand.",
+   "volume": 0.7
+  },
+  "gamble.roll": {
+   "bus": "sfx",
+   "what": "Gambling: a mystery box shaken and unlatched.",
+   "volume": 0.8
+  },
+  "identify": {
+   "bus": "sfx",
+   "what": "The Seer identifies an item: a whispered magical shimmer.",
+   "volume": 0.8
+  },
+  "altar.absorb": {
+   "bus": "sfx",
+   "what": "The altar absorbs an item into another: a deep magical draw and a pulse.",
+   "volume": 0.85
+  },
+  "scroll.use": {
+   "bus": "sfx",
+   "what": "Reading a scroll: parchment unrolled and a magic flare.",
+   "volume": 0.8
+  },
+  "socket.rune": {
+   "bus": "sfx",
+   "what": "Socketing a rune: stone clicking into metal.",
+   "volume": 0.8
+  },
+  "runeword.forged": {
+   "bus": "sfx",
+   "what": "A runeword completes: runes resonating, a bright magical chord.",
+   "volume": 0.9
+  },
+  "skill.learn": {
+   "bus": "sfx",
+   "what": "Learning a skill: a page of a tome glowing, a soft rise.",
+   "volume": 0.8
+  },
+  "chest.reroll": {
+   "bus": "sfx",
+   "what": "Rerolling the starter chests: chests shuffled and dragged.",
+   "volume": 0.8
+  },
+  "swing.axe": {
+   "bus": "sfx",
+   "what": "An attack starts: an axe chopping the air.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "cooldownMs": 50
+  },
+  "swing.great_axe": {
+   "bus": "sfx",
+   "what": "An attack starts: a two-handed axe, heavy and slow.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "cooldownMs": 50
+  },
+  "swing.sword": {
+   "bus": "sfx",
+   "what": "An attack starts: a sword slash.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "cooldownMs": 50
+  },
+  "swing.mace": {
+   "bus": "sfx",
+   "what": "An attack starts: a mace swing, blunt.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "cooldownMs": 50
+  },
+  "swing.maul": {
+   "bus": "sfx",
+   "what": "An attack starts: a two-handed maul, very heavy.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "cooldownMs": 50
+  },
+  "swing.dagger": {
+   "bus": "sfx",
+   "what": "An attack starts: a quick dagger stab.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "cooldownMs": 50
+  },
+  "swing.katar": {
+   "bus": "sfx",
+   "what": "An attack starts: a fast punch-dagger thrust.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "cooldownMs": 50
+  },
+  "swing.bow": {
+   "bus": "sfx",
+   "what": "An attack starts: a bowstring released and an arrow whistling.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "cooldownMs": 50
+  },
+  "swing.javelin": {
+   "bus": "sfx",
+   "what": "An attack starts: a javelin thrown, a whoosh.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "cooldownMs": 50
+  },
+  "swing.staff": {
+   "bus": "sfx",
+   "what": "An attack starts: a staff casting a fire bolt.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "cooldownMs": 50
+  },
+  "swing.wand": {
+   "bus": "sfx",
+   "what": "An attack starts: a wand casting a dark bolt.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "cooldownMs": 50
+  },
+  "swing.rod": {
+   "bus": "sfx",
+   "what": "An attack starts: a rod casting a crackling bolt.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "cooldownMs": 50
+  },
+  "swing.scepter": {
+   "bus": "sfx",
+   "what": "An attack starts: a scepter swung with a holy hum.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "cooldownMs": 50
+  },
+  "swing.unarmed": {
+   "bus": "sfx",
+   "what": "An attack starts: a fist swing.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "cooldownMs": 50
+  },
+  "swing.claw": {
+   "bus": "sfx",
+   "what": "An attack starts: a beast clawing.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "cooldownMs": 50
+  },
+  "swing.bite": {
+   "bus": "sfx",
+   "what": "An attack starts: a beast snapping its jaws.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "cooldownMs": 50
+  },
+  "hit.physical": {
+   "bus": "sfx",
+   "what": "A hit lands, physical damage: steel cutting into flesh or armour.",
+   "volume": 0.7,
+   "pitch": 0.08,
+   "cooldownMs": 40
+  },
+  "hit.fire": {
+   "bus": "sfx",
+   "what": "A hit lands, fire damage: a burst of flame.",
+   "volume": 0.7,
+   "pitch": 0.08,
+   "cooldownMs": 40
+  },
+  "hit.cold": {
+   "bus": "sfx",
+   "what": "A hit lands, cold damage: ice cracking, a frosty hit.",
+   "volume": 0.7,
+   "pitch": 0.08,
+   "cooldownMs": 40
+  },
+  "hit.lightning": {
+   "bus": "sfx",
+   "what": "A hit lands, lightning damage: an electric crack.",
+   "volume": 0.7,
+   "pitch": 0.08,
+   "cooldownMs": 40
+  },
+  "hit.poison": {
+   "bus": "sfx",
+   "what": "A hit lands, poison damage: a wet, acidic splash.",
+   "volume": 0.7,
+   "pitch": 0.08,
+   "cooldownMs": 40
+  },
+  "hit.holy": {
+   "bus": "sfx",
+   "what": "A hit lands, holy damage: a bright holy impact, a bell-like ring.",
+   "volume": 0.7,
+   "pitch": 0.08,
+   "cooldownMs": 40
+  },
+  "hit.crit": {
+   "bus": "sfx",
+   "what": "A critical hit: a heavy, meaty impact layered over the hit.",
+   "volume": 0.85,
+   "pitch": 0.05,
+   "cooldownMs": 80
+  },
+  "dot.burn": {
+   "bus": "sfx",
+   "what": "Damage over time ticks: flesh sizzling. Quiet.",
+   "volume": 0.35,
+   "pitch": 0.08,
+   "cooldownMs": 250
+  },
+  "dot.poison": {
+   "bus": "sfx",
+   "what": "Damage over time ticks: a sick bubbling. Quiet.",
+   "volume": 0.35,
+   "pitch": 0.08,
+   "cooldownMs": 250
+  },
+  "dot.bleed": {
+   "bus": "sfx",
+   "what": "Damage over time ticks: a drip and a wet squelch. Quiet.",
+   "volume": 0.35,
+   "pitch": 0.08,
+   "cooldownMs": 250
+  },
+  "status.stun": {
+   "bus": "sfx",
+   "what": "Stunned: a ringing daze.",
+   "volume": 0.7
+  },
+  "status.chill": {
+   "bus": "sfx",
+   "what": "Chilled: frost spreading.",
+   "volume": 0.6,
+   "cooldownMs": 400
+  },
+  "dodge": {
+   "bus": "sfx",
+   "what": "A dodge: a quick cloth whoosh.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "cooldownMs": 80
+  },
+  "block": {
+   "bus": "sfx",
+   "what": "A shield block: a solid wood-and-steel clang.",
+   "volume": 0.75,
+   "pitch": 0.06,
+   "cooldownMs": 60
+  },
+  "barrier": {
+   "bus": "sfx",
+   "what": "A barrier or ward goes up: a humming magical shield.",
+   "volume": 0.75
+  },
+  "absorb": {
+   "bus": "sfx",
+   "what": "A barrier soaks a hit: a glassy thrum.",
+   "volume": 0.5,
+   "pitch": 0.08,
+   "cooldownMs": 120
+  },
+  "curse": {
+   "bus": "sfx",
+   "what": "A curse lands: a dark whispering swell.",
+   "volume": 0.75
+  },
+  "heal": {
+   "bus": "sfx",
+   "what": "A heal: a warm rising chime.",
+   "volume": 0.65,
+   "cooldownMs": 300
+  },
+  "immune": {
+   "bus": "sfx",
+   "what": "An immunity shrugs off an effect: a dull deflected ping.",
+   "volume": 0.55,
+   "cooldownMs": 300
+  },
+  "relic": {
+   "bus": "sfx",
+   "what": "A relic triggers: an ancient resonant gong, short.",
+   "volume": 0.85
+  },
+  "cancel": {
+   "bus": "sfx",
+   "what": "A relic cancels an enemy move: a sharp magical snap.",
+   "volume": 0.85
+  },
+  "summon": {
+   "bus": "sfx",
+   "what": "Something is summoned: earth bursting, bones rising.",
+   "volume": 0.8
+  },
+  "sudden_death": {
+   "bus": "sfx",
+   "what": "Sudden death begins: a deep war horn.",
+   "volume": 0.9
+  },
+  "death.hero": {
+   "bus": "sfx",
+   "what": "A hero falls: body and armour hitting the ground.",
+   "volume": 0.85
+  },
+  "death.monster": {
+   "bus": "sfx",
+   "what": "A monster falls: a body collapsing.",
+   "volume": 0.75,
+   "pitch": 0.08
+  },
+  "monster.attack": {
+   "bus": "sfx",
+   "what": "A monster attacks: a generic growl or grunt.",
+   "volume": 0.55,
+   "pitch": 0.1,
+   "chance": 0.5,
+   "cooldownMs": 400
+  },
+  "monster.hurt": {
+   "bus": "sfx",
+   "what": "A monster is hurt: a generic pained snarl.",
+   "volume": 0.5,
+   "pitch": 0.1,
+   "chance": 0.35,
+   "cooldownMs": 500
+  },
+  "monster.fallen_ghoul.attack": {
+   "bus": "sfx",
+   "what": "Fallen Ghoul attacks (its voice, not the weapon). Falls back to monster.attack.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "chance": 0.5,
+   "cooldownMs": 400,
+   "fallback": "monster.attack"
+  },
+  "monster.fallen_ghoul.hurt": {
+   "bus": "sfx",
+   "what": "Fallen Ghoul is hurt. Falls back to monster.hurt.",
+   "volume": 0.55,
+   "pitch": 0.08,
+   "chance": 0.35,
+   "cooldownMs": 500,
+   "fallback": "monster.hurt"
+  },
+  "monster.fallen_ghoul.death": {
+   "bus": "sfx",
+   "what": "Fallen Ghoul dies. Falls back to death.monster.",
+   "volume": 0.8,
+   "pitch": 0.05,
+   "fallback": "death.monster"
+  },
+  "monster.bone_archer.attack": {
+   "bus": "sfx",
+   "what": "Bone Archer attacks (its voice, not the weapon). Falls back to monster.attack.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "chance": 0.5,
+   "cooldownMs": 400,
+   "fallback": "monster.attack"
+  },
+  "monster.bone_archer.hurt": {
+   "bus": "sfx",
+   "what": "Bone Archer is hurt. Falls back to monster.hurt.",
+   "volume": 0.55,
+   "pitch": 0.08,
+   "chance": 0.35,
+   "cooldownMs": 500,
+   "fallback": "monster.hurt"
+  },
+  "monster.bone_archer.death": {
+   "bus": "sfx",
+   "what": "Bone Archer dies. Falls back to death.monster.",
+   "volume": 0.8,
+   "pitch": 0.05,
+   "fallback": "death.monster"
+  },
+  "monster.blighted_brute.attack": {
+   "bus": "sfx",
+   "what": "Blighted Brute attacks (its voice, not the weapon). Falls back to monster.attack.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "chance": 0.5,
+   "cooldownMs": 400,
+   "fallback": "monster.attack"
+  },
+  "monster.blighted_brute.hurt": {
+   "bus": "sfx",
+   "what": "Blighted Brute is hurt. Falls back to monster.hurt.",
+   "volume": 0.55,
+   "pitch": 0.08,
+   "chance": 0.35,
+   "cooldownMs": 500,
+   "fallback": "monster.hurt"
+  },
+  "monster.blighted_brute.death": {
+   "bus": "sfx",
+   "what": "Blighted Brute dies. Falls back to death.monster.",
+   "volume": 0.8,
+   "pitch": 0.05,
+   "fallback": "death.monster"
+  },
+  "monster.the_bonelord.attack": {
+   "bus": "sfx",
+   "what": "The Bonelord attacks (its voice, not the weapon). Falls back to monster.attack.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "chance": 0.5,
+   "cooldownMs": 400,
+   "fallback": "monster.attack"
+  },
+  "monster.the_bonelord.hurt": {
+   "bus": "sfx",
+   "what": "The Bonelord is hurt. Falls back to monster.hurt.",
+   "volume": 0.55,
+   "pitch": 0.08,
+   "chance": 0.35,
+   "cooldownMs": 500,
+   "fallback": "monster.hurt"
+  },
+  "monster.the_bonelord.death": {
+   "bus": "sfx",
+   "what": "The Bonelord dies. Falls back to death.monster.",
+   "volume": 0.8,
+   "pitch": 0.05,
+   "fallback": "death.monster"
+  },
+  "monster.fallen_runt.attack": {
+   "bus": "sfx",
+   "what": "Fallen Runt attacks (its voice, not the weapon). Falls back to monster.attack.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "chance": 0.5,
+   "cooldownMs": 400,
+   "fallback": "monster.attack"
+  },
+  "monster.fallen_runt.hurt": {
+   "bus": "sfx",
+   "what": "Fallen Runt is hurt. Falls back to monster.hurt.",
+   "volume": 0.55,
+   "pitch": 0.08,
+   "chance": 0.35,
+   "cooldownMs": 500,
+   "fallback": "monster.hurt"
+  },
+  "monster.fallen_runt.death": {
+   "bus": "sfx",
+   "what": "Fallen Runt dies. Falls back to death.monster.",
+   "volume": 0.8,
+   "pitch": 0.05,
+   "fallback": "death.monster"
+  },
+  "monster.plague_rat.attack": {
+   "bus": "sfx",
+   "what": "Plague Rat attacks (its voice, not the weapon). Falls back to monster.attack.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "chance": 0.5,
+   "cooldownMs": 400,
+   "fallback": "monster.attack"
+  },
+  "monster.plague_rat.hurt": {
+   "bus": "sfx",
+   "what": "Plague Rat is hurt. Falls back to monster.hurt.",
+   "volume": 0.55,
+   "pitch": 0.08,
+   "chance": 0.35,
+   "cooldownMs": 500,
+   "fallback": "monster.hurt"
+  },
+  "monster.plague_rat.death": {
+   "bus": "sfx",
+   "what": "Plague Rat dies. Falls back to death.monster.",
+   "volume": 0.8,
+   "pitch": 0.05,
+   "fallback": "death.monster"
+  },
+  "monster.skeleton_guard.attack": {
+   "bus": "sfx",
+   "what": "Skeleton Guard attacks (its voice, not the weapon). Falls back to monster.attack.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "chance": 0.5,
+   "cooldownMs": 400,
+   "fallback": "monster.attack"
+  },
+  "monster.skeleton_guard.hurt": {
+   "bus": "sfx",
+   "what": "Skeleton Guard is hurt. Falls back to monster.hurt.",
+   "volume": 0.55,
+   "pitch": 0.08,
+   "chance": 0.35,
+   "cooldownMs": 500,
+   "fallback": "monster.hurt"
+  },
+  "monster.skeleton_guard.death": {
+   "bus": "sfx",
+   "what": "Skeleton Guard dies. Falls back to death.monster.",
+   "volume": 0.8,
+   "pitch": 0.05,
+   "fallback": "death.monster"
+  },
+  "monster.gravewarden.attack": {
+   "bus": "sfx",
+   "what": "The Gravewarden attacks (its voice, not the weapon). Falls back to monster.attack.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "chance": 0.5,
+   "cooldownMs": 400,
+   "fallback": "monster.attack"
+  },
+  "monster.gravewarden.hurt": {
+   "bus": "sfx",
+   "what": "The Gravewarden is hurt. Falls back to monster.hurt.",
+   "volume": 0.55,
+   "pitch": 0.08,
+   "chance": 0.35,
+   "cooldownMs": 500,
+   "fallback": "monster.hurt"
+  },
+  "monster.gravewarden.death": {
+   "bus": "sfx",
+   "what": "The Gravewarden dies. Falls back to death.monster.",
+   "volume": 0.8,
+   "pitch": 0.05,
+   "fallback": "death.monster"
+  },
+  "monster.rotwood_wolf.attack": {
+   "bus": "sfx",
+   "what": "Rotwood Wolf attacks (its voice, not the weapon). Falls back to monster.attack.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "chance": 0.5,
+   "cooldownMs": 400,
+   "fallback": "monster.attack"
+  },
+  "monster.rotwood_wolf.hurt": {
+   "bus": "sfx",
+   "what": "Rotwood Wolf is hurt. Falls back to monster.hurt.",
+   "volume": 0.55,
+   "pitch": 0.08,
+   "chance": 0.35,
+   "cooldownMs": 500,
+   "fallback": "monster.hurt"
+  },
+  "monster.rotwood_wolf.death": {
+   "bus": "sfx",
+   "what": "Rotwood Wolf dies. Falls back to death.monster.",
+   "volume": 0.8,
+   "pitch": 0.05,
+   "fallback": "death.monster"
+  },
+  "monster.fungal_shambler.attack": {
+   "bus": "sfx",
+   "what": "Fungal Shambler attacks (its voice, not the weapon). Falls back to monster.attack.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "chance": 0.5,
+   "cooldownMs": 400,
+   "fallback": "monster.attack"
+  },
+  "monster.fungal_shambler.hurt": {
+   "bus": "sfx",
+   "what": "Fungal Shambler is hurt. Falls back to monster.hurt.",
+   "volume": 0.55,
+   "pitch": 0.08,
+   "chance": 0.35,
+   "cooldownMs": 500,
+   "fallback": "monster.hurt"
+  },
+  "monster.fungal_shambler.death": {
+   "bus": "sfx",
+   "what": "Fungal Shambler dies. Falls back to death.monster.",
+   "volume": 0.8,
+   "pitch": 0.05,
+   "fallback": "death.monster"
+  },
+  "monster.drowned_thrall.attack": {
+   "bus": "sfx",
+   "what": "Drowned Thrall attacks (its voice, not the weapon). Falls back to monster.attack.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "chance": 0.5,
+   "cooldownMs": 400,
+   "fallback": "monster.attack"
+  },
+  "monster.drowned_thrall.hurt": {
+   "bus": "sfx",
+   "what": "Drowned Thrall is hurt. Falls back to monster.hurt.",
+   "volume": 0.55,
+   "pitch": 0.08,
+   "chance": 0.35,
+   "cooldownMs": 500,
+   "fallback": "monster.hurt"
+  },
+  "monster.drowned_thrall.death": {
+   "bus": "sfx",
+   "what": "Drowned Thrall dies. Falls back to death.monster.",
+   "volume": 0.8,
+   "pitch": 0.05,
+   "fallback": "death.monster"
+  },
+  "monster.drowned_harpooner.attack": {
+   "bus": "sfx",
+   "what": "Drowned Harpooner attacks (its voice, not the weapon). Falls back to monster.attack.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "chance": 0.5,
+   "cooldownMs": 400,
+   "fallback": "monster.attack"
+  },
+  "monster.drowned_harpooner.hurt": {
+   "bus": "sfx",
+   "what": "Drowned Harpooner is hurt. Falls back to monster.hurt.",
+   "volume": 0.55,
+   "pitch": 0.08,
+   "chance": 0.35,
+   "cooldownMs": 500,
+   "fallback": "monster.hurt"
+  },
+  "monster.drowned_harpooner.death": {
+   "bus": "sfx",
+   "what": "Drowned Harpooner dies. Falls back to death.monster.",
+   "volume": 0.8,
+   "pitch": 0.05,
+   "fallback": "death.monster"
+  },
+  "monster.rotmother.attack": {
+   "bus": "sfx",
+   "what": "The Rotmother attacks (its voice, not the weapon). Falls back to monster.attack.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "chance": 0.5,
+   "cooldownMs": 400,
+   "fallback": "monster.attack"
+  },
+  "monster.rotmother.hurt": {
+   "bus": "sfx",
+   "what": "The Rotmother is hurt. Falls back to monster.hurt.",
+   "volume": 0.55,
+   "pitch": 0.08,
+   "chance": 0.35,
+   "cooldownMs": 500,
+   "fallback": "monster.hurt"
+  },
+  "monster.rotmother.death": {
+   "bus": "sfx",
+   "what": "The Rotmother dies. Falls back to death.monster.",
+   "volume": 0.8,
+   "pitch": 0.05,
+   "fallback": "death.monster"
+  },
+  "monster.tide_witch.attack": {
+   "bus": "sfx",
+   "what": "The Tide Witch attacks (its voice, not the weapon). Falls back to monster.attack.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "chance": 0.5,
+   "cooldownMs": 400,
+   "fallback": "monster.attack"
+  },
+  "monster.tide_witch.hurt": {
+   "bus": "sfx",
+   "what": "The Tide Witch is hurt. Falls back to monster.hurt.",
+   "volume": 0.55,
+   "pitch": 0.08,
+   "chance": 0.35,
+   "cooldownMs": 500,
+   "fallback": "monster.hurt"
+  },
+  "monster.tide_witch.death": {
+   "bus": "sfx",
+   "what": "The Tide Witch dies. Falls back to death.monster.",
+   "volume": 0.8,
+   "pitch": 0.05,
+   "fallback": "death.monster"
+  },
+  "monster.ash_monk.attack": {
+   "bus": "sfx",
+   "what": "Ash Monk attacks (its voice, not the weapon). Falls back to monster.attack.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "chance": 0.5,
+   "cooldownMs": 400,
+   "fallback": "monster.attack"
+  },
+  "monster.ash_monk.hurt": {
+   "bus": "sfx",
+   "what": "Ash Monk is hurt. Falls back to monster.hurt.",
+   "volume": 0.55,
+   "pitch": 0.08,
+   "chance": 0.35,
+   "cooldownMs": 500,
+   "fallback": "monster.hurt"
+  },
+  "monster.ash_monk.death": {
+   "bus": "sfx",
+   "what": "Ash Monk dies. Falls back to death.monster.",
+   "volume": 0.8,
+   "pitch": 0.05,
+   "fallback": "death.monster"
+  },
+  "monster.flame_zealot.attack": {
+   "bus": "sfx",
+   "what": "Flame Zealot attacks (its voice, not the weapon). Falls back to monster.attack.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "chance": 0.5,
+   "cooldownMs": 400,
+   "fallback": "monster.attack"
+  },
+  "monster.flame_zealot.hurt": {
+   "bus": "sfx",
+   "what": "Flame Zealot is hurt. Falls back to monster.hurt.",
+   "volume": 0.55,
+   "pitch": 0.08,
+   "chance": 0.35,
+   "cooldownMs": 500,
+   "fallback": "monster.hurt"
+  },
+  "monster.flame_zealot.death": {
+   "bus": "sfx",
+   "what": "Flame Zealot dies. Falls back to death.monster.",
+   "volume": 0.8,
+   "pitch": 0.05,
+   "fallback": "death.monster"
+  },
+  "monster.grave_hound.attack": {
+   "bus": "sfx",
+   "what": "Grave Hound attacks (its voice, not the weapon). Falls back to monster.attack.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "chance": 0.5,
+   "cooldownMs": 400,
+   "fallback": "monster.attack"
+  },
+  "monster.grave_hound.hurt": {
+   "bus": "sfx",
+   "what": "Grave Hound is hurt. Falls back to monster.hurt.",
+   "volume": 0.55,
+   "pitch": 0.08,
+   "chance": 0.35,
+   "cooldownMs": 500,
+   "fallback": "monster.hurt"
+  },
+  "monster.grave_hound.death": {
+   "bus": "sfx",
+   "what": "Grave Hound dies. Falls back to death.monster.",
+   "volume": 0.8,
+   "pitch": 0.05,
+   "fallback": "death.monster"
+  },
+  "monster.corpse_hulk.attack": {
+   "bus": "sfx",
+   "what": "Corpse Hulk attacks (its voice, not the weapon). Falls back to monster.attack.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "chance": 0.5,
+   "cooldownMs": 400,
+   "fallback": "monster.attack"
+  },
+  "monster.corpse_hulk.hurt": {
+   "bus": "sfx",
+   "what": "Corpse Hulk is hurt. Falls back to monster.hurt.",
+   "volume": 0.55,
+   "pitch": 0.08,
+   "chance": 0.35,
+   "cooldownMs": 500,
+   "fallback": "monster.hurt"
+  },
+  "monster.corpse_hulk.death": {
+   "bus": "sfx",
+   "what": "Corpse Hulk dies. Falls back to death.monster.",
+   "volume": 0.8,
+   "pitch": 0.05,
+   "fallback": "death.monster"
+  },
+  "monster.burning_abbot.attack": {
+   "bus": "sfx",
+   "what": "The Burning Abbot attacks (its voice, not the weapon). Falls back to monster.attack.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "chance": 0.5,
+   "cooldownMs": 400,
+   "fallback": "monster.attack"
+  },
+  "monster.burning_abbot.hurt": {
+   "bus": "sfx",
+   "what": "The Burning Abbot is hurt. Falls back to monster.hurt.",
+   "volume": 0.55,
+   "pitch": 0.08,
+   "chance": 0.35,
+   "cooldownMs": 500,
+   "fallback": "monster.hurt"
+  },
+  "monster.burning_abbot.death": {
+   "bus": "sfx",
+   "what": "The Burning Abbot dies. Falls back to death.monster.",
+   "volume": 0.8,
+   "pitch": 0.05,
+   "fallback": "death.monster"
+  },
+  "monster.bone_mother.attack": {
+   "bus": "sfx",
+   "what": "The Bone Mother attacks (its voice, not the weapon). Falls back to monster.attack.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "chance": 0.5,
+   "cooldownMs": 400,
+   "fallback": "monster.attack"
+  },
+  "monster.bone_mother.hurt": {
+   "bus": "sfx",
+   "what": "The Bone Mother is hurt. Falls back to monster.hurt.",
+   "volume": 0.55,
+   "pitch": 0.08,
+   "chance": 0.35,
+   "cooldownMs": 500,
+   "fallback": "monster.hurt"
+  },
+  "monster.bone_mother.death": {
+   "bus": "sfx",
+   "what": "The Bone Mother dies. Falls back to death.monster.",
+   "volume": 0.8,
+   "pitch": 0.05,
+   "fallback": "death.monster"
+  },
+  "monster.rat_king.attack": {
+   "bus": "sfx",
+   "what": "The Rat King attacks (its voice, not the weapon). Falls back to monster.attack.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "chance": 0.5,
+   "cooldownMs": 400,
+   "fallback": "monster.attack"
+  },
+  "monster.rat_king.hurt": {
+   "bus": "sfx",
+   "what": "The Rat King is hurt. Falls back to monster.hurt.",
+   "volume": 0.55,
+   "pitch": 0.08,
+   "chance": 0.35,
+   "cooldownMs": 500,
+   "fallback": "monster.hurt"
+  },
+  "monster.rat_king.death": {
+   "bus": "sfx",
+   "what": "The Rat King dies. Falls back to death.monster.",
+   "volume": 0.8,
+   "pitch": 0.05,
+   "fallback": "death.monster"
+  },
+  "monster.grimfang.attack": {
+   "bus": "sfx",
+   "what": "Grimfang attacks (its voice, not the weapon). Falls back to monster.attack.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "chance": 0.5,
+   "cooldownMs": 400,
+   "fallback": "monster.attack"
+  },
+  "monster.grimfang.hurt": {
+   "bus": "sfx",
+   "what": "Grimfang is hurt. Falls back to monster.hurt.",
+   "volume": 0.55,
+   "pitch": 0.08,
+   "chance": 0.35,
+   "cooldownMs": 500,
+   "fallback": "monster.hurt"
+  },
+  "monster.grimfang.death": {
+   "bus": "sfx",
+   "what": "Grimfang dies. Falls back to death.monster.",
+   "volume": 0.8,
+   "pitch": 0.05,
+   "fallback": "death.monster"
+  },
+  "monster.old_gullet.attack": {
+   "bus": "sfx",
+   "what": "Old Gullet attacks (its voice, not the weapon). Falls back to monster.attack.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "chance": 0.5,
+   "cooldownMs": 400,
+   "fallback": "monster.attack"
+  },
+  "monster.old_gullet.hurt": {
+   "bus": "sfx",
+   "what": "Old Gullet is hurt. Falls back to monster.hurt.",
+   "volume": 0.55,
+   "pitch": 0.08,
+   "chance": 0.35,
+   "cooldownMs": 500,
+   "fallback": "monster.hurt"
+  },
+  "monster.old_gullet.death": {
+   "bus": "sfx",
+   "what": "Old Gullet dies. Falls back to death.monster.",
+   "volume": 0.8,
+   "pitch": 0.05,
+   "fallback": "death.monster"
+  },
+  "monster.pale_regent.attack": {
+   "bus": "sfx",
+   "what": "The Pale Regent attacks (its voice, not the weapon). Falls back to monster.attack.",
+   "volume": 0.6,
+   "pitch": 0.08,
+   "chance": 0.5,
+   "cooldownMs": 400,
+   "fallback": "monster.attack"
+  },
+  "monster.pale_regent.hurt": {
+   "bus": "sfx",
+   "what": "The Pale Regent is hurt. Falls back to monster.hurt.",
+   "volume": 0.55,
+   "pitch": 0.08,
+   "chance": 0.35,
+   "cooldownMs": 500,
+   "fallback": "monster.hurt"
+  },
+  "monster.pale_regent.death": {
+   "bus": "sfx",
+   "what": "The Pale Regent dies. Falls back to death.monster.",
+   "volume": 0.8,
+   "pitch": 0.05,
+   "fallback": "death.monster"
+  },
+  "voice.reaver.attack": {
+   "bus": "voice",
+   "what": "Battle shout when attacking.",
+   "speaker": "reaver",
+   "lines": 6,
+   "chance": 0.18,
+   "cooldownMs": 3500
+  },
+  "voice.reaver.hurt": {
+   "bus": "voice",
+   "what": "Taking a heavy hit (more than 8% of life).",
+   "speaker": "reaver",
+   "lines": 5,
+   "chance": 0.4,
+   "cooldownMs": 3000
+  },
+  "voice.reaver.low_life": {
+   "bus": "voice",
+   "what": "Dropping below 25% life (once per fight).",
+   "speaker": "reaver",
+   "lines": 3
+  },
+  "voice.reaver.death": {
+   "bus": "voice",
+   "what": "Falling in battle.",
+   "speaker": "reaver",
+   "lines": 3
+  },
+  "voice.reaver.victory": {
+   "bus": "voice",
+   "what": "Winning a fight.",
+   "speaker": "reaver",
+   "lines": 4,
+   "chance": 0.6
+  },
+  "voice.reaver.level_up": {
+   "bus": "voice",
+   "what": "Levelling up.",
+   "speaker": "reaver",
+   "lines": 3
+  },
+  "voice.reaver.crowned": {
+   "bus": "voice",
+   "what": "Crowned King.",
+   "speaker": "reaver",
+   "lines": 2
+  },
+  "voice.reaver.run_start": {
+   "bus": "voice",
+   "what": "Starting a run (after the narrator).",
+   "speaker": "reaver",
+   "lines": 3
+  },
+  "voice.huntress.attack": {
+   "bus": "voice",
+   "what": "Battle shout when attacking.",
+   "speaker": "huntress",
+   "lines": 5,
+   "chance": 0.18,
+   "cooldownMs": 3500
+  },
+  "voice.huntress.hurt": {
+   "bus": "voice",
+   "what": "Taking a heavy hit (more than 8% of life).",
+   "speaker": "huntress",
+   "lines": 5,
+   "chance": 0.4,
+   "cooldownMs": 3000
+  },
+  "voice.huntress.low_life": {
+   "bus": "voice",
+   "what": "Dropping below 25% life (once per fight).",
+   "speaker": "huntress",
+   "lines": 3
+  },
+  "voice.huntress.death": {
+   "bus": "voice",
+   "what": "Falling in battle.",
+   "speaker": "huntress",
+   "lines": 3
+  },
+  "voice.huntress.victory": {
+   "bus": "voice",
+   "what": "Winning a fight.",
+   "speaker": "huntress",
+   "lines": 4,
+   "chance": 0.6
+  },
+  "voice.huntress.level_up": {
+   "bus": "voice",
+   "what": "Levelling up.",
+   "speaker": "huntress",
+   "lines": 3
+  },
+  "voice.huntress.crowned": {
+   "bus": "voice",
+   "what": "Crowned King.",
+   "speaker": "huntress",
+   "lines": 2
+  },
+  "voice.huntress.run_start": {
+   "bus": "voice",
+   "what": "Starting a run (after the narrator).",
+   "speaker": "huntress",
+   "lines": 3
+  },
+  "voice.pyromancer.attack": {
+   "bus": "voice",
+   "what": "Battle shout when attacking.",
+   "speaker": "pyromancer",
+   "lines": 5,
+   "chance": 0.18,
+   "cooldownMs": 3500
+  },
+  "voice.pyromancer.hurt": {
+   "bus": "voice",
+   "what": "Taking a heavy hit (more than 8% of life).",
+   "speaker": "pyromancer",
+   "lines": 5,
+   "chance": 0.4,
+   "cooldownMs": 3000
+  },
+  "voice.pyromancer.low_life": {
+   "bus": "voice",
+   "what": "Dropping below 25% life (once per fight).",
+   "speaker": "pyromancer",
+   "lines": 3
+  },
+  "voice.pyromancer.death": {
+   "bus": "voice",
+   "what": "Falling in battle.",
+   "speaker": "pyromancer",
+   "lines": 3
+  },
+  "voice.pyromancer.victory": {
+   "bus": "voice",
+   "what": "Winning a fight.",
+   "speaker": "pyromancer",
+   "lines": 4,
+   "chance": 0.6
+  },
+  "voice.pyromancer.level_up": {
+   "bus": "voice",
+   "what": "Levelling up.",
+   "speaker": "pyromancer",
+   "lines": 3
+  },
+  "voice.pyromancer.crowned": {
+   "bus": "voice",
+   "what": "Crowned King.",
+   "speaker": "pyromancer",
+   "lines": 2
+  },
+  "voice.pyromancer.run_start": {
+   "bus": "voice",
+   "what": "Starting a run (after the narrator).",
+   "speaker": "pyromancer",
+   "lines": 3
+  },
+  "voice.gravecaller.attack": {
+   "bus": "voice",
+   "what": "Battle shout when attacking.",
+   "speaker": "gravecaller",
+   "lines": 5,
+   "chance": 0.18,
+   "cooldownMs": 3500
+  },
+  "voice.gravecaller.hurt": {
+   "bus": "voice",
+   "what": "Taking a heavy hit (more than 8% of life).",
+   "speaker": "gravecaller",
+   "lines": 5,
+   "chance": 0.4,
+   "cooldownMs": 3000
+  },
+  "voice.gravecaller.low_life": {
+   "bus": "voice",
+   "what": "Dropping below 25% life (once per fight).",
+   "speaker": "gravecaller",
+   "lines": 3
+  },
+  "voice.gravecaller.death": {
+   "bus": "voice",
+   "what": "Falling in battle.",
+   "speaker": "gravecaller",
+   "lines": 3
+  },
+  "voice.gravecaller.victory": {
+   "bus": "voice",
+   "what": "Winning a fight.",
+   "speaker": "gravecaller",
+   "lines": 4,
+   "chance": 0.6
+  },
+  "voice.gravecaller.level_up": {
+   "bus": "voice",
+   "what": "Levelling up.",
+   "speaker": "gravecaller",
+   "lines": 3
+  },
+  "voice.gravecaller.crowned": {
+   "bus": "voice",
+   "what": "Crowned King.",
+   "speaker": "gravecaller",
+   "lines": 2
+  },
+  "voice.gravecaller.run_start": {
+   "bus": "voice",
+   "what": "Starting a run (after the narrator).",
+   "speaker": "gravecaller",
+   "lines": 3
+  },
+  "voice.templar.attack": {
+   "bus": "voice",
+   "what": "Battle shout when attacking.",
+   "speaker": "templar",
+   "lines": 5,
+   "chance": 0.18,
+   "cooldownMs": 3500
+  },
+  "voice.templar.hurt": {
+   "bus": "voice",
+   "what": "Taking a heavy hit (more than 8% of life).",
+   "speaker": "templar",
+   "lines": 5,
+   "chance": 0.4,
+   "cooldownMs": 3000
+  },
+  "voice.templar.low_life": {
+   "bus": "voice",
+   "what": "Dropping below 25% life (once per fight).",
+   "speaker": "templar",
+   "lines": 3
+  },
+  "voice.templar.death": {
+   "bus": "voice",
+   "what": "Falling in battle.",
+   "speaker": "templar",
+   "lines": 3
+  },
+  "voice.templar.victory": {
+   "bus": "voice",
+   "what": "Winning a fight.",
+   "speaker": "templar",
+   "lines": 4,
+   "chance": 0.6
+  },
+  "voice.templar.level_up": {
+   "bus": "voice",
+   "what": "Levelling up.",
+   "speaker": "templar",
+   "lines": 3
+  },
+  "voice.templar.crowned": {
+   "bus": "voice",
+   "what": "Crowned King.",
+   "speaker": "templar",
+   "lines": 2
+  },
+  "voice.templar.run_start": {
+   "bus": "voice",
+   "what": "Starting a run (after the narrator).",
+   "speaker": "templar",
+   "lines": 3
+  },
+  "voice.shadowblade.attack": {
+   "bus": "voice",
+   "what": "Battle shout when attacking.",
+   "speaker": "shadowblade",
+   "lines": 5,
+   "chance": 0.18,
+   "cooldownMs": 3500
+  },
+  "voice.shadowblade.hurt": {
+   "bus": "voice",
+   "what": "Taking a heavy hit (more than 8% of life).",
+   "speaker": "shadowblade",
+   "lines": 5,
+   "chance": 0.4,
+   "cooldownMs": 3000
+  },
+  "voice.shadowblade.low_life": {
+   "bus": "voice",
+   "what": "Dropping below 25% life (once per fight).",
+   "speaker": "shadowblade",
+   "lines": 3
+  },
+  "voice.shadowblade.death": {
+   "bus": "voice",
+   "what": "Falling in battle.",
+   "speaker": "shadowblade",
+   "lines": 3
+  },
+  "voice.shadowblade.victory": {
+   "bus": "voice",
+   "what": "Winning a fight.",
+   "speaker": "shadowblade",
+   "lines": 4,
+   "chance": 0.6
+  },
+  "voice.shadowblade.level_up": {
+   "bus": "voice",
+   "what": "Levelling up.",
+   "speaker": "shadowblade",
+   "lines": 3
+  },
+  "voice.shadowblade.crowned": {
+   "bus": "voice",
+   "what": "Crowned King.",
+   "speaker": "shadowblade",
+   "lines": 2
+  },
+  "voice.shadowblade.run_start": {
+   "bus": "voice",
+   "what": "Starting a run (after the narrator).",
+   "speaker": "shadowblade",
+   "lines": 3
+  },
+  "voice.boss.the_bonelord.intro": {
+   "bus": "voice",
+   "what": "The boss speaks as the fight begins.",
+   "speaker": "the_bonelord",
+   "lines": 2
+  },
+  "voice.boss.the_bonelord.phase": {
+   "bus": "voice",
+   "what": "The boss reaches a new phase (summons, heals, wards).",
+   "speaker": "the_bonelord",
+   "lines": 2
+  },
+  "voice.boss.the_bonelord.death": {
+   "bus": "voice",
+   "what": "The boss dies.",
+   "speaker": "the_bonelord",
+   "lines": 2
+  },
+  "voice.boss.rotmother.intro": {
+   "bus": "voice",
+   "what": "The boss speaks as the fight begins.",
+   "speaker": "rotmother",
+   "lines": 2
+  },
+  "voice.boss.rotmother.phase": {
+   "bus": "voice",
+   "what": "The boss reaches a new phase (summons, heals, wards).",
+   "speaker": "rotmother",
+   "lines": 2
+  },
+  "voice.boss.rotmother.death": {
+   "bus": "voice",
+   "what": "The boss dies.",
+   "speaker": "rotmother",
+   "lines": 2
+  },
+  "voice.boss.tide_witch.intro": {
+   "bus": "voice",
+   "what": "The boss speaks as the fight begins.",
+   "speaker": "tide_witch",
+   "lines": 2
+  },
+  "voice.boss.tide_witch.phase": {
+   "bus": "voice",
+   "what": "The boss reaches a new phase (summons, heals, wards).",
+   "speaker": "tide_witch",
+   "lines": 2
+  },
+  "voice.boss.tide_witch.death": {
+   "bus": "voice",
+   "what": "The boss dies.",
+   "speaker": "tide_witch",
+   "lines": 2
+  },
+  "voice.boss.rat_king.intro": {
+   "bus": "voice",
+   "what": "The boss speaks as the fight begins.",
+   "speaker": "rat_king",
+   "lines": 2
+  },
+  "voice.boss.rat_king.phase": {
+   "bus": "voice",
+   "what": "The boss reaches a new phase (summons, heals, wards).",
+   "speaker": "rat_king",
+   "lines": 2
+  },
+  "voice.boss.rat_king.death": {
+   "bus": "voice",
+   "what": "The boss dies.",
+   "speaker": "rat_king",
+   "lines": 2
+  },
+  "voice.boss.grimfang.intro": {
+   "bus": "voice",
+   "what": "The boss speaks as the fight begins.",
+   "speaker": "grimfang",
+   "lines": 2
+  },
+  "voice.boss.grimfang.phase": {
+   "bus": "voice",
+   "what": "The boss reaches a new phase (summons, heals, wards).",
+   "speaker": "grimfang",
+   "lines": 2
+  },
+  "voice.boss.grimfang.death": {
+   "bus": "voice",
+   "what": "The boss dies.",
+   "speaker": "grimfang",
+   "lines": 2
+  },
+  "voice.boss.old_gullet.intro": {
+   "bus": "voice",
+   "what": "The boss speaks as the fight begins.",
+   "speaker": "old_gullet",
+   "lines": 2
+  },
+  "voice.boss.old_gullet.phase": {
+   "bus": "voice",
+   "what": "The boss reaches a new phase (summons, heals, wards).",
+   "speaker": "old_gullet",
+   "lines": 2
+  },
+  "voice.boss.old_gullet.death": {
+   "bus": "voice",
+   "what": "The boss dies.",
+   "speaker": "old_gullet",
+   "lines": 2
+  },
+  "voice.boss.gravewarden.intro": {
+   "bus": "voice",
+   "what": "The boss speaks as the fight begins.",
+   "speaker": "gravewarden",
+   "lines": 2
+  },
+  "voice.boss.gravewarden.phase": {
+   "bus": "voice",
+   "what": "The boss reaches a new phase (summons, heals, wards).",
+   "speaker": "gravewarden",
+   "lines": 2
+  },
+  "voice.boss.gravewarden.death": {
+   "bus": "voice",
+   "what": "The boss dies.",
+   "speaker": "gravewarden",
+   "lines": 2
+  },
+  "voice.boss.burning_abbot.intro": {
+   "bus": "voice",
+   "what": "The boss speaks as the fight begins.",
+   "speaker": "burning_abbot",
+   "lines": 2
+  },
+  "voice.boss.burning_abbot.phase": {
+   "bus": "voice",
+   "what": "The boss reaches a new phase (summons, heals, wards).",
+   "speaker": "burning_abbot",
+   "lines": 2
+  },
+  "voice.boss.burning_abbot.death": {
+   "bus": "voice",
+   "what": "The boss dies.",
+   "speaker": "burning_abbot",
+   "lines": 2
+  },
+  "voice.boss.bone_mother.intro": {
+   "bus": "voice",
+   "what": "The boss speaks as the fight begins.",
+   "speaker": "bone_mother",
+   "lines": 2
+  },
+  "voice.boss.bone_mother.phase": {
+   "bus": "voice",
+   "what": "The boss reaches a new phase (summons, heals, wards).",
+   "speaker": "bone_mother",
+   "lines": 2
+  },
+  "voice.boss.bone_mother.death": {
+   "bus": "voice",
+   "what": "The boss dies.",
+   "speaker": "bone_mother",
+   "lines": 2
+  },
+  "voice.boss.pale_regent.intro": {
+   "bus": "voice",
+   "what": "The boss speaks as the fight begins.",
+   "speaker": "pale_regent",
+   "lines": 2
+  },
+  "voice.boss.pale_regent.phase": {
+   "bus": "voice",
+   "what": "The boss reaches a new phase (summons, heals, wards).",
+   "speaker": "pale_regent",
+   "lines": 2
+  },
+  "voice.boss.pale_regent.death": {
+   "bus": "voice",
+   "what": "The boss dies.",
+   "speaker": "pale_regent",
+   "lines": 2
+  },
+  "voice.throne.pretender": {
+   "bus": "voice",
+   "what": "The herald announces the pretender as a throne fight begins.",
+   "speaker": "herald",
+   "lines": 2
+  },
+  "voice.throne.challenger": {
+   "bus": "voice",
+   "what": "The herald announces the challenger as a throne fight begins.",
+   "speaker": "herald",
+   "lines": 2
+  },
+  "voice.throne.king": {
+   "bus": "voice",
+   "what": "The herald announces the king as a throne fight begins.",
+   "speaker": "herald",
+   "lines": 2
+  },
+  "voice.throne.defeated": {
+   "bus": "voice",
+   "what": "The herald when the King falls to you.",
+   "speaker": "herald",
+   "lines": 2
+  },
+  "voice.merchant.greet": {
+   "bus": "voice",
+   "what": "Opening their panel.",
+   "speaker": "merchant",
+   "lines": 3,
+   "cooldownMs": 6000
+  },
+  "voice.merchant.buy": {
+   "bus": "voice",
+   "what": "You buy something.",
+   "speaker": "merchant",
+   "lines": 3,
+   "cooldownMs": 2500
+  },
+  "voice.merchant.sell": {
+   "bus": "voice",
+   "what": "You sell something.",
+   "speaker": "merchant",
+   "lines": 3,
+   "cooldownMs": 2500
+  },
+  "voice.merchant.poor": {
+   "bus": "voice",
+   "what": "You cannot afford it.",
+   "speaker": "merchant",
+   "lines": 2,
+   "cooldownMs": 2500
+  },
+  "voice.gambler.greet": {
+   "bus": "voice",
+   "what": "Opening their panel.",
+   "speaker": "gambler",
+   "lines": 3,
+   "cooldownMs": 6000
+  },
+  "voice.gambler.win": {
+   "bus": "voice",
+   "what": "You gamble a good item (rare or better).",
+   "speaker": "gambler",
+   "lines": 2,
+   "cooldownMs": 2500
+  },
+  "voice.gambler.lose": {
+   "bus": "voice",
+   "what": "You gamble a poor item.",
+   "speaker": "gambler",
+   "lines": 2,
+   "cooldownMs": 2500
+  },
+  "voice.seer.greet": {
+   "bus": "voice",
+   "what": "Opening their panel.",
+   "speaker": "seer",
+   "lines": 2,
+   "cooldownMs": 6000
+  },
+  "voice.seer.identify": {
+   "bus": "voice",
+   "what": "An item is identified.",
+   "speaker": "seer",
+   "lines": 2,
+   "cooldownMs": 2500
+  },
+  "voice.seer.absorb": {
+   "bus": "voice",
+   "what": "The altar absorbs an item.",
+   "speaker": "seer",
+   "lines": 2,
+   "cooldownMs": 2500
+  },
+  "voice.narrator.run_start": {
+   "bus": "voice",
+   "what": "A run begins.",
+   "speaker": "narrator",
+   "lines": 2
+  },
+  "voice.narrator.zone.blighted_moors": {
+   "bus": "voice",
+   "what": "Entering Blighted Moors (first fight there).",
+   "speaker": "narrator",
+   "lines": 1
+  },
+  "voice.narrator.zone.sunken_catacombs": {
+   "bus": "voice",
+   "what": "Entering Sunken Catacombs (first fight there).",
+   "speaker": "narrator",
+   "lines": 1
+  },
+  "voice.narrator.zone.rotwood": {
+   "bus": "voice",
+   "what": "Entering Rotwood (first fight there).",
+   "speaker": "narrator",
+   "lines": 1
+  },
+  "voice.narrator.zone.drowned_village": {
+   "bus": "voice",
+   "what": "Entering Drowned Village (first fight there).",
+   "speaker": "narrator",
+   "lines": 1
+  },
+  "voice.narrator.zone.ashen_monastery": {
+   "bus": "voice",
+   "what": "Entering Ashen Monastery (first fight there).",
+   "speaker": "narrator",
+   "lines": 1
+  },
+  "voice.narrator.zone.bone_pits": {
+   "bus": "voice",
+   "what": "Entering Bone Pits (first fight there).",
+   "speaker": "narrator",
+   "lines": 1
+  },
+  "voice.narrator.boss": {
+   "bus": "voice",
+   "what": "Before a boss or elite fight (once per fight).",
+   "speaker": "narrator",
+   "lines": 2
+  },
+  "voice.narrator.throne": {
+   "bus": "voice",
+   "what": "Reaching the throne rounds.",
+   "speaker": "narrator",
+   "lines": 2
+  },
+  "voice.narrator.crowned": {
+   "bus": "voice",
+   "what": "Crowned King.",
+   "speaker": "narrator",
+   "lines": 2
+  },
+  "voice.narrator.run_over": {
+   "bus": "voice",
+   "what": "The run ends.",
+   "speaker": "narrator",
+   "lines": 2
+  },
+  "voice.narrator.daily": {
+   "bus": "voice",
+   "what": "A Daily Run begins.",
+   "speaker": "narrator",
+   "lines": 1
+  }
+ }
+}

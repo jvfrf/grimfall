@@ -794,3 +794,10 @@ button.reroll:hover { border-color: #e8c060; color: #f2dc9e; }
 .arena-loading { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #cbbd9f; font-size: 18px; letter-spacing: 0.05em; background: #0d0b0a; z-index: 1; }
 .arena-loading-bar { display: block; width: 260px; height: 8px; border: 1px solid #5a4630; background: #1b1611; }
 .arena-loading-bar > span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #b8862e, #e8c060); transition: width 0.15s linear; }
+
+/* Sound settings (title screen's Sound window and the in-run menu) */
+.sound-settings { display: flex; flex-direction: column; gap: 8px; margin: 12px auto 4px; width: 320px; }
+.sound-row { display: grid; grid-template-columns: 80px 1fr 34px; align-items: center; gap: 10px; font-size: 15px; }
+.sound-row input[type=range] { width: 100%; accent-color: #d4a646; }
+.sound-row input[type=checkbox] { justify-self: start; }
+.sound-val { text-align: right; color: #9c8f7a; font-variant-numeric: tabular-nums; }

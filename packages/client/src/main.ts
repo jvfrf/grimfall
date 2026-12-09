@@ -4,6 +4,9 @@
  * The dev fight viewer lives separately in viewer.html.
  */
 import { loadSprites } from './sprites';
+import { initAudio, play } from './audio';
+import { afterRender } from './game/sounds';
+import { volumes } from './game/screens/sound';
 import { initInventoryInput, releaseHeld } from './game/inventory';
 import { nav } from './game/nav';
 import { campHtml, onCampClick } from './game/screens/camp';
@@ -41,6 +44,7 @@ function render(): void {
   screenRoot.querySelectorAll('.panel-body').forEach((el, i) => (el.scrollTop = scrolls[i] ?? 0));
   if (nav.view === 'fight' && nav.fight) void mountArena();
   if (nav.view === 'online' && hall.replay) void mountReplay(render);
+  afterRender();
 }
 
 nav.render = render;
@@ -137,6 +141,11 @@ online.onFatal = (message) => {
 if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).grimfall = { store, online, nav };
 
 initInventoryInput();
+initAudio(volumes());
+// A soft tap for every button and link.
+screenRoot.addEventListener('pointerdown', (e) => {
+  if ((e.target as HTMLElement).closest('button, a, [data-action], [data-panel]')) play('ui.click');
+}, true);
 render();
 // Start fetching the arena art while the player is on the menus, so the first fight doesn't wait for it.
 setTimeout(() => void loadSprites(), 1500);

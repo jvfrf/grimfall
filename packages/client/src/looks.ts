@@ -26,3 +26,9 @@ export function heroSheets(classId: string, items: Worn[], suffix = '', skin?: s
   // A skin's sheets are named skin_NNN_<sheet>: tried first, the class's own look if one isn't there (off-hand layers aren't skinned).
   return { body: skin ? [...body.map((b) => `${skin}_${b}`), ...body] : body, shield };
 }
+
+/** The look of the weapon in a hero's main hand (sword, bow, staff…), if it has one. */
+export function weaponLook(items: Worn[]): string | undefined {
+  const it = items.find((i) => i.slot === 'mainHand' && !i.offHandWeapon);
+  return it?.baseId ? BASES[it.baseId]?.look : undefined;
+}

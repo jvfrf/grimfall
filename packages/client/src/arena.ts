@@ -8,7 +8,8 @@
  */
 import { MONSTERS, computeStats, monsterBuild, type Build, type DamageType, type FightResult, type SimEvent, type Team } from '@grimfall/core';
 import { AnimatedSprite, Application, Container, Graphics, Sprite, Text } from 'pixi.js';
-import { heroSheets } from './looks';
+import { heroSheets, weaponLook } from './looks';
+import { play as playSound, swingCue } from './audio';
 import { loadSkin, loadSprites, skinIsLoaded, type Art, type Facing, type SpriteSheet } from './sprites';
 
 export const ARENA_WIDTH = 640;
@@ -155,6 +156,9 @@ export class Arena {
   private result: FightResult | null = null;
   private names: [string, string] = ['', ''];
   private rightList: Build[] = [];
+  private leftBuild: Build | null = null;
+  /** The hero's "low life" line is said once a fight. */
+  private lowLifeSaid = false;
   private shots: Shot[] = [];
   private summonedBuilds = new Map<number, Build>();
   private cursor = 0;
@@ -209,6 +213,8 @@ export class Arena {
     this.result = result;
     this.names = options.names ?? [result.summary[0].name, result.summary[1].name];
     this.rightList = Array.isArray(right) ? right : [right];
+    this.leftBuild = left;
+    this.lowLifeSaid = false;
     for (const shot of this.shots) shot.g?.destroy();
     this.shots = [];
     this.cursor = 0;
@@ -367,6 +373,95 @@ export class Arena {
     return { root, home, facing, lunge: 0, dying: false, bar, maxHp, scale, sprite, height, bolt, barrier: 0, ward };
   }
 
+  /** The fighter behind an event: the hero, an opponent, or a unit summoned mid-fight. */
+  private buildOf(side: 0 | 1, unit: number | undefined): Build | undefined {
+    if (side === 0) return this.leftBuild ?? undefined;
+    return this.rightList[unit ?? 0] ?? this.summonedBuilds.get(unit ?? -1);
+  }
+
+  /** The sounds of one fight event (data/audio.json): weapons, impacts, statuses, cries and voices. */
+  private sound(e: SimEvent): void {
+    const actor = this.buildOf(e.side, e.unit);
+    const target = e.target !== undefined ? this.buildOf(e.target, e.targetUnit) : undefined;
+    const monster = (b: Build | undefined) => (b ? monsterId(b) : undefined);
+    switch (e.kind) {
+      case 'attack':
+        if (!actor) return;
+        playSound(swingCue({ ...actor, monsterId: monster(actor) }, weaponLook(actor.items)));
+        if (monster(actor)) playSound(`monster.${monster(actor)}.attack`);
+        else playSound(`voice.${actor.classId}.attack`);
+        return;
+      case 'hit': {
+        playSound(`hit.${e.damageType ?? 'physical'}`);
+        if (e.crit) playSound('hit.crit');
+        if (!target || e.target === undefined) return;
+        if (monster(target)) {
+          playSound(`monster.${monster(target)}.hurt`);
+          return;
+        }
+        const max = this.result?.summary[e.target].maxHp ?? 1;
+        const hp = e.hp[e.target];
+        if (e.target === 0 && !this.lowLifeSaid && hp > 0 && hp < max * 0.25) {
+          this.lowLifeSaid = true;
+          playSound(`voice.${target.classId}.low_life`);
+        } else if ((e.amount ?? 0) > max * 0.08) playSound(`voice.${target.classId}.hurt`);
+        return;
+      }
+      case 'dot':
+        if (e.status) playSound(`dot.${e.status}`);
+        return;
+      case 'status':
+        if (e.status === 'stun' || e.status === 'chill') playSound(`status.${e.status}`);
+        return;
+      case 'suddenDeath':
+        playSound('sudden_death');
+        return;
+      case 'summon':
+        playSound('summon');
+        this.bossLine('phase');
+        return;
+      case 'barrier':
+      case 'heal':
+        playSound(e.kind);
+        // a boss's own ward or heal mid-fight is a new phase
+        if (e.side === 1 && e.t > 0) this.bossLine('phase');
+        return;
+      case 'death':
+        if (monster(actor)) {
+          playSound(`monster.${monster(actor)}.death`);
+          if (this.isBoss(actor)) playSound(`voice.boss.${monster(actor)}.death`, { always: true });
+        } else {
+          playSound('death.hero');
+          if (actor) playSound(`voice.${actor.classId}.death`, { always: true });
+        }
+        return;
+      case 'dodge':
+      case 'block':
+      case 'absorb':
+      case 'curse':
+      case 'immune':
+      case 'relic':
+      case 'cancel':
+        playSound(e.kind);
+        return;
+      default:
+        return;
+    }
+  }
+
+  private isBoss(b: Build | undefined): boolean {
+    const id = b ? monsterId(b) : undefined;
+    const kind = id ? MONSTERS[id]?.kind : undefined;
+    return kind === 'boss' || kind === 'elite';
+  }
+
+  /** A boss's spoken line (intro, phase, death), when the opponent is a boss. */
+  bossLine(which: 'intro' | 'phase' | 'death'): void {
+    const boss = this.rightList.find((b) => this.isBoss(b));
+    const id = boss ? monsterId(boss) : undefined;
+    if (id) playSound(`voice.boss.${id}.${which}`, { always: which !== 'phase' });
+  }
+
   /** The sprite sheet for a fighter: a monster's own, or its class in the tier of its body armour. */
   private sheetFor(build: Build): SpriteSheet | undefined {
     const monster = monsterId(build);
@@ -431,6 +526,7 @@ export class Arena {
 
   private playEvent(e: SimEvent, quiet = false): void {
     const float = quiet ? () => {} : this.float.bind(this);
+    if (!quiet) this.sound(e);
     switch (e.kind) {
       case 'attack': {
         const v = this.views[e.side][e.unit ?? 0];

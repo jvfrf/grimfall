@@ -39,6 +39,10 @@ export interface WatchedFight {
   historyBefore: number;
   /** Online throne rounds: what the fight meant on the throne (from the server). */
   throne?: ThroneOutcome;
+  /** The opponent's role (mob, pack, boss, elite, pretender, challenger, king), for the music and voices. */
+  role?: string;
+  /** The first fight in a new zone (the narrator names it). */
+  newZone?: string;
 }
 
 /** What a throne fight meant online: a crowning, or a real King's defense held or lost. */
