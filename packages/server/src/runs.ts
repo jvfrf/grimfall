@@ -16,10 +16,10 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import {
   CLASSES, GAME_VERSION, applyAction, currentOpponent, isServerAction, loadRun, mergeHints, newRun, onlineFingerprint, opponentTeam,
-  parseAction, redactDeep, redactRun, runBuild, saveRun, type Action, type Hints, type RunState, type Team,
+  parseAction, partsOf, redactDeep, redactRun, runBuild, saveRun, type Action, type Hints, type RunState, type Team,
 } from '@grimfall/core';
 import type pg from 'pg';
-import { ASH, afterFight, beforeFight, nextSkill, prepareThrone, type FightOutcome } from './throne.js';
+import { ASH, afterFight, beforeFight, currentSeason, hasCrowned, nextSkill, prepareThrone, type FightOutcome } from './throne.js';
 
 export const MAX_BATCH = 200;
 
@@ -38,7 +38,7 @@ export function viewOf(id: string, seq: number, version: string, state: RunState
 
 export type StartResult = { ok: true; run: RunView } | { ok: false; status: number; reason: string };
 
-export async function startRun(pool: pg.Pool, userId: string, classId: string, replace: boolean): Promise<StartResult> {
+export async function startRun(pool: pg.Pool, userId: string, classId: string, replace: boolean, hardcore = false): Promise<StartResult> {
   if (!CLASSES[classId]) return { ok: false, status: 400, reason: 'No such class' };
   const client = await pool.connect();
   try {
@@ -47,6 +47,11 @@ export async function startRun(pool: pg.Pool, userId: string, classId: string, r
     if (!player?.owns_online) {
       await client.query('ROLLBACK');
       return { ok: false, status: 403, reason: 'The online game needs a key code' };
+    }
+    // Hardcore is unlocked by a first crown (bible §3).
+    if (hardcore && !(await hasCrowned(client, userId))) {
+      await client.query('ROLLBACK');
+      return { ok: false, status: 403, reason: 'Hardcore opens after your first crown' };
     }
     const active = (await client.query("SELECT id FROM runs WHERE user_id = $1 AND status = 'active'", [userId])).rows[0];
     if (active && !replace) {
@@ -57,9 +62,12 @@ export async function startRun(pool: pg.Pool, userId: string, classId: string, r
     const seed = randomBytes(16).toString('hex');
     const codex = JSON.parse(player.codex) as string[];
     const hints = JSON.parse(player.hints) as Hints;
-    const run = newRun(seed, classId, { codex, hints });
+    const run = newRun(seed, classId, { codex, hints, hardcore });
     const id = randomUUID();
-    await client.query('INSERT INTO runs (id, user_id, game_version, class_id, seed, state) VALUES ($1, $2, $3, $4, $5, $6)', [id, userId, GAME_VERSION, classId, seed, saveRun(run)]);
+    await client.query(
+      'INSERT INTO runs (id, user_id, game_version, class_id, seed, state, hardcore, season) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
+      [id, userId, GAME_VERSION, classId, seed, saveRun(run), hardcore, await currentSeason(client)],
+    );
     await client.query('UPDATE players SET runs = runs + 1 WHERE user_id = $1', [userId]);
     await client.query('COMMIT');
     return { ok: true, run: viewOf(id, 0, GAME_VERSION, run) };
@@ -114,18 +122,21 @@ async function lockRun(client: pg.PoolClient, userId: string, runId: string, ver
 }
 
 /** Saves a run after changes, and what it means for the player (Codex, totals when it ended). */
-async function storeRun(client: pg.PoolClient, userId: string, runId: string, state: RunState, seq: number, mismatch: boolean): Promise<void> {
+async function storeRun(client: pg.PoolClient, userId: string, runId: string, state: RunState, seq: number, mismatch: boolean, fought = false): Promise<void> {
   const ended = state.phase === 'ended';
   const bestRound = Math.max(0, ...state.history.map((h) => h.round));
   await client.query(
     `UPDATE runs SET state = $2, seq = $3, status = $4, best_round = $5, crowns = $6, mismatches = mismatches + $7, updated_at = now() WHERE id = $1`,
     [runId, saveRun(state), seq, ended ? 'ended' : 'active', bestRound, state.crowns ?? 0, mismatch ? 1 : 0],
   );
+  // The build as it stands after each fight: what the leaderboards show for this run (relics hidden there).
+  if (fought || ended) await client.query('UPDATE runs SET final_build = $2 WHERE id = $1', [runId, JSON.stringify(partsOf(state, true))]);
   await recordKnowledge(client, userId, state);
   if (ended) {
     const skill = Number((await client.query('SELECT skill FROM players WHERE user_id = $1', [userId])).rows[0]?.skill ?? 0);
-    // A finished run pays Ash for how far it got (bible §3).
-    await client.query('UPDATE players SET crowns = crowns + $2, best_round = GREATEST(best_round, $3), skill = $4, ash = ash + $5 WHERE user_id = $1', [userId, state.crowns ?? 0, bestRound, nextSkill(skill, bestRound), bestRound * ASH.perRound]);
+    // A finished run pays Ash for how far it got (bible §3); Hardcore pays more.
+    const ash = bestRound * ASH.perRound * (state.hardcore ? ASH.hardcore : 1);
+    await client.query('UPDATE players SET crowns = crowns + $2, best_round = GREATEST(best_round, $3), skill = $4, ash = ash + $5 WHERE user_id = $1', [userId, state.crowns ?? 0, bestRound, nextSkill(skill, bestRound), ash]);
     await client.query('DELETE FROM run_actions WHERE run_id = $1', [runId]);
   }
 }
@@ -216,12 +227,12 @@ export async function doAction(pool: pg.Pool, userId: string, runId: string, ver
     const buildBefore = fight ? JSON.stringify(runBuild(state)) : '';
     const raw = applyAction(state, action);
     const throne: FightOutcome | undefined = fight && raw && typeof raw === 'object' && 'record' in raw && raw.ok
-      ? await afterFight(client, userId, runId, raw.record, partsBefore, buildBefore)
+      ? await afterFight(client, userId, runId, raw.record, partsBefore, buildBefore, !!state.hardcore)
       : undefined;
     await prepareThrone(client, userId, state);
     const result = redactDeep(raw);
     await logAction(client, runId, seq, action);
-    await storeRun(client, userId, runId, state, seq + 1, false);
+    await storeRun(client, userId, runId, state, seq + 1, false, !!fight);
     await client.query('COMMIT');
     return { ok: true, seq: seq + 1, run: viewOf(runId, seq + 1, GAME_VERSION, state), result, ...(fight ? { fight } : {}), ...(throne ? { throne } : {}) };
   } catch (err) {

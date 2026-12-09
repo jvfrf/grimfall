@@ -64,14 +64,36 @@ export const THRONE_MIGRATIONS = [
   )`,
   `CREATE INDEX IF NOT EXISTS king_events_owner ON king_events (owner_id, at DESC)`,
   `CREATE INDEX IF NOT EXISTS king_events_king ON king_events (king_id, at DESC)`,
+  // Hardcore and seasons on runs, the build the leaderboards show, and the "Anonymous King" choice.
+  `ALTER TABLE runs ADD COLUMN IF NOT EXISTS hardcore boolean NOT NULL DEFAULT false`,
+  `ALTER TABLE runs ADD COLUMN IF NOT EXISTS season integer NOT NULL DEFAULT 1`,
+  `ALTER TABLE runs ADD COLUMN IF NOT EXISTS final_build text`,
+  `ALTER TABLE players ADD COLUMN IF NOT EXISTS anonymous boolean NOT NULL DEFAULT false`,
+  `CREATE TABLE IF NOT EXISTS seasons (
+    number integer PRIMARY KEY,
+    started_at timestamptz NOT NULL DEFAULT now(),
+    twist text
+  )`,
+  `INSERT INTO seasons (number) VALUES (1) ON CONFLICT DO NOTHING`,
 ];
+
+/** The season now running (the highest started). */
+export async function currentSeason(client: pg.PoolClient | pg.Pool): Promise<number> {
+  return Number((await client.query('SELECT max(number) AS n FROM seasons')).rows[0]?.n ?? 1);
+}
+
+/** Whether a player has ever been crowned online (it opens Hardcore). */
+export async function hasCrowned(client: pg.PoolClient | pg.Pool, userId: string): Promise<boolean> {
+  return Boolean((await client.query("SELECT 1 FROM throne WHERE user_id = $1 AND tier = 'king' LIMIT 1", [userId])).rowCount);
+}
 
 /**
  * Ash payouts (the bible leaves the numbers open; these are a first guess, kept in one place):
  * a finished run pays 2 per round reached, a crowning 50, and each defense a King holds pays its owner
  * tribute: 10, plus 2 for every point of the challenger's skill rating above 10 (stronger challengers pay more).
+ * Hardcore runs and crownings pay twice as much.
  */
-export const ASH = { perRound: 2, crown: 50, tributeBase: 10, tributePerSkill: 2 };
+export const ASH = { perRound: 2, crown: 50, tributeBase: 10, tributePerSkill: 2, hardcore: 2 };
 
 export function tribute(challengerSkill: number): number {
   return ASH.tributeBase + Math.max(0, Math.round((challengerSkill - 10) * ASH.tributePerSkill));
@@ -110,8 +132,24 @@ function reignTarget(skill: number): number {
   return START_REIGN + Math.round(25 * (skill - 12));
 }
 
-function ownerName(row: { owner: string | null; anon: boolean | null }): string {
-  return row.anon || !row.owner ? 'A nameless wanderer' : row.owner;
+/** Words a display name may not contain (bible §5: an offensive-name filter). Matched after folding look-alikes. */
+const BLOCKED = ['fuck', 'shit', 'cunt', 'nigg', 'fag', 'retard', 'rape', 'nazi', 'hitler', 'whore', 'slut', 'bitch', 'dick', 'cock', 'pussy', 'kike', 'spic', 'chink', 'tranny'];
+
+/** Whether a name is fit to show to everyone. */
+export function cleanName(name: string): boolean {
+  const folded = name.toLowerCase().replace(/[0@]/g, 'o').replace(/[1!|]/g, 'i').replace(/3/g, 'e').replace(/[4]/g, 'a').replace(/[5$]/g, 's').replace(/7/g, 't').replace(/[^a-z]/g, '');
+  return !BLOCKED.some((w) => folded.includes(w));
+}
+
+/** How a player appears to others: their name, or "Anonymous King" if they chose so, if a guest, or if the name isn't fit to show. */
+export function displayName(row: { owner: string | null; anon: boolean | null; hidden?: boolean | null }): string {
+  if (row.anon) return 'A nameless wanderer';
+  if (row.hidden || !row.owner || !cleanName(row.owner)) return 'Anonymous King';
+  return row.owner.slice(0, 32);
+}
+
+function ownerName(row: { owner: string | null; anon: boolean | null; hidden?: boolean | null }): string {
+  return displayName(row);
 }
 
 /**
@@ -125,9 +163,9 @@ export async function beforeFight(client: pg.PoolClient, userId: string, runId: 
   if ((tier === 'pretender' || tier === 'challenger') && before?.won) {
     const skill = (await client.query('SELECT skill FROM players WHERE user_id = $1', [userId])).rows[0]?.skill ?? 0;
     await client.query(
-      `INSERT INTO throne (id, user_id, run_id, tier, round, class_id, name, parts, skill) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      `INSERT INTO throne (id, user_id, run_id, tier, round, class_id, name, parts, skill, hardcore, season) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        ON CONFLICT DO NOTHING`,
-      [randomUUID(), userId, runId, tier, state.round, state.classId, buildTitle(parts), JSON.stringify(parts), skill],
+      [randomUUID(), userId, runId, tier, state.round, state.classId, buildTitle(parts), JSON.stringify(parts), skill, !!state.hardcore, await currentSeason(client)],
     );
   }
   return JSON.stringify(parts);
@@ -142,7 +180,7 @@ export interface FightOutcome {
 
 /** After a fight: a real King's defense is counted, the opponent is remembered, and a win at round 12 crowns. */
 export async function afterFight(
-  client: pg.PoolClient, userId: string, runId: string, record: FightRecord, partsText: string, challengerBuild = '{}',
+  client: pg.PoolClient, userId: string, runId: string, record: FightRecord, partsText: string, challengerBuild = '{}', hardcore = false,
 ): Promise<FightOutcome> {
   const out: FightOutcome = {};
   const throneId = record.throneId;
@@ -162,12 +200,12 @@ export async function afterFight(
           [king.id, jewels, held ? 1 : 0, held ? 0 : 1, held ? REIGN_WIN : -REIGN_LOSS, dethroned ? 'retired' : 'reigning'],
         );
         // Tribute for a defense held; every challenge is kept for the owner's record and replays.
-        const me = (await client.query('SELECT p.skill, u.name, u."isAnonymous" AS anon FROM players p JOIN "user" u ON u.id = p.user_id WHERE p.user_id = $1', [userId])).rows[0];
+        const me = (await client.query('SELECT p.skill, p.anonymous AS hidden, u.name, u."isAnonymous" AS anon FROM players p JOIN "user" u ON u.id = p.user_id WHERE p.user_id = $1', [userId])).rows[0];
         const ash = held ? tribute(Number(me?.skill ?? 0)) : 0;
         if (ash) await client.query('UPDATE players SET ash = ash + $2 WHERE user_id = $1', [king.owner, ash]);
         await client.query(
           'INSERT INTO king_events (king_id, owner_id, held, ash, challenger, challenger_build, seed, round) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
-          [king.id, king.owner, held, ash, ownerName({ owner: me?.name ?? null, anon: me?.anon ?? null }), challengerBuild, record.seed, record.round],
+          [king.id, king.owner, held, ash, ownerName({ owner: me?.name ?? null, anon: me?.anon ?? null, hidden: me?.hidden ?? null }), challengerBuild, record.seed, record.round],
         );
         await client.query(
           `DELETE FROM king_events WHERE king_id = $1 AND id NOT IN (SELECT id FROM king_events WHERE king_id = $1 ORDER BY at DESC LIMIT ${EVENTS_PER_KING})`,
@@ -177,25 +215,25 @@ export async function afterFight(
       }
     }
   }
-  if (record.won && record.role === 'king') out.crowned = await crown(client, userId, runId, record.round, partsText);
+  if (record.won && record.role === 'king') out.crowned = await crown(client, userId, runId, record.round, partsText, hardcore);
   return out;
 }
 
 /** Crowns a build: frozen exactly as it went into the fight it won. A fourth King retires the weakest of the others. */
-async function crown(client: pg.PoolClient, userId: string, runId: string, round: number, partsText: string): Promise<{ id: string; retired?: string }> {
+async function crown(client: pg.PoolClient, userId: string, runId: string, round: number, partsText: string, hardcore: boolean): Promise<{ id: string; retired?: string }> {
   const parts = JSON.parse(partsText) as ThroneCandidate['parts'];
   const skill = (await client.query('SELECT skill FROM players WHERE user_id = $1', [userId])).rows[0]?.skill ?? 0;
   const id = randomUUID();
   const inserted = await client.query(
-    `INSERT INTO throne (id, user_id, run_id, tier, round, class_id, name, parts, skill, status, jewels, reign)
-     VALUES ($1, $2, $3, 'king', $4, $5, $6, $7, $8, 'reigning', $9, $10) ON CONFLICT DO NOTHING`,
-    [id, userId, runId, round, parts.classId, buildTitle(parts), partsText, skill, START_JEWELS, START_REIGN],
+    `INSERT INTO throne (id, user_id, run_id, tier, round, class_id, name, parts, skill, status, jewels, reign, hardcore, season)
+     VALUES ($1, $2, $3, 'king', $4, $5, $6, $7, $8, 'reigning', $9, $10, $11, $12) ON CONFLICT DO NOTHING`,
+    [id, userId, runId, round, parts.classId, buildTitle(parts), partsText, skill, START_JEWELS, START_REIGN, hardcore, await currentSeason(client)],
   );
   if (!inserted.rowCount) return { id: '' };
-  await client.query('UPDATE players SET ash = ash + $2 WHERE user_id = $1', [userId, ASH.crown]);
+  await client.query('UPDATE players SET ash = ash + $2 WHERE user_id = $1', [userId, ASH.crown * (hardcore ? ASH.hardcore : 1)]);
   const reigning = (await client.query(
-    "SELECT id FROM throne WHERE user_id = $1 AND status = 'reigning' AND id <> $2 ORDER BY jewels ASC, reign ASC, created_at ASC",
-    [userId, id],
+    "SELECT id FROM throne WHERE user_id = $1 AND status = 'reigning' AND id <> $2 AND hardcore = $3 ORDER BY jewels ASC, reign ASC, created_at ASC",
+    [userId, id, hardcore],
   )).rows as { id: string }[];
   let retired: string | undefined;
   if (reigning.length >= MAX_KINGS) {
@@ -219,11 +257,11 @@ export async function prepareThrone(client: pg.PoolClient | pg.Pool, userId: str
   const recent = JSON.parse(player?.recent_opponents ?? '[]') as string[];
   const king = tier === 'king';
   const rows = (await client.query(
-    `SELECT t.id, t.tier, t.round, t.name, t.parts, t.jewels, t.reign, t.defenses, u.name AS owner, u."isAnonymous" AS anon
-     FROM throne t JOIN "user" u ON u.id = t.user_id
-     WHERE t.tier = $1 AND t.round = $2 AND t.status = $3 AND t.user_id <> $4 AND NOT (t.id::text = ANY($5::text[])) AND NOT t.hardcore
+    `SELECT t.id, t.tier, t.round, t.name, t.parts, t.jewels, t.reign, t.defenses, u.name AS owner, u."isAnonymous" AS anon, p.anonymous AS hidden
+     FROM throne t JOIN "user" u ON u.id = t.user_id JOIN players p ON p.user_id = t.user_id
+     WHERE t.tier = $1 AND t.round = $2 AND t.status = $3 AND t.user_id <> $4 AND NOT (t.id::text = ANY($5::text[])) AND t.hardcore = $7 AND t.season = $8
      ORDER BY ${king ? 'abs(t.reign - $6)' : 'abs(t.skill - $6)'} ASC, random() LIMIT 3`,
-    [tier, ref.round, king ? 'reigning' : 'snapshot', userId, recent, king ? reignTarget(skill) : skill],
+    [tier, ref.round, king ? 'reigning' : 'snapshot', userId, recent, king ? reignTarget(skill) : skill, !!state.hardcore, await currentSeason(client)],
   )).rows;
   const candidates: ThroneCandidate[] = rows.map((r) => ({
     id: r.id, owner: ownerName(r), name: r.name, tier, round: r.round, parts: JSON.parse(r.parts),

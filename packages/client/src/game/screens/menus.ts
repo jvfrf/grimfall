@@ -5,7 +5,7 @@ import { nav } from '../nav';
 import { lifetimeStats, store, codex } from '../store';
 import { confirm, toast } from '../ui';
 import { openOnline } from './account';
-import { startOnlineRun } from '../online';
+import { online, startOnlineRun } from '../online';
 import { artInfo } from '../../sprites';
 
 const CLASS_LIST: { id: string; name: string; blurb: string }[] = [
@@ -62,7 +62,9 @@ export function classPickHtml(): string {
     <div class="class-grid">${cards}</div>
     <div class="class-foot">
       <button data-action="back">Back</button>
-      ${nav.onlinePick ? '<span class="muted small">Online run: the server picks the seed</span>' : '<label class="muted small">Seed (optional, for testing) <input id="seed-input" type="number" min="1" placeholder="random" /></label>'}
+      ${nav.onlinePick
+        ? `<span class="muted small">Online run: the server picks the seed</span>${online.me?.hardcoreOpen ? '<label class="small hardcore-pick"><input id="hardcore-input" type="checkbox" /> <b class="tt-red">Hardcore</b>: one soul stone, its own throne and leaderboards, twice the Ash</label>' : ''}`
+        : '<label class="muted small">Seed (optional, for testing) <input id="seed-input" type="number" min="1" placeholder="random" /></label>'}
     </div>
   </div>`;
 }
@@ -94,7 +96,8 @@ export async function onMenuClick(target: HTMLElement): Promise<boolean> {
         // Online, the server picks the seed and starts the run.
         try {
           action.setAttribute('disabled', '');
-          store.enterOnline(await startOnlineRun(action.dataset.class ?? 'reaver', true));
+          const hardcore = (document.getElementById('hardcore-input') as HTMLInputElement | null)?.checked === true;
+          store.enterOnline(await startOnlineRun(action.dataset.class ?? 'reaver', true, hardcore));
         } catch (err) {
           action.removeAttribute('disabled');
           toast(err instanceof Error ? err.message : 'Could not start the run', 'error');

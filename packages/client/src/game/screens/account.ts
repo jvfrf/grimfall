@@ -7,6 +7,7 @@ import { CLASSES, cycleOf, loadRun } from '@grimfall/core';
 import { esc } from '../format';
 import { nav } from '../nav';
 import {
+  api,
   ApiError,
   currentRun,
   enterRun,
@@ -25,6 +26,7 @@ import {
 import { store } from '../store';
 import { confirm, toast } from '../ui';
 import { hall, hallHtml, onHallClick, openHall } from './kinghall';
+import { boards, boardsHtml, onBoardsAction, openBoards } from './boards';
 
 const view = {
   loading: false,
@@ -78,6 +80,7 @@ function passwordForm(signUpOnly: boolean): string {
 
 export function onlineHtml(): string {
   if (hall.open) return hallHtml();
+  if (boards.open) return boardsHtml();
   const me = online.me;
   let body: string;
   if (view.loading && !me) {
@@ -110,7 +113,8 @@ export function onlineHtml(): string {
           <button class="${cur ? '' : 'primary '}big" data-action="acc-new">New online run</button>
         </div>
         <p class="muted small">${me.stats.runs} online run${me.stats.runs === 1 ? '' : 's'} · ${me.stats.crowns} crown${me.stats.crowns === 1 ? '' : 's'} · best round ${me.stats.bestRound || '–'} · ${me.stats.codex} runeword${me.stats.codex === 1 ? '' : 's'} in your Codex</p>
-        <p class="small"><span class="gold">${me.stats.ash} Ash</span> · ${me.stats.reigning} King${me.stats.reigning === 1 ? '' : 's'} on the throne · <a href="#" data-action="acc-hall">King hall</a></p>
+        <p class="small"><span class="gold">${me.stats.ash} Ash</span> · ${me.stats.reigning} King${me.stats.reigning === 1 ? '' : 's'} on the throne · <a href="#" data-action="acc-hall">King hall</a> · <a href="#" data-action="acc-boards">Leaderboards</a></p>
+        <label class="small muted"><input type="checkbox" data-action="acc-anon" ${me.anonymous ? 'checked' : ''} /> Appear as "Anonymous King" to other players</label>
         ${newsHtml(me.news)}`
       : '';
     body = `<p>Signed in as ${who}.</p>${play}${unlock}${keep}`;
@@ -165,7 +169,13 @@ export async function onOnlineClick(target: HTMLElement): Promise<boolean> {
     return true;
   }
   if (await onHallClick(action, target, () => nav.render())) return true;
+  // Dropdowns and checkboxes answer to onOnlineChange instead.
+  if (target instanceof HTMLSelectElement || (target instanceof HTMLInputElement && target.type === 'checkbox')) return true;
+  if (await onBoardsAction(action, target, () => nav.render())) return true;
   switch (action) {
+    case 'acc-boards':
+      await openBoards(() => nav.render());
+      return true;
     case 'acc-hall':
       await openHall(() => nav.render());
       return true;
@@ -218,4 +228,17 @@ export async function onOnlineClick(target: HTMLElement): Promise<boolean> {
     default:
       return false;
   }
+}
+
+/** Dropdowns and checkboxes on the online screens. */
+export async function onOnlineChange(target: HTMLElement): Promise<void> {
+  const action = target.closest<HTMLElement>('[data-action]')?.dataset.action;
+  if (action === 'acc-anon') {
+    const on = (target as HTMLInputElement).checked;
+    await attempt(() => api('POST', '/me/anonymous', { on }), on ? 'Other players now see you as "Anonymous King"' : 'Other players now see your name');
+    await refreshMe();
+    nav.render();
+    return;
+  }
+  await onBoardsAction(action, target, () => nav.render());
 }

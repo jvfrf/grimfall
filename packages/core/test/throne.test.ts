@@ -93,3 +93,18 @@ describe('online throne rounds', () => {
     expect(fightRound(run).ok).toBe(true);
   });
 });
+
+describe('Hardcore', () => {
+  it('starts with one soul stone, so the first loss ends the run', () => {
+    const run = newRun('77777777777777777777777777777777', 'pyromancer', { hardcore: true });
+    expect(run.hardcore).toBe(true);
+    expect(run.soulStones).toBe(1);
+    run.phase = 'camp';
+    run.round = 9;
+    run.level = 1; // far too weak for the elite: it loses
+    const fought = fightRound(run);
+    expect(fought.ok && fought.record.won).toBe(false);
+    expect(run.phase).toBe('ended');
+    expect(newRun('77777777777777777777777777777777', 'pyromancer').hardcore).toBeUndefined();
+  });
+});

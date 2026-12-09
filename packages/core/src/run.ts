@@ -213,7 +213,12 @@ export interface RunState {
   /** Kings dethroned this run (one per cycle cleared). */
   crowns: number;
   nextUid: number;
+  /** Hardcore (online only): one soul stone, its own throne and leaderboards. */
+  hardcore?: true;
 }
+
+/** Soul stones a Hardcore run starts with (bible §3). */
+export const HARDCORE_SOUL_STONES = 1;
 
 export type ActionResult = { ok: true } | { ok: false; reason: string };
 
@@ -222,7 +227,7 @@ export const REVEAL_AT: Record<number, number> = { 5: 3, 9: 7 };
 
 // ---------- starting a run ----------
 
-export function newRun(seed: RunSeed, classId: string, options: { codex?: string[]; hints?: Hints } = {}): RunState {
+export function newRun(seed: RunSeed, classId: string, options: { codex?: string[]; hints?: Hints; hardcore?: boolean } = {}): RunState {
   if (!CLASSES[classId]) throw new Error(`Unknown class: ${classId}`);
   const rng = new Rng(seedFromString(`${seed}:schedule`));
   const outer = pick(rng, Object.values(ZONES).filter((z) => z.stage === 'outer'));
@@ -234,7 +239,7 @@ export function newRun(seed: RunSeed, classId: string, options: { codex?: string
     phase: 'starter',
     round: 1,
     level: 1,
-    soulStones: START_SOUL_STONES,
+    soulStones: options.hardcore ? HARDCORE_SOUL_STONES : START_SOUL_STONES,
     gold: 0,
     skills: {},
     inventory: emptyInventory(),
@@ -246,6 +251,7 @@ export function newRun(seed: RunSeed, classId: string, options: { codex?: string
     codex: [...(options.codex ?? [])],
     hints: { ...(options.hints ?? {}) },
     nextUid: 1,
+    ...(options.hardcore ? { hardcore: true as const } : {}),
   };
   addModifiers(new Rng(seedFromString(`${seed}:mods:1`)), state.schedule);
   state.chests = starterChests(state);

@@ -11,7 +11,7 @@ import { endHtml, onEndClick } from './game/screens/end';
 import { fightHtml, mountArena, onFightClick } from './game/screens/fight';
 import { onBarClick, openMenu, togglePanel } from './game/screens/hud';
 import { classPickHtml, onMenuClick, titleHtml } from './game/screens/menus';
-import { onOnlineClick, onlineHtml, openOnline } from './game/screens/account';
+import { onOnlineClick, onlineHtml, openOnline, onOnlineChange } from './game/screens/account';
 import { online } from './game/online';
 import { modal, toast } from './game/ui';
 import { onLeftPanelClick } from './game/screens/panels';
@@ -50,6 +50,10 @@ function inTown(): boolean {
   const run = store.run;
   return nav.view === 'run' && !!run && run.phase !== 'ended';
 }
+
+screenRoot.addEventListener('change', (e) => {
+  if (nav.view === 'online') void onOnlineChange(e.target as HTMLElement);
+});
 
 screenRoot.addEventListener('click', (e) => {
   void (async () => {

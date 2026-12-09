@@ -746,3 +746,13 @@ select, input { background: url('./ui/stone_dark.png') 0 0 / 256px; border: 1px 
 .hall-events td:last-child { text-align: right; }
 .acc-box.news { border-color: #c9a24a; }
 #replay-host canvas { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; image-rendering: pixelated; }
+
+/* Leaderboards (online). */
+.boards .board-list { max-height: 50vh; overflow-y: auto; width: min(640px, 92vw); margin: 0 auto; }
+.board { width: 100%; border-collapse: collapse; text-align: left; }
+.board td { padding: 4px 8px; border-top: 1px solid #2a221a; }
+.board tr.clickable { cursor: pointer; }
+.board tr.clickable:hover { background: rgba(201, 162, 74, 0.08); }
+.board-filters { justify-content: center; gap: 16px; margin: 8px 0; }
+.board-build { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, 92vw); z-index: 10; }
+.hardcore-pick { display: block; margin-top: 4px; }

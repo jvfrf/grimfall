@@ -182,3 +182,81 @@ describe('defending the throne', () => {
     expect((await a.call('GET', '/api/me')).json.news).toMatchObject({ defended: 0, fell: 0, ash: 0 });
   });
 });
+
+describe('leaderboards and Hardcore', () => {
+  it('opens Hardcore only after a first crown, and keeps its throne apart', async () => {
+    const a = await owner();
+    expect((await a.call('GET', '/api/me')).json.hardcoreOpen).toBe(false);
+    expect((await a.call('POST', '/api/runs', { classId: 'reaver', hardcore: true })).status).toBe(403);
+    const aId = await userId(a);
+    const client = await db.pool.connect();
+    try {
+      await afterFight(client, aId, '00000000-0000-0000-0000-000000000301', { round: 12, opponent: 'K', role: 'king', won: true, durationMs: 1, seed: 1, relicsUsed: [] }, JSON.stringify({ classId: 'reaver', level: 12, skills: {}, equipped: {}, charms: [], relics: [] }));
+    } finally {
+      client.release();
+    }
+    expect((await a.call('GET', '/api/me')).json.hardcoreOpen).toBe(true);
+    const run = (await a.call('POST', '/api/runs', { classId: 'reaver', hardcore: true, replace: true })).json.run;
+    const copy = loadRun(run.state);
+    expect(copy.hardcore).toBe(true);
+    expect(copy.soulStones).toBe(1);
+    expect((await db.pool.query('SELECT hardcore FROM runs WHERE id = $1', [run.id])).rows[0].hardcore).toBe(true);
+    // At a Hardcore throne round, only Hardcore builds (and dev-made Kings) are offered.
+    await db.pool.query(
+      `INSERT INTO throne (id, user_id, tier, round, class_id, name, parts, skill, hardcore) VALUES (gen_random_uuid(), $1, 'pretender', 10, 'reaver', 'Softcore Reaver', '{"classId":"reaver","level":10,"skills":{},"equipped":{},"charms":[],"relics":[]}', 0, false)`,
+      [aId],
+    );
+    const b = await owner();
+    const bId = await userId(b);
+    const bClient = await db.pool.connect();
+    try {
+      await afterFight(bClient, bId, '00000000-0000-0000-0000-000000000302', { round: 12, opponent: 'K', role: 'king', won: true, durationMs: 1, seed: 1, relicsUsed: [] }, JSON.stringify({ classId: 'templar', level: 12, skills: {}, equipped: {}, charms: [], relics: [] }));
+    } finally {
+      bClient.release();
+    }
+    const bRun = (await b.call('POST', '/api/runs', { classId: 'templar', hardcore: true })).json.run;
+    const row = (await db.pool.query('SELECT state FROM runs WHERE id = $1', [bRun.id])).rows[0];
+    const st = loadRun(row.state);
+    st.phase = 'camp'; st.chests = []; st.round = 10; st.level = 10;
+    await db.pool.query('UPDATE runs SET state = $2 WHERE id = $1', [bRun.id, saveRun(st)]);
+    const offered = currentOpponent((await current(b)).state)!.candidates!;
+    expect(offered.some((c) => c.name === 'Softcore Reaver')).toBe(false);
+  });
+
+  it('ranks the season publicly, per class, and shows builds without relics', async () => {
+    const x = await owner();
+    await x.call('POST', '/api/auth/sign-up/email', { email: 'regent@example.com', password: 'correct horse', name: 'Regent' });
+    const xId = await userId(x);
+    const parts = { classId: 'gravecaller', level: 12, skills: {}, equipped: {}, charms: [], relics: ['hex_bone'] };
+    const client = await db.pool.connect();
+    let kingId = '';
+    try {
+      kingId = (await afterFight(client, xId, '00000000-0000-0000-0000-000000000401', { round: 12, opponent: 'K', role: 'king', won: true, durationMs: 1, seed: 1, relicsUsed: [] }, JSON.stringify(parts))).crowned!.id;
+      await client.query('UPDATE throne SET reign = 5000 WHERE id = $1', [kingId]);
+    } finally {
+      client.release();
+    }
+    const anyone = new Browser();
+    const rating = (await anyone.call('GET', '/api/boards/rating')).json;
+    expect(rating.season).toBe(1);
+    expect(rating.entries[0]).toMatchObject({ rank: 1, name: 'Regent', classId: 'gravecaller', value: 5000, open: { kind: 'king', id: kingId } });
+    const crowns = (await anyone.call('GET', '/api/boards/crowns?class=gravecaller')).json.entries;
+    expect(crowns.every((e: { classId: string }) => e.classId === 'gravecaller')).toBe(true);
+    expect(crowns.some((e: { name: string }) => e.name === 'Regent')).toBe(true);
+    const build = (await anyone.call('GET', `/api/boards/build/king/${kingId}`)).json;
+    expect(build.parts.relics).toEqual([]);
+    expect((await anyone.call('GET', '/api/boards/nonsense')).status).toBe(400);
+    expect((await anyone.call('GET', '/api/boards/round?class=nobody')).status).toBe(400);
+    // Appearing as "Anonymous King" is the player's choice.
+    await x.call('POST', '/api/me/anonymous', { on: true });
+    expect((await anyone.call('GET', '/api/boards/rating')).json.entries[0].name).toBe('Anonymous King');
+  });
+
+  it('keeps unfit names off the boards', async () => {
+    const { cleanName, displayName } = await import('../src/throne.js');
+    expect(cleanName('Ash Regent')).toBe(true);
+    expect(cleanName('sh1tlord')).toBe(false);
+    expect(displayName({ owner: 'sh1tlord', anon: false })).toBe('Anonymous King');
+    expect(displayName({ owner: 'x', anon: true })).toBe('A nameless wanderer');
+  });
+});

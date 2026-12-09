@@ -56,7 +56,8 @@ import { nav, type LeftPanel, type MerchantTab } from '../nav';
 import { codex, hints as storedHints, store } from '../store';
 import { confirm, report, toast } from '../ui';
 import { startFight } from './fight';
-import { heroPortrait, npcPortrait, opponentPortrait, playerPortrait, portraitHtml } from '../portraits';
+import { npcPortrait, opponentPortrait, playerPortrait, portraitHtml } from '../portraits';
+import { buildCardHtml } from '../buildcard';
 import { cycleStart, zoneName } from './hud';
 
 export const ROLE_LABEL: Record<string, string> = {
@@ -445,36 +446,14 @@ function warnings(run: RunState): string[] {
 
 // ---------- scouting the throne (online) ----------
 
-const JEWEL_FULL = '◆';
-const JEWEL_GONE = '◇';
-
-/** One build on offer: who it is, its gear and skills; never its relics (unless the Eye showed one). */
+/** One build on offer (see buildcard.ts), with its Challenge button. */
 function candidateCard(c: ThroneCandidate, index: number, picked: boolean): string {
-  const p = c.parts;
-  const armor = p.equipped.armor;
-  const look = (armor?.baseId && BASES[armor.baseId]?.look) || 'medium';
-  const gear = EQUIP_SLOTS.flatMap((slot) => {
-    const g = p.equipped[slot];
-    return g ? [`<li><span class="${lootClass(g)}">${esc(g.name)}</span>${g.runes.length && !g.runeword ? ` <span class="muted small">(${g.runes.length} rune${g.runes.length === 1 ? '' : 's'})</span>` : ''}</li>`] : [];
+  return buildCardHtml(c.parts, {
+    name: c.name, owner: c.owner, relics: c.seen ?? [],
+    ...(c.tier === 'king' && c.jewels !== undefined ? { crown: { jewels: c.jewels, reign: c.reign ?? 0, defenses: c.defenses ?? 0 } } : {}),
+    picked,
+    footer: picked ? '<div class="gold small center">Your opponent</div>' : `<button class="scout-pick" data-action="pick" data-index="${index}">Challenge</button>`,
   });
-  const tree = SKILL_TREES[p.classId];
-  const skills = Object.entries(p.skills)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 5)
-    .map(([id, rank]) => `${esc(tree?.skills.find((sk) => sk.id === id)?.name ?? id)} ${rank}`);
-  const seen = (c.seen ?? []).map((id) => RELICS[id]?.name ?? id);
-  const crown = c.tier === 'king' && c.jewels !== undefined
-    ? `<div class="scout-crown" title="Crown jewels: each lost defense shatters one"><span class="gold">${JEWEL_FULL.repeat(c.jewels)}</span><span class="muted">${JEWEL_GONE.repeat(Math.max(0, 3 - c.jewels))}</span> · Reign ${c.reign ?? 0} · ${c.defenses ?? 0} defense${c.defenses === 1 ? '' : 's'}</div>`
-    : '';
-  return `<div class="scout-card ${picked ? 'picked' : ''}">
-    <div class="scout-head">${portraitHtml(heroPortrait(p.classId, look))}
-      <div><div class="nf-name">${esc(c.name)}</div>
-      <div class="muted small">${esc(CLASSES[p.classId]?.name ?? p.classId)} · level ${p.level} · ${esc(c.owner)}</div>${crown}</div></div>
-    <ul class="scout-gear small">${gear.join('') || '<li class="muted">No gear</li>'}</ul>
-    <div class="small scout-skills">${skills.join(' · ') || '<span class="muted">No skills</span>'}</div>
-    <div class="small muted">Relics: ${seen.length ? esc(seen.join(', ')) : 'hidden'}</div>
-    ${picked ? '<div class="gold small center">Your opponent</div>' : `<button class="scout-pick" data-action="pick" data-index="${index}">Challenge</button>`}
-  </div>`;
 }
 
 /** The throne rounds online: three builds to scout, one to pick. */
@@ -525,7 +504,7 @@ function roadPanel(run: RunState): string {
   return panel(
     'Waypoint',
     // The next fight and its button come first (user's layout, 2026-12-06), then the road.
-    `${next}<div class="wp-cycle">Cycle ${cycleOf(run.round)}${run.crowns ? ` · ${run.crowns} King${run.crowns === 1 ? '' : 's'} dethroned` : ''}</div>
+    `${next}<div class="wp-cycle">${run.hardcore ? '<b class="tt-red">Hardcore</b> · ' : ''}Cycle ${cycleOf(run.round)}${run.crowns ? ` · ${run.crowns} King${run.crowns === 1 ? '' : 's'} dethroned` : ''}</div>
     <div class="wp-list">${group(zoneName(run, c0), c0, c0 + 4)}${group(zoneName(run, c0 + 5), c0 + 5, c0 + 8)}${group(zoneName(run, c0 + 9), c0 + 9, c0 + 11)}</div>`,
     'waypoint',
   );

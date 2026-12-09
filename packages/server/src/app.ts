@@ -21,7 +21,8 @@ import type { Auth } from './auth.js';
 import type { Config } from './config.js';
 import { redeemKey } from './keys.js';
 import { abandonRun, applyActions, currentRun, doAction, startRun } from './runs.js';
-import { defenseReplay, kingHall, markNewsSeen, throneNews } from './throne.js';
+import { board, boardBuild, parseBoardQuery } from './boards.js';
+import { defenseReplay, hasCrowned, kingHall, markNewsSeen, throneNews } from './throne.js';
 
 interface Env {
   Variables: { userId: string; user: { id: string; name: string; email: string; isAnonymous?: boolean | null } };
@@ -79,6 +80,7 @@ export function createApp(config: Config, pool: pg.Pool, auth: Auth): Hono<Env> 
     await next();
   };
   app.use('/api/me', signedIn);
+  app.use('/api/me/*', signedIn);
   app.use('/api/keys/*', signedIn);
   app.use('/api/runs', signedIn);
   app.use('/api/runs/*', signedIn);
@@ -86,7 +88,7 @@ export function createApp(config: Config, pool: pg.Pool, auth: Auth): Hono<Env> 
   app.get('/api/me', async (c) => {
     const user = c.get('user');
     const p = (await pool.query(
-      `SELECT owns_online, codex, runs, crowns, best_round, ash,
+      `SELECT owns_online, codex, runs, crowns, best_round, ash, anonymous,
          (SELECT count(*)::int FROM throne t WHERE t.user_id = players.user_id AND t.status = 'reigning') AS reigning
        FROM players WHERE user_id = $1`,
       [user.id],
@@ -95,6 +97,8 @@ export function createApp(config: Config, pool: pg.Pool, auth: Auth): Hono<Env> 
       user: { id: user.id, name: user.name, email: user.isAnonymous ? null : user.email, guest: Boolean(user.isAnonymous) },
       ownsOnline: Boolean(p?.owns_online),
       stats: { runs: p?.runs ?? 0, crowns: p?.crowns ?? 0, bestRound: p?.best_round ?? 0, codex: JSON.parse(p?.codex ?? '[]').length, ash: p?.ash ?? 0, reigning: p?.reigning ?? 0 },
+      hardcoreOpen: p?.owns_online ? await hasCrowned(pool, user.id) : false,
+      anonymous: Boolean(p?.anonymous),
       news: p?.owns_online ? await throneNews(pool, user.id) : null,
     });
   });
@@ -111,7 +115,7 @@ export function createApp(config: Config, pool: pg.Pool, auth: Auth): Hono<Env> 
 
   app.post('/api/runs', async (c) => {
     const body = await c.req.json().catch(() => ({}));
-    const result = await startRun(pool, c.get('userId'), String(body.classId ?? ''), body.replace === true);
+    const result = await startRun(pool, c.get('userId'), String(body.classId ?? ''), body.replace === true, body.hardcore === true);
     return result.ok ? c.json({ run: result.run }) : c.json({ error: result.reason }, result.status as 400);
   });
 
@@ -127,6 +131,23 @@ export function createApp(config: Config, pool: pg.Pool, auth: Auth): Hono<Env> 
     const result = await doAction(pool, c.get('userId'), c.req.param('id'), String(body.version ?? ''), body.seq, body.action);
     if (!result.ok) return c.json({ error: result.reason }, result.status as 400);
     return c.json(result);
+  });
+
+  // Leaderboards: public, no sign-in needed.
+  app.get('/api/boards/:board', async (c) => {
+    const q = parseBoardQuery(c.req.param('board'), c.req.query('class') || undefined, c.req.query('hardcore'), c.req.query('season'));
+    return q ? c.json(await board(pool, q)) : c.json({ error: 'No such board' }, 400);
+  });
+  app.get('/api/boards/build/:kind/:id', async (c) => {
+    const b = await boardBuild(pool, c.req.param('kind'), c.req.param('id'));
+    return b ? c.json(b) : c.json({ error: 'No such build' }, 404);
+  });
+
+  // The player's own settings: appear as "Anonymous King" on boards and to challengers.
+  app.post('/api/me/anonymous', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    await pool.query('UPDATE players SET anonymous = $2 WHERE user_id = $1', [c.get('userId'), body.on === true]);
+    return c.json({ ok: true });
   });
 
   // The King hall: every King crowned, its record, and replays of its defenses (owner only).

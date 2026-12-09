@@ -26,6 +26,9 @@ export interface Me {
   stats: { runs: number; crowns: number; bestRound: number; codex: number; ash: number; reigning: number };
   /** What the player's Kings did since they last looked (online owners only). */
   news: { defended: number; fell: number; ash: number; dethroned: number } | null;
+  /** Hardcore opens after the first crown online. */
+  hardcoreOpen: boolean;
+  anonymous: boolean;
 }
 
 export interface RunView {
@@ -176,8 +179,8 @@ export async function currentRun(): Promise<RunView | null> {
   return (await api<{ run: RunView | null }>('GET', '/runs/current')).run;
 }
 
-export async function startOnlineRun(classId: string, replace: boolean): Promise<RunState> {
-  const { run } = await api<{ run: RunView }>('POST', '/runs', { classId, replace });
+export async function startOnlineRun(classId: string, replace: boolean, hardcore = false): Promise<RunState> {
+  const { run } = await api<{ run: RunView }>('POST', '/runs', { classId, replace, ...(hardcore ? { hardcore: true } : {}) });
   return enterRun(run);
 }
 
