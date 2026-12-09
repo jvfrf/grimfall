@@ -8,6 +8,7 @@
 import os
 import random
 import re
+import time
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 os.environ.setdefault("HF_HOME", os.path.join(ROOT, "models"))  # where the installer put the models
@@ -372,9 +373,17 @@ lines = [
 # Lines that are only a sound, not words, are made by audio_gen\gen_08_grimfang.py:
 # Grimfang's six lines and Old Gullet's last sigh.
 
-device = "cuda:0" if torch.cuda.is_available() else "cpu"
-dtype = torch.bfloat16 if device != "cpu" and torch.cuda.is_bf16_supported() else (torch.float16 if device != "cpu" else torch.float32)
-print(f"Using {device}, {dtype}")
+if not torch.cuda.is_available():
+    raise SystemExit(
+        f"\nNo graphics card found (PyTorch {torch.__version__}, CUDA {torch.version.cuda}).\n"
+        "This would run on the CPU, which is far too slow, so it's stopping.\n"
+        "If CUDA above says None, PyTorch was installed without GPU support; otherwise\n"
+        "update the NVIDIA driver (nvidia.com/drivers) and restart the PC."
+    )
+gpu = torch.cuda.get_device_properties(0)
+print(f"Using GPU: {gpu.name}, {gpu.total_memory / 1e9:.1f} GB")
+device = "cuda:0"
+dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
 can_ogg = "OGG" in sf.available_formats()
 
 
@@ -447,6 +456,7 @@ for i, (name, who, text, how) in enumerate(todo, 1):
     base = os.path.join(output_dir, *name.split("/"))
     print(f"\n[{i}/{len(todo)}] {name}  {who}: {text}")
     seed_for(who + name if MODE == "design" else who)
+    started = time.time()
 
     if MODE == "clone":
         if clone is None:
@@ -466,6 +476,6 @@ for i, (name, who, text, how) in enumerate(todo, 1):
         continue
     audio = np.ascontiguousarray(tidy(raw, sr), dtype=np.float32)
     filepath = save(base, audio, sr)
-    print(f"Saved: {filepath} ({frames_in(filepath) / sr:.2f}s)")
+    print(f"Saved: {filepath} ({frames_in(filepath) / sr:.2f}s, made in {time.time() - started:.0f}s)")
 
 print("\nDone: Grimfall voice lines")

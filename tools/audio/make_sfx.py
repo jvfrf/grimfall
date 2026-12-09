@@ -4,6 +4,7 @@ import soundfile as sf
 import numpy as np
 from diffusers import StableAudioPipeline
 import random
+import time
 
 # Output folder: Grimfall's audio folder. The game plays any file here whose
 # name matches a sound, e.g. hit/fire_1.ogg is the fire hit. Numbered files
@@ -508,13 +509,21 @@ steps = 100            # more = slower, a bit cleaner
 skip_existing = True   # only make files that are missing: delete a bad one and run again
 use_fp16 = True        # set False if sounds come out silent (slower, uses more GPU memory)
 
-device = "cuda" if torch.cuda.is_available() else "cpu"
-print(f"Using device: {device}")
+if not torch.cuda.is_available():
+    raise SystemExit(
+        f"\nNo graphics card found (PyTorch {torch.__version__}, CUDA {torch.version.cuda}).\n"
+        "This would run on the CPU, which is far too slow, so it's stopping.\n"
+        "If CUDA above says None, PyTorch was installed without GPU support; otherwise\n"
+        "update the NVIDIA driver (nvidia.com/drivers) and restart the PC."
+    )
+gpu = torch.cuda.get_device_properties(0)
+print(f"Using GPU: {gpu.name}, {gpu.total_memory / 1e9:.1f} GB")
+device = "cuda"
 
 # Load pipeline
 pipe = StableAudioPipeline.from_pretrained(
     "stabilityai/stable-audio-open-1.0",
-    torch_dtype=torch.float16 if device=="cuda" and use_fp16 else torch.float32
+    torch_dtype=torch.float16 if use_fp16 else torch.float32
 )
 pipe.to(device)
 sample_rate = pipe.vae.sampling_rate
@@ -589,6 +598,7 @@ for i, (name, seconds, prompt) in enumerate(prompts, 1):
     print(f"\nGenerating [{i}/{len(prompts)}] {name}: {prompt}")
 
     # Generate audio (a little longer than needed for effects; trimmed below)
+    started = time.time()
     audio_tensor = pipe(
         prompt + (music_style if is_music else sfx_style),
         negative_prompt=music_negative if is_music else sfx_negative,
@@ -607,7 +617,7 @@ for i, (name, seconds, prompt) in enumerate(prompts, 1):
     else:
         raise ValueError(f"Unexpected audio shape: {audio_np.shape}")
     audio_np = np.ascontiguousarray(audio_np)
-    print(f"  made {len(audio_np) / sample_rate:.1f}s, {audio_np.shape[1]} channel(s), peak {np.nanmax(np.abs(audio_np)):.3f}")
+    print(f"  made {len(audio_np) / sample_rate:.1f}s in {time.time() - started:.0f}s on the GPU, {audio_np.shape[1]} channel(s), peak {np.nanmax(np.abs(audio_np)):.3f}")
     if not np.isfinite(audio_np).all():
         print("  !! The model returned broken audio (NaN). Set use_fp16 = False at the top and run again.")
         continue
