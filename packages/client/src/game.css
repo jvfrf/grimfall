@@ -789,3 +789,8 @@ button.reroll:hover { border-color: #e8c060; color: #f2dc9e; }
 .pw-eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); background: none !important; border: 0 !important; text-shadow: none; padding: 4px 6px; color: #9c8f7a; cursor: pointer; line-height: 0; box-shadow: none; min-width: 0; }
 .pw-eye:hover, .pw-eye[aria-pressed="true"] { color: #e8c060; }
 .pw-eye:focus-visible { outline: 1px solid #e8c060; }
+
+/* The first fight's art loading (instead of a black screen) */
+.arena-loading { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #cbbd9f; font-size: 18px; letter-spacing: 0.05em; background: #0d0b0a; z-index: 1; }
+.arena-loading-bar { display: block; width: 260px; height: 8px; border: 1px solid #5a4630; background: #1b1611; }
+.arena-loading-bar > span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #b8862e, #e8c060); transition: width 0.15s linear; }

@@ -43,17 +43,34 @@ export interface Art {
 }
 
 let loading: Promise<Art> | null = null;
+/** How far the arena art has loaded: sheets done and in all. */
+const progress = { done: 0, total: 0 };
 
-/** Loads every sheet and backdrop once. */
+/** How much of the arena art has loaded, from 0 to 1 (1 before loading starts counts as not started: 0). */
+export function spriteProgress(): number {
+  return progress.total ? progress.done / progress.total : 0;
+}
+
+/** Loads every sheet and backdrop once, several at a time (one after another took most of a minute online). */
 export function loadSprites(): Promise<Art> {
   loading ??= (async () => {
     const sheets = new Map<string, SpriteSheet>();
     const backdrops = new Map<string, Texture>();
-    for (const [path, json] of Object.entries(jsons)) {
-      const name = path.replace(/^.*\//, '').replace(/\.json$/, '');
-      if (isCampArt(name) || name.startsWith('skin_')) continue; // the camp is plain HTML; skins load when worn
-      await loadSheet(name, json, sheets, backdrops);
-    }
+    const todo = Object.entries(jsons)
+      .map(([path, json]) => [path.replace(/^.*\//, '').replace(/\.json$/, ''), json] as const)
+      .filter(([name]) => !isCampArt(name) && !name.startsWith('skin_')); // the camp is plain HTML; skins load when worn
+    // Backdrops first: the arena can show its floor while the figures arrive.
+    todo.sort(([, a], [, b]) => Number(b.type === 'backdrop') - Number(a.type === 'backdrop'));
+    progress.total = todo.length;
+    let next = 0;
+    const worker = async (): Promise<void> => {
+      while (next < todo.length) {
+        const [name, json] = todo[next++]!;
+        await loadSheet(name, json, sheets, backdrops);
+        progress.done++;
+      }
+    };
+    await Promise.all(Array.from({ length: 8 }, worker));
     return { sheets, backdrops };
   })();
   return loading;

@@ -5,6 +5,7 @@
 import { roll } from '../act';
 import { ROUNDS, RELICS, currentOpponent, cycleOf, roundInCycle, fightGold, type RunState } from '@grimfall/core';
 import { Arena, type FloorTint } from '../../arena';
+import { spriteProgress } from '../../sprites';
 import { esc } from '../format';
 import { nav } from '../nav';
 import { store } from '../store';
@@ -106,7 +107,7 @@ function resultPanel(run: RunState): string {
 
 export function fightHtml(run: RunState): string {
   return `<div class="screen fight-screen">
-    <div id="arena-host"></div>
+    <div id="arena-host">${arena ? '' : '<div class="arena-loading"><span>Loading the arena…</span><span class="arena-loading-bar"><span id="arena-loading-fill"></span></span></div>'}</div>
     <div class="fight-me">
       ${portraitHtml(playerPortrait(run), 'portrait-small')}
       <div><div class="fight-me-name">${esc(nav.fight?.names[0] ?? '')}</div><div class="muted small">Level ${nav.fight?.levelBefore ?? run.level}</div></div>
@@ -134,7 +135,18 @@ export function fightHtml(run: RunState): string {
 /** Puts the arena on the fight screen and starts the replay (once per fight). */
 export async function mountArena(): Promise<void> {
   if (!document.getElementById('arena-host') || !nav.fight) return;
+  // Until the replay starts, the life orb shows full life (not a leftover from the last fight).
+  if (arenaFor !== nav.fight) {
+    const max = nav.fight.result.summary[0].maxHp;
+    liveHp = [max, max, 1, 1];
+    setLifeOrb(max, max);
+  }
   if (!arena) {
+    // The first fight waits for the art: show how far it has come instead of a black screen.
+    const timer = setInterval(() => {
+      const fill = document.getElementById('arena-loading-fill');
+      if (fill) fill.style.width = `${Math.round(spriteProgress() * 100)}%`;
+    }, 150);
     // One arena for the whole game. Creating it is async (art loading), and the screen can redraw
     // meanwhile, so every caller waits on the same creation instead of starting another.
     creating ??= Arena.create(document.createElement('div'), { bars: false }).then((a) => {
@@ -155,8 +167,10 @@ export async function mountArena(): Promise<void> {
       };
       return a;
     });
+    void creating.finally(() => clearInterval(timer));
     arena = await creating;
   }
+  document.querySelector('#arena-host .arena-loading')?.remove();
   // the screen may have redrawn while we waited: use the host and fight as they are now
   const host = document.getElementById('arena-host');
   const f = nav.fight;

@@ -3,6 +3,7 @@
  * is (starter chests, loot, camp, a fight, the end) and wires input to the core.
  * The dev fight viewer lives separately in viewer.html.
  */
+import { loadSprites } from './sprites';
 import { initInventoryInput, releaseHeld } from './game/inventory';
 import { nav } from './game/nav';
 import { campHtml, onCampClick } from './game/screens/camp';
@@ -137,6 +138,8 @@ if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).grimfall
 
 initInventoryInput();
 render();
+// Start fetching the arena art while the player is on the menus, so the first fight doesn't wait for it.
+setTimeout(() => void loadSprites(), 1500);
 // Back from a password-reset email: choose a new password.
 const params = new URLSearchParams(window.location.search);
 if (__ONLINE__ && params.get('reset') === '1') {
