@@ -29,6 +29,8 @@ export interface Me {
   /** Hardcore opens after the first crown online. */
   hardcoreOpen: boolean;
   anonymous: boolean;
+  /** Renown (online accounts): level, points into this level, points per level, and the Fortune it gives. */
+  renown: { level: number; xp: number; next: number; fortune: number };
 }
 
 export interface RunView {

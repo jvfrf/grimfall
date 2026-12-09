@@ -109,6 +109,8 @@ export interface ThroneCandidate {
   defenses?: number;
   /** Relic ids the Eye of the Usurper has shown (the browser sees only these of its relics). */
   seen?: string[];
+  /** Its owner's Renown level (real players' builds). */
+  renown?: number;
 }
 
 export const DEV_PREFIX = 'dev:';
@@ -215,6 +217,11 @@ export interface RunState {
   nextUid: number;
   /** Hardcore (online only): one soul stone, its own throne and leaderboards. */
   hardcore?: true;
+  /** Fortune (online, from Renown): this much better relative odds of every sparkle above Dull, at most 0.1. */
+  fortune?: number;
+  /** Starter rerolls left (online: one per run), and how many were used (each draws anew). */
+  rerolls?: number;
+  rerolled?: number;
 }
 
 /** Soul stones a Hardcore run starts with (bible §3). */
@@ -227,7 +234,7 @@ export const REVEAL_AT: Record<number, number> = { 5: 3, 9: 7 };
 
 // ---------- starting a run ----------
 
-export function newRun(seed: RunSeed, classId: string, options: { codex?: string[]; hints?: Hints; hardcore?: boolean } = {}): RunState {
+export function newRun(seed: RunSeed, classId: string, options: { codex?: string[]; hints?: Hints; hardcore?: boolean; fortune?: number; rerolls?: number } = {}): RunState {
   if (!CLASSES[classId]) throw new Error(`Unknown class: ${classId}`);
   const rng = new Rng(seedFromString(`${seed}:schedule`));
   const outer = pick(rng, Object.values(ZONES).filter((z) => z.stage === 'outer'));
@@ -252,6 +259,8 @@ export function newRun(seed: RunSeed, classId: string, options: { codex?: string
     hints: { ...(options.hints ?? {}) },
     nextUid: 1,
     ...(options.hardcore ? { hardcore: true as const } : {}),
+    ...(options.fortune ? { fortune: Math.min(MAX_FORTUNE, Math.max(0, options.fortune)) } : {}),
+    ...(options.rerolls ? { rerolls: options.rerolls } : {}),
   };
   addModifiers(new Rng(seedFromString(`${seed}:mods:1`)), state.schedule);
   state.chests = starterChests(state);
@@ -348,10 +357,11 @@ function uid(state: RunState): string {
   return `i${state.nextUid++}`;
 }
 
-function starterChests(state: RunState): Chest[] {
+function starterChests(state: RunState, draw = 0): Chest[] {
   const chests: Chest[] = [];
   for (let c = 0; c < 3; c++) {
-    const rng = new Rng(seedFromString(`${state.seed}:starter:${c}`));
+    // A reroll draws from its own stream, so the first draw stays as it was.
+    const rng = new Rng(seedFromString(draw ? `${state.seed}:starter-reroll:${draw}:${c}` : `${state.seed}:starter:${c}`));
     const rarity = (): Rarity => (rng.chance(0.25) ? 'magic' : 'common');
     // A class with its own weapons starts with one of them; the Reaver takes any weapon that fits anyone.
     const baseIds = CLASSES[state.classId]?.starterWeapons;
@@ -594,6 +604,25 @@ const RARITY_WEIGHTS: Record<Sparkle, [Rarity, number][]> = {
 /** How often each sparkle level appears (before Fortune). */
 export const SPARKLE_WEIGHTS = [26, 30, 24, 14, 6];
 
+/** Fortune's cap (bible §3: +10%). */
+export const MAX_FORTUNE = 0.1;
+
+/** Sparkle weights with Fortune: every level above Dull this much likelier (relative), shown openly. */
+export function sparkleWeights(fortune = 0): number[] {
+  const f = Math.min(MAX_FORTUNE, Math.max(0, fortune));
+  return SPARKLE_WEIGHTS.map((w, i) => (i === 0 ? w : w * (1 + f)));
+}
+
+/** Rerolls the three starter chests (online: once per run, before opening one). */
+export function rerollStarters(state: RunState): ActionResult {
+  if (state.phase !== 'starter') return { ok: false, reason: 'Only before opening a starter chest' };
+  if (!state.rerolls || state.rerolls <= 0) return { ok: false, reason: 'No rerolls left' };
+  state.rerolls -= 1;
+  state.rerolled = (state.rerolled ?? 0) + 1;
+  state.chests = starterChests(state, state.rerolled);
+  return { ok: true };
+}
+
 /** Items per chest by the round just fought: 1–3 early, then 2–4, then 3–5. */
 export function pileSize(roundFought: number): [number, number] {
   if (roundFought <= 3) return [1, 3];
@@ -622,7 +651,7 @@ function rollChests(state: RunState, roundFought: number, bonus = 0): Chest[] {
   const chests: Chest[] = [];
   for (let c = 0; c < 3; c++) {
     const rng = new Rng(seedFromString(`${state.seed}:chest:${roundFought}:${c}`));
-    const sparkle = Math.min(4, weighted(rng, SPARKLE_WEIGHTS.map((w, i): [Sparkle, number] => [i as Sparkle, w])) + bonus) as Sparkle;
+    const sparkle = Math.min(4, weighted(rng, sparkleWeights(state.fortune).map((w, i): [Sparkle, number] => [i as Sparkle, w])) + bonus) as Sparkle;
     const [min, max] = pileSize(roundFought);
     const count = min + Math.floor(rng.next() * (max - min + 1));
     const loot: Loot[] = [];

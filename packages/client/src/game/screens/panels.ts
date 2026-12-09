@@ -449,7 +449,7 @@ function warnings(run: RunState): string[] {
 /** One build on offer (see buildcard.ts), with its Challenge button. */
 function candidateCard(c: ThroneCandidate, index: number, picked: boolean): string {
   return buildCardHtml(c.parts, {
-    name: c.name, owner: c.owner, relics: c.seen ?? [],
+    name: c.name, owner: c.renown ? `${c.owner} · Renown ${c.renown}` : c.owner, relics: c.seen ?? [],
     ...(c.tier === 'king' && c.jewels !== undefined ? { crown: { jewels: c.jewels, reign: c.reign ?? 0, defenses: c.defenses ?? 0 } } : {}),
     picked,
     footer: picked ? '<div class="gold small center">Your opponent</div>' : `<button class="scout-pick" data-action="pick" data-index="${index}">Challenge</button>`,

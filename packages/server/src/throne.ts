@@ -75,7 +75,28 @@ export const THRONE_MIGRATIONS = [
     twist text
   )`,
   `INSERT INTO seasons (number) VALUES (1) ON CONFLICT DO NOTHING`,
+  // Renown: the account level (bible §3), earned every run.
+  `ALTER TABLE players ADD COLUMN IF NOT EXISTS renown_xp integer NOT NULL DEFAULT 0`,
 ];
+
+/**
+ * Renown (bible §3; numbers are a first guess): a finished run earns its furthest round in Renown points
+ * (twice in Hardcore) plus 10 per King dethroned; every 40 points is a level. Fortune is +1% better odds
+ * of sparkly chests per 5 levels, at most +10%.
+ */
+export const RENOWN = { perLevel: 40, perCrown: 10, fortuneEvery: 5, fortuneStep: 0.01, maxFortune: 0.1 };
+
+export function renownLevel(xp: number): number {
+  return 1 + Math.floor(Math.max(0, xp) / RENOWN.perLevel);
+}
+
+export function fortuneOf(level: number): number {
+  return Math.min(RENOWN.maxFortune, Math.floor(level / RENOWN.fortuneEvery) * RENOWN.fortuneStep);
+}
+
+export function renownFor(bestRound: number, crowns: number, hardcore: boolean): number {
+  return bestRound * (hardcore ? 2 : 1) + crowns * RENOWN.perCrown;
+}
 
 /** The season now running (the highest started). */
 export async function currentSeason(client: pg.PoolClient | pg.Pool): Promise<number> {
@@ -257,14 +278,14 @@ export async function prepareThrone(client: pg.PoolClient | pg.Pool, userId: str
   const recent = JSON.parse(player?.recent_opponents ?? '[]') as string[];
   const king = tier === 'king';
   const rows = (await client.query(
-    `SELECT t.id, t.tier, t.round, t.name, t.parts, t.jewels, t.reign, t.defenses, u.name AS owner, u."isAnonymous" AS anon, p.anonymous AS hidden
+    `SELECT t.id, t.tier, t.round, t.name, t.parts, t.jewels, t.reign, t.defenses, p.renown_xp, u.name AS owner, u."isAnonymous" AS anon, p.anonymous AS hidden
      FROM throne t JOIN "user" u ON u.id = t.user_id JOIN players p ON p.user_id = t.user_id
      WHERE t.tier = $1 AND t.round = $2 AND t.status = $3 AND t.user_id <> $4 AND NOT (t.id::text = ANY($5::text[])) AND t.hardcore = $7 AND t.season = $8
      ORDER BY ${king ? 'abs(t.reign - $6)' : 'abs(t.skill - $6)'} ASC, random() LIMIT 3`,
     [tier, ref.round, king ? 'reigning' : 'snapshot', userId, recent, king ? reignTarget(skill) : skill, !!state.hardcore, await currentSeason(client)],
   )).rows;
   const candidates: ThroneCandidate[] = rows.map((r) => ({
-    id: r.id, owner: ownerName(r), name: r.name, tier, round: r.round, parts: JSON.parse(r.parts),
+    id: r.id, owner: ownerName(r), name: r.name, tier, round: r.round, parts: JSON.parse(r.parts), renown: renownLevel(r.renown_xp),
     ...(king ? { jewels: r.jewels, reign: r.reign, defenses: r.defenses } : {}),
   }));
   // Too few players at this stage yet: the dev-made Kings fill in.

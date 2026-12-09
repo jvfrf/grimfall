@@ -9,6 +9,7 @@ import { nav } from '../nav';
 import {
   api,
   ApiError,
+  type Me,
   currentRun,
   enterRun,
   loadConfig,
@@ -113,6 +114,7 @@ export function onlineHtml(): string {
           <button class="${cur ? '' : 'primary '}big" data-action="acc-new">New online run</button>
         </div>
         <p class="muted small">${me.stats.runs} online run${me.stats.runs === 1 ? '' : 's'} · ${me.stats.crowns} crown${me.stats.crowns === 1 ? '' : 's'} · best round ${me.stats.bestRound || '–'} · ${me.stats.codex} runeword${me.stats.codex === 1 ? '' : 's'} in your Codex</p>
+        ${renownHtml(me)}
         <p class="small"><span class="gold">${me.stats.ash} Ash</span> · ${me.stats.reigning} King${me.stats.reigning === 1 ? '' : 's'} on the throne · <a href="#" data-action="acc-hall">King hall</a> · <a href="#" data-action="acc-boards">Leaderboards</a></p>
         <label class="small muted"><input type="checkbox" data-action="acc-anon" ${me.anonymous ? 'checked' : ''} /> Appear as "Anonymous King" to other players</label>
         ${newsHtml(me.news)}`
@@ -129,6 +131,18 @@ export function onlineHtml(): string {
       </div>
     </div>
   </div>`;
+}
+
+/** Renown (bible §3): the account level, its bar, and the Fortune it gives. */
+function renownHtml(me: Me): string {
+  const r = me.renown;
+  if (!r) return '';
+  const pct = Math.round((r.xp / r.next) * 100);
+  const fortune = r.fortune
+    ? `Fortune: sparkling chests ${Math.round(r.fortune * 100)}% likelier`
+    : 'Fortune starts at Renown 5';
+  return `<div class="renown"><b>Renown ${r.level}</b> <span class="renown-bar"><span style="width:${pct}%"></span></span>
+    <span class="muted small">${r.xp}/${r.next} · ${fortune}</span></div>`;
 }
 
 /** The login summary (bible §5): "Your King defended 14 times, fell twice, and earned 320 Ash". */

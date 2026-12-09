@@ -108,3 +108,30 @@ describe('Hardcore', () => {
     expect(newRun('77777777777777777777777777777777', 'pyromancer').hardcore).toBeUndefined();
   });
 });
+
+describe('Fortune and the starter reroll', () => {
+  it('Fortune makes sparkly chests likelier, up to +10%, and leaves Dull alone', async () => {
+    const { sparkleWeights, SPARKLE_WEIGHTS } = await import('../src/run.js');
+    expect(sparkleWeights(0)).toEqual(SPARKLE_WEIGHTS);
+    const w = sparkleWeights(0.05);
+    expect(w[0]).toBe(SPARKLE_WEIGHTS[0]);
+    expect(w[4]).toBeCloseTo(SPARKLE_WEIGHTS[4]! * 1.05);
+    expect(sparkleWeights(0.5)[4]).toBeCloseTo(SPARKLE_WEIGHTS[4]! * 1.1);
+    expect(newRun('aa', 'reaver', { fortune: 0.5 }).fortune).toBe(0.1);
+  });
+
+  it('rerolls the starter chests once, online only, on a stream of its own', async () => {
+    const { rerollStarters } = await import('../src/run.js');
+    const offline = newRun('8888888888888888888888888888888a', 'huntress');
+    expect(rerollStarters(offline).ok).toBe(false);
+    const run = newRun('8888888888888888888888888888888a', 'huntress', { rerolls: 1 });
+    const before = JSON.stringify(run.chests);
+    expect(JSON.stringify(offline.chests)).toBe(before);
+    expect(rerollStarters(run).ok).toBe(true);
+    expect(JSON.stringify(run.chests)).not.toBe(before);
+    expect(run.chests.length).toBe(3);
+    expect(rerollStarters(run)).toEqual({ ok: false, reason: 'No rerolls left' });
+    run.phase = 'camp';
+    expect(rerollStarters({ ...run, rerolls: 1 }).ok).toBe(false);
+  });
+});

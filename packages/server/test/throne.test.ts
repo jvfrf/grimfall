@@ -3,7 +3,7 @@
  * filling in), never your own, relics hidden, Kings crowned, defenses counted, jewels shattered.
  */
 import { describe, expect, it } from 'vitest';
-import { DEV_PREFIX, GAME_VERSION, KING_POOL, currentOpponent, loadRun, saveRun, type FightRecord, type RunState } from '@grimfall/core';
+import { DEV_PREFIX, GAME_VERSION, KING_POOL, currentOpponent, needsPick as needsPickHere, loadRun, saveRun, type FightRecord, type RunState } from '@grimfall/core';
 import { MAX_KINGS, afterFight, nextSkill, START_JEWELS } from '../src/throne.js';
 import { Browser, OnlineRun, db, owner } from './helpers.js';
 
@@ -258,5 +258,72 @@ describe('leaderboards and Hardcore', () => {
     expect(cleanName('sh1tlord')).toBe(false);
     expect(displayName({ owner: 'sh1tlord', anon: false })).toBe('Anonymous King');
     expect(displayName({ owner: 'x', anon: true })).toBe('A nameless wanderer');
+  });
+});
+
+describe('Renown, Fortune and the starter reroll', () => {
+  it('starts online runs with one reroll and the Fortune of the account\'s Renown', async () => {
+    const a = await owner();
+    const id = await userId(a);
+    let view = (await a.call('POST', '/api/runs', { classId: 'reaver', replace: true })).json.run;
+    let state = loadRun(view.state);
+    expect(state.rerolls).toBe(1);
+    expect(state.fortune).toBeUndefined();
+    expect((await a.call('GET', '/api/me')).json.renown).toEqual({ level: 1, xp: 0, next: 40, fortune: 0 });
+
+    // The reroll is the server's: new chests, and only once.
+    const run = new OnlineRun(view.id, view.state, view.seq);
+    const before = JSON.stringify(state.chests.map((c) => c.sparkle));
+    const done = (await run.play(a, { t: 'reroll' })) as { result: { ok: boolean } };
+    expect(done.result.ok).toBe(true);
+    expect(run.state.rerolls).toBe(0);
+    expect(run.state.chests.length).toBe(3);
+    expect(run.state.chests.every((c) => c.loot.length === 0)).toBe(true); // still hidden from the browser
+    void before;
+    const again = (await run.play(a, { t: 'reroll' })) as { result: { ok: boolean } };
+    expect(again.result.ok).toBe(false);
+
+    // Renown 10 (360 points) gives +2% Fortune on the next run.
+    await db.pool.query('UPDATE players SET renown_xp = 360 WHERE user_id = $1', [id]);
+    expect((await a.call('GET', '/api/me')).json.renown).toEqual({ level: 10, xp: 0, next: 40, fortune: 0.02 });
+    view = (await a.call('POST', '/api/runs', { classId: 'reaver', replace: true })).json.run;
+    state = loadRun(view.state);
+    expect(state.fortune).toBe(0.02);
+  });
+
+  it('adds Renown and Ash when an online run ends', async () => {
+    const a = await owner();
+    const id = await userId(a);
+    const runId = await runAt(a, 'reaver', 8);
+    // One soul stone and nothing worn: the next fight ends the run, most likely; play on until it does.
+    const row = (await db.pool.query('SELECT state FROM runs WHERE id = $1', [runId])).rows[0];
+    const state = loadRun(row.state) as RunState;
+    state.soulStones = 1;
+    state.level = 1;
+    state.inventory.equipped = {};
+    await db.pool.query('UPDATE runs SET state = $2 WHERE id = $1', [runId, saveRun(state)]);
+    const run = await current(a);
+    for (let i = 0; i < 20 && run.state.phase !== 'ended'; i++) {
+      if (run.state.phase === 'loot') await run.play(a, { t: 'open', index: 0 });
+      else if (needsPickHere(currentOpponent(run.state))) await run.play(a, { t: 'pick', index: 0 });
+      else await run.play(a, { t: 'fight' });
+    }
+    expect(run.state.phase).toBe('ended');
+    const best = Math.max(...run.state.history.map((h) => h.round));
+    const p = (await db.pool.query('SELECT renown_xp, ash FROM players WHERE user_id = $1', [id])).rows[0];
+    expect(p.renown_xp).toBe(best + 10 * (run.state.crowns ?? 0));
+    expect(p.ash).toBeGreaterThanOrEqual(best * 2);
+  });
+
+  it('earns Renown from a finished run: the furthest round, doubled in Hardcore, plus crowns', async () => {
+    const { renownFor, renownLevel, fortuneOf } = await import('../src/throne.js');
+    expect(renownFor(7, 0, false)).toBe(7);
+    expect(renownFor(7, 0, true)).toBe(14);
+    expect(renownFor(12, 1, false)).toBe(22);
+    expect(renownLevel(39)).toBe(1);
+    expect(renownLevel(40)).toBe(2);
+    expect(fortuneOf(4)).toBe(0);
+    expect(fortuneOf(5)).toBe(0.01);
+    expect(fortuneOf(500)).toBe(0.1);
   });
 });

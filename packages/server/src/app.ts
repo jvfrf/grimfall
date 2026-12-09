@@ -22,7 +22,13 @@ import type { Config } from './config.js';
 import { redeemKey } from './keys.js';
 import { abandonRun, applyActions, currentRun, doAction, startRun } from './runs.js';
 import { board, boardBuild, parseBoardQuery } from './boards.js';
-import { defenseReplay, hasCrowned, kingHall, markNewsSeen, throneNews } from './throne.js';
+import { RENOWN, defenseReplay, fortuneOf, hasCrowned, kingHall, markNewsSeen, renownLevel, throneNews } from './throne.js';
+
+/** Renown as the profile shows it: level, progress to the next, and the Fortune it gives. */
+function renownView(xp: number): { level: number; xp: number; next: number; fortune: number } {
+  const level = renownLevel(xp);
+  return { level, xp: xp - (level - 1) * RENOWN.perLevel, next: RENOWN.perLevel, fortune: fortuneOf(level) };
+}
 
 interface Env {
   Variables: { userId: string; user: { id: string; name: string; email: string; isAnonymous?: boolean | null } };
@@ -88,7 +94,7 @@ export function createApp(config: Config, pool: pg.Pool, auth: Auth): Hono<Env> 
   app.get('/api/me', async (c) => {
     const user = c.get('user');
     const p = (await pool.query(
-      `SELECT owns_online, codex, runs, crowns, best_round, ash, anonymous,
+      `SELECT owns_online, codex, runs, crowns, best_round, ash, anonymous, renown_xp,
          (SELECT count(*)::int FROM throne t WHERE t.user_id = players.user_id AND t.status = 'reigning') AS reigning
        FROM players WHERE user_id = $1`,
       [user.id],
@@ -98,6 +104,7 @@ export function createApp(config: Config, pool: pg.Pool, auth: Auth): Hono<Env> 
       ownsOnline: Boolean(p?.owns_online),
       stats: { runs: p?.runs ?? 0, crowns: p?.crowns ?? 0, bestRound: p?.best_round ?? 0, codex: JSON.parse(p?.codex ?? '[]').length, ash: p?.ash ?? 0, reigning: p?.reigning ?? 0 },
       hardcoreOpen: p?.owns_online ? await hasCrowned(pool, user.id) : false,
+      renown: renownView(p?.renown_xp ?? 0),
       anonymous: Boolean(p?.anonymous),
       news: p?.owns_online ? await throneNews(pool, user.id) : null,
     });

@@ -19,7 +19,7 @@ import {
   parseAction, partsOf, redactDeep, redactRun, runBuild, saveRun, type Action, type Hints, type RunState, type Team,
 } from '@grimfall/core';
 import type pg from 'pg';
-import { ASH, afterFight, beforeFight, currentSeason, hasCrowned, nextSkill, prepareThrone, type FightOutcome } from './throne.js';
+import { ASH, afterFight, beforeFight, currentSeason, fortuneOf, hasCrowned, nextSkill, prepareThrone, renownFor, renownLevel, type FightOutcome } from './throne.js';
 
 export const MAX_BATCH = 200;
 
@@ -43,7 +43,7 @@ export async function startRun(pool: pg.Pool, userId: string, classId: string, r
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    const player = (await client.query('SELECT owns_online, codex, hints FROM players WHERE user_id = $1 FOR UPDATE', [userId])).rows[0];
+    const player = (await client.query('SELECT owns_online, codex, hints, renown_xp FROM players WHERE user_id = $1 FOR UPDATE', [userId])).rows[0];
     if (!player?.owns_online) {
       await client.query('ROLLBACK');
       return { ok: false, status: 403, reason: 'The online game needs a key code' };
@@ -62,7 +62,8 @@ export async function startRun(pool: pg.Pool, userId: string, classId: string, r
     const seed = randomBytes(16).toString('hex');
     const codex = JSON.parse(player.codex) as string[];
     const hints = JSON.parse(player.hints) as Hints;
-    const run = newRun(seed, classId, { codex, hints, hardcore });
+    // Online lifetime rewards: Fortune from Renown, and one starter reroll per run (bible §3).
+    const run = newRun(seed, classId, { codex, hints, hardcore, fortune: fortuneOf(renownLevel(player.renown_xp ?? 0)), rerolls: 1 });
     const id = randomUUID();
     await client.query(
       'INSERT INTO runs (id, user_id, game_version, class_id, seed, state, hardcore, season) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
@@ -136,7 +137,11 @@ async function storeRun(client: pg.PoolClient, userId: string, runId: string, st
     const skill = Number((await client.query('SELECT skill FROM players WHERE user_id = $1', [userId])).rows[0]?.skill ?? 0);
     // A finished run pays Ash for how far it got (bible §3); Hardcore pays more.
     const ash = bestRound * ASH.perRound * (state.hardcore ? ASH.hardcore : 1);
-    await client.query('UPDATE players SET crowns = crowns + $2, best_round = GREATEST(best_round, $3), skill = $4, ash = ash + $5 WHERE user_id = $1', [userId, state.crowns ?? 0, bestRound, nextSkill(skill, bestRound), ash]);
+    const renown = renownFor(bestRound, state.crowns ?? 0, !!state.hardcore);
+    await client.query(
+      'UPDATE players SET crowns = crowns + $2, best_round = GREATEST(best_round, $3), skill = $4, ash = ash + $5, renown_xp = renown_xp + $6 WHERE user_id = $1',
+      [userId, state.crowns ?? 0, bestRound, nextSkill(skill, bestRound), ash, renown],
+    );
     await client.query('DELETE FROM run_actions WHERE run_id = $1', [runId]);
   }
 }

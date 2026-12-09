@@ -23,7 +23,7 @@ export const HIDDEN_SEED = 'hidden';
 
 /** Actions only the server can do: they roll dice, or reveal what was hidden. */
 export const SERVER_ACTIONS: ReadonlySet<Action['t']> = new Set<Action['t']>([
-  'open', 'fight', 'merchant', 'gamble', 'gambleRune', 'scroll', 'absorb', 'identify',
+  'open', 'fight', 'merchant', 'gamble', 'gambleRune', 'scroll', 'absorb', 'identify', 'reroll',
 ]);
 
 /** Trading rolls the merchant's stock when he hasn't been visited this round, so then it's the server's too. */

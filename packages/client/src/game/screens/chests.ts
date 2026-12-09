@@ -84,7 +84,11 @@ export function chestsHtml(run: RunState): string {
   } else {
     middle = `<h2 class="screen-title">${esc(heading)}</h2>
       <p class="muted center small">The more a chest sparkles, the better its loot tends to be. You may open only one.</p>
-      <div class="chest-row">${run.chests.map((c, i) => chestHtml(c.sparkle, i, false, needSkill)).join('')}</div>`;
+      <div class="chest-row">${run.chests.map((c, i) => chestHtml(c.sparkle, i, false, needSkill)).join('')}</div>
+      ${run.phase === 'starter' && (run.rerolls ?? 0) > 0 && !needSkill
+        ? `<p class="center"><button class="reroll" data-action="reroll-starters" title="Once per run: three new starter chests">Reroll the starter chests (${run.rerolls} left)</button></p>`
+        : ''}
+      ${run.fortune ? `<p class="muted center small">Fortune: sparkling chests ${Math.round(run.fortune * 100)}% likelier (from your Renown).</p>` : ''}`;
   }
   return `<div class="screen chests-screen">
     <div class="scene town dim"><div class="tent t1"></div><div class="tent t2"></div><div class="tent t3"></div><div class="palisade"></div></div>
@@ -109,6 +113,12 @@ export function onChestsClick(run: RunState, target: HTMLElement): boolean {
       nav.reveal = { sparkle, index, loot: result.loot ?? [], sold, starter, ...(result.recipe ? { recipe: result.recipe } : {}) };
       nav.right = 'inventory';
       store.changed();
+    });
+    return true;
+  }
+  if (el?.dataset.action === 'reroll-starters') {
+    void roll(run, { t: 'reroll' }).then((done) => {
+      if (done && report(done.result)) store.changed();
     });
     return true;
   }

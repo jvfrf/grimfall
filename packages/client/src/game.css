@@ -756,3 +756,10 @@ select, input { background: url('./ui/stone_dark.png') 0 0 / 256px; border: 1px 
 .board-filters { justify-content: center; gap: 16px; margin: 8px 0; }
 .board-build { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, 92vw); z-index: 10; }
 .hardcore-pick { display: block; margin-top: 4px; }
+
+/* Renown and the starter reroll */
+.renown { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; }
+.renown-bar { display: inline-block; width: 120px; height: 8px; background: #2a2118; border: 1px solid #5a4630; border-radius: 4px; overflow: hidden; }
+.renown-bar span { display: block; height: 100%; background: linear-gradient(90deg, #b8862e, #e8c060); }
+button.reroll { background: transparent; border: 1px solid #6b5536; color: #d9c49a; padding: 4px 12px; margin-top: 8px; }
+button.reroll:hover { border-color: #e8c060; color: #f2dc9e; }

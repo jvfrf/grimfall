@@ -13,7 +13,7 @@ import { absorb, applyScroll, buy, buyBack, gamble, gambleRune, identify, mercha
 import { BASES, RUNES, RUNEWORDS, SCROLLS } from './items.js';
 import { CLASSES, MONSTERS, RELICS, SKILL_TREES } from './content.js';
 import { EQUIP_SLOTS, autoSort, moveInBackpack, type EquipSlot } from './inventory.js';
-import { discard, equipItem, fightRound, learnSkill, openChest, pickOpponent, saveRun, slotRelics, socket, unequipItem, type RunState } from './run.js';
+import { discard, equipItem, fightRound, learnSkill, openChest, pickOpponent, rerollStarters, saveRun, slotRelics, socket, unequipItem, type RunState } from './run.js';
 import type { Slot } from './types.js';
 
 export type Action =
@@ -36,7 +36,8 @@ export type Action =
   | { t: 'gamble'; slot: Slot }
   | { t: 'gambleRune' }
   | { t: 'absorb'; sacrifice: string; target: string }
-  | { t: 'pick'; index: number };
+  | { t: 'pick'; index: number }
+  | { t: 'reroll' };
 
 /** What each action gives back: exactly what the core function it calls returns. */
 export interface ActionResults {
@@ -60,6 +61,7 @@ export interface ActionResults {
   gambleRune: ReturnType<typeof gambleRune>;
   absorb: ReturnType<typeof absorb>;
   pick: ReturnType<typeof pickOpponent>;
+  reroll: ReturnType<typeof rerollStarters>;
 }
 
 /** Applies one action to the run, changing it in place, and returns the core function's result. */
@@ -90,6 +92,7 @@ function dispatch(state: RunState, a: Action): unknown {
     case 'gambleRune': return gambleRune(state);
     case 'absorb': return absorb(state, a.sacrifice, a.target);
     case 'pick': return pickOpponent(state, a.index);
+    case 'reroll': return rerollStarters(state);
   }
 }
 
@@ -133,6 +136,7 @@ export function parseAction(x: unknown): Action | null {
     case 'gambleRune': return only() ? { t: 'gambleRune' } : null;
     case 'absorb': return only('sacrifice', 'target') && str(a.sacrifice) && str(a.target) ? { t: 'absorb', sacrifice: a.sacrifice, target: a.target } : null;
     case 'pick': return only('index') && int(a.index, 2) ? { t: 'pick', index: a.index } : null;
+    case 'reroll': return only() ? { t: 'reroll' } : null;
     default: return null;
   }
 }
