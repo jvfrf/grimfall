@@ -506,6 +506,7 @@ music_negative = "vocals, lyrics, singing words, low quality, distorted, noise, 
 # Configurable parameters
 steps = 100            # more = slower, a bit cleaner
 skip_existing = True   # only make files that are missing: delete a bad one and run again
+use_fp16 = True        # set False if sounds come out silent (slower, uses more GPU memory)
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
 print(f"Using device: {device}")
@@ -513,13 +514,44 @@ print(f"Using device: {device}")
 # Load pipeline
 pipe = StableAudioPipeline.from_pretrained(
     "stabilityai/stable-audio-open-1.0",
-    torch_dtype=torch.float16 if device=="cuda" else torch.float32
+    torch_dtype=torch.float16 if device=="cuda" and use_fp16 else torch.float32
 )
 pipe.to(device)
 sample_rate = pipe.vae.sampling_rate
 
 # .ogg keeps the game small; falls back to .wav (the game reads both)
-ext = ".ogg" if "OGG" in sf.available_formats() else ".wav"
+can_ogg = "OGG" in sf.available_formats()
+
+
+def frames_in(path):
+    try:
+        return sf.info(path).frames
+    except Exception:
+        return 0
+
+
+def already_made(base):
+    """A file counts as made only if it has sound in it (an empty one is remade)."""
+    return any(frames_in(base + e) > 0 for e in (".ogg", ".wav"))
+
+
+def save(base, audio):
+    """Write base.ogg in small pieces and check it; fall back to base.wav if the .ogg is empty."""
+    os.makedirs(os.path.dirname(base), exist_ok=True)
+    if can_ogg:
+        path = base + ".ogg"
+        with sf.SoundFile(path, "w", sample_rate, audio.shape[1], format="OGG", subtype="VORBIS") as f:
+            for start in range(0, len(audio), 16384):
+                f.write(audio[start:start + 16384])
+        if frames_in(path) >= len(audio) * 0.98:
+            return path
+        print(f"  The .ogg came out empty on this PC, saving a .wav instead")
+        os.remove(path)
+    path = base + ".wav"
+    sf.write(path, audio, sample_rate, subtype="PCM_16")
+    if frames_in(base + ".ogg") == 0 and os.path.exists(base + ".ogg"):
+        os.remove(base + ".ogg")  # an old empty .ogg would hide the .wav
+    return path
 
 
 def trim(x):
@@ -549,12 +581,12 @@ def make_loop(x, xfade=2.5):
 
 
 for i, (name, seconds, prompt) in enumerate(prompts, 1):
-    filepath = os.path.join(output_dir, *name.split("/")) + ext
-    if skip_existing and os.path.exists(filepath):
+    base = os.path.join(output_dir, *name.split("/"))
+    if skip_existing and already_made(base):
         continue
     is_loop = name.startswith(loops)
     is_music = is_loop or name.startswith(stings)
-    print(f"\nGenerating [{i}/{len(prompts)}] {name}{ext}: {prompt}")
+    print(f"\nGenerating [{i}/{len(prompts)}] {name}: {prompt}")
 
     # Generate audio (a little longer than needed for effects; trimmed below)
     audio_tensor = pipe(
@@ -570,9 +602,18 @@ for i, (name, seconds, prompt) in enumerate(prompts, 1):
     if audio_np.ndim == 1:
         audio_np = audio_np[:, None]
     elif audio_np.ndim == 2:
-        audio_np = audio_np.T
+        if audio_np.shape[0] < audio_np.shape[1]:  # (channels, samples) -> (samples, channels)
+            audio_np = audio_np.T
     else:
         raise ValueError(f"Unexpected audio shape: {audio_np.shape}")
+    audio_np = np.ascontiguousarray(audio_np)
+    print(f"  made {len(audio_np) / sample_rate:.1f}s, {audio_np.shape[1]} channel(s), peak {np.nanmax(np.abs(audio_np)):.3f}")
+    if not np.isfinite(audio_np).all():
+        print("  !! The model returned broken audio (NaN). Set use_fp16 = False at the top and run again.")
+        continue
+    if np.abs(audio_np).max() < 1e-4:
+        print("  !! The model returned silence. Skipping; run again to retry.")
+        continue
 
     # Loop or trim
     if is_loop:
@@ -589,12 +630,13 @@ for i, (name, seconds, prompt) in enumerate(prompts, 1):
         audio_np = 0.89 * audio_np / max_amp
     audio_np = audio_np.astype(np.float32)
 
+    if len(audio_np) < sample_rate * 0.05:
+        print("  !! Nothing left after trimming. Skipping; run again to retry.")
+        continue
+    audio_np = np.ascontiguousarray(audio_np, dtype=np.float32)
+
     # Write it where the game looks for it
-    os.makedirs(os.path.dirname(filepath), exist_ok=True)
-    if ext == ".ogg":
-        sf.write(filepath, audio_np, sample_rate, format="OGG", subtype="VORBIS")
-    else:
-        sf.write(filepath, audio_np, sample_rate)
-    print(f"Saved: {filepath} ({len(audio_np) / sample_rate:.2f}s)")
+    filepath = save(base, audio_np)
+    print(f"Saved: {filepath} ({frames_in(filepath) / sample_rate:.2f}s)")
 
 print("\n✅ All Grimfall sounds generated!")

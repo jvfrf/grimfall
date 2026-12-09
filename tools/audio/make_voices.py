@@ -375,7 +375,36 @@ lines = [
 device = "cuda:0" if torch.cuda.is_available() else "cpu"
 dtype = torch.bfloat16 if device != "cpu" and torch.cuda.is_bf16_supported() else (torch.float16 if device != "cpu" else torch.float32)
 print(f"Using {device}, {dtype}")
-ext = ".ogg" if "OGG" in sf.available_formats() else ".wav"
+can_ogg = "OGG" in sf.available_formats()
+
+
+def frames_in(path):
+    try:
+        return sf.info(path).frames
+    except Exception:
+        return 0
+
+
+def already_made(base):
+    """A file counts as made only if it has sound in it (an empty one is remade)."""
+    return any(frames_in(base + e) > 0 for e in (".ogg", ".wav"))
+
+
+def save(base, audio, sr):
+    """Write base.ogg in small pieces and check it; fall back to base.wav if the .ogg is empty."""
+    os.makedirs(os.path.dirname(base), exist_ok=True)
+    if can_ogg:
+        path = base + ".ogg"
+        with sf.SoundFile(path, "w", sr, 1, format="OGG", subtype="VORBIS") as f:
+            for start in range(0, len(audio), 16384):
+                f.write(audio[start:start + 16384])
+        if frames_in(path) >= len(audio) * 0.98:
+            return path
+        print("  The .ogg came out empty on this PC, saving a .wav instead")
+        os.remove(path)
+    path = base + ".wav"
+    sf.write(path, audio, sr, subtype="PCM_16")
+    return path
 
 
 def load(name):
@@ -407,7 +436,7 @@ def tidy(wav, sr):
 
 todo = [l for l in lines
         if (not ONLY or l[1] in ONLY)
-        and not (skip_existing and os.path.exists(os.path.join(output_dir, *l[0].split("/")) + ext))]
+        and not (skip_existing and already_made(os.path.join(output_dir, *l[0].split("/"))))]
 print(f"{len(todo)} lines to make")
 
 design = load("Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign") if todo else None
@@ -415,8 +444,8 @@ clone = None
 prompts = {}
 
 for i, (name, who, text, how) in enumerate(todo, 1):
-    filepath = os.path.join(output_dir, *name.split("/")) + ext
-    print(f"\n[{i}/{len(todo)}] {name}{ext}  {who}: {text}")
+    base = os.path.join(output_dir, *name.split("/"))
+    print(f"\n[{i}/{len(todo)}] {name}  {who}: {text}")
     seed_for(who + name if MODE == "design" else who)
 
     if MODE == "clone":
@@ -431,12 +460,12 @@ for i, (name, who, text, how) in enumerate(todo, 1):
         instruct = f"{voices[who]} Delivery: {how}."
         wavs, sr = design.generate_voice_design(text=text, language="English", instruct=instruct)
 
-    audio = tidy(wavs[0], sr)
-    os.makedirs(os.path.dirname(filepath), exist_ok=True)
-    if ext == ".ogg":
-        sf.write(filepath, audio, sr, format="OGG", subtype="VORBIS")
-    else:
-        sf.write(filepath, audio, sr)
-    print(f"Saved: {filepath} ({len(audio) / sr:.2f}s)")
+    raw = np.asarray(wavs[0], dtype=np.float32)
+    if raw.size == 0 or not np.isfinite(raw).all() or np.abs(raw).max() < 1e-4:
+        print("  !! The model returned no usable audio for this line. Skipping; run again to retry.")
+        continue
+    audio = np.ascontiguousarray(tidy(raw, sr), dtype=np.float32)
+    filepath = save(base, audio, sr)
+    print(f"Saved: {filepath} ({frames_in(filepath) / sr:.2f}s)")
 
 print("\nDone: Grimfall voice lines")
