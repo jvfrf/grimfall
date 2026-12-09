@@ -31,6 +31,10 @@ import { confirm, toast } from '../ui';
 import { hall, hallHtml, onHallClick, openHall } from './kinghall';
 import { boards, boardsHtml, onBoardsAction, openBoards } from './boards';
 import { onShopAction, openShop, shop, shopHtml } from './shop';
+import { admin, adminHtml, onAdminAction, openAdmin } from './admin';
+
+/** The terms and privacy policy, served with the web build. */
+const LEGAL = '/legal/';
 
 const view = {
   loading: false,
@@ -103,6 +107,7 @@ export function onlineHtml(): string {
   if (hall.open) return hallHtml();
   if (boards.open) return boardsHtml();
   if (shop.open) return shopHtml();
+  if (admin.open) return adminHtml();
   const me = online.me;
   let body: string;
   if (view.loading && !me) {
@@ -142,12 +147,14 @@ export function onlineHtml(): string {
         <label class="small muted"><input type="checkbox" data-action="acc-anon" ${me.anonymous ? 'checked' : ''} /> Appear as "Anonymous King" to other players</label>
         ${newsHtml(me.news)}`
       : '';
-    body = `<p>Signed in as ${who}.</p>${play}${unlock}${keep}`;
+    const data = `<p class="small muted acc-data">Your data: <a href="#" data-action="acc-export">Download my data</a> · <a href="#" data-action="acc-delete">Delete my account</a>${me.admin ? ' · <a href="#" data-action="acc-admin">Admin</a>' : ''} · account id <span class="selectable">${esc(me.user.id)}</span></p>`;
+    body = `<p>Signed in as ${who}.</p>${play}${unlock}${keep}${data}`;
   }
   return `<div class="screen title-screen online-screen">
     <div class="title-block">
       <h1 class="logo small-logo">GRIMFALL ONLINE</h1>
       ${body}
+      <p class="small muted legal-links">By playing online you agree to the <a href="${LEGAL}terms.html" target="_blank" rel="noopener">Terms of Use</a>. See the <a href="${LEGAL}privacy.html" target="_blank" rel="noopener">Privacy Policy</a> for what is kept and why.</p>
       <div class="acc-row acc-foot">
         <button data-action="acc-back">Back</button>
         ${me ? '<button data-action="acc-sign-out">Sign out</button>' : ''}
@@ -230,7 +237,50 @@ export async function onOnlineClick(target: HTMLElement): Promise<boolean> {
     return true;
   }
   if (await onShopAction(action, target, () => nav.render())) return true;
+  if (await onAdminAction(action, () => nav.render())) return true;
   switch (action) {
+    case 'acc-admin':
+      await openAdmin(() => nav.render());
+      return true;
+    case 'acc-export':
+      try {
+        const data = await api<unknown>('GET', '/me/export');
+        const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'grimfall-my-data.json';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      } catch (err) {
+        toast(err instanceof Error ? err.message : 'That did not work', 'error');
+      }
+      return true;
+    case 'acc-delete': {
+      // The word typed in the dialog (the dialog empties itself when it closes, so keep it as it's typed).
+      let typed = '';
+      const onInput = (e: Event): void => {
+        if ((e.target as HTMLElement).id === 'acc-delete-word') typed = (e.target as HTMLInputElement).value.trim();
+      };
+      document.addEventListener('input', onInput);
+      const ok = await confirm(
+        'Delete your account?',
+        `<p>This deletes your account and everything on it for good: your purchase, runs, Kings, Ash, Renown, Codex and titles. It can't be undone.</p>
+         <p>Type <b>DELETE</b> to confirm.</p><input id="acc-delete-word" type="text" autocomplete="off" />`,
+        'Delete my account',
+      );
+      document.removeEventListener('input', onInput);
+      if (!ok) return true;
+      if (typed !== 'DELETE') {
+        toast('Not deleted: type DELETE to confirm', 'error');
+        return true;
+      }
+      if (await attempt(() => api('POST', '/me/delete', { confirm: 'DELETE' }), 'Your account has been deleted')) {
+        if (store.onlineRun) store.leaveToTitle();
+        online.me = null;
+        await refresh();
+      }
+      return true;
+    }
     case 'acc-shop':
       await openShop(() => nav.render());
       return true;

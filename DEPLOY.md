@@ -190,6 +190,25 @@ Each batch carries a note in `key_codes.note` (`itch.io batch 1`: 500 codes adde
 Mint more codes the same way before they run out. Codes for press and
 streamers are made the same way; give them out directly.
 
+## The admin page
+
+The online screen shows an **Admin** link to accounts listed in `ADMIN_USER_IDS`
+on Render (comma-separated account ids). Your account id is at the bottom of
+the Grimfall Online screen. Ids are used rather than emails because nobody can
+claim someone else's id by signing up with their address. The page shows
+players, owners, runs, key codes left per batch, runs the server had to
+correct, and has moderation tools: rename a player, retire a King, start the
+next season early.
+
+## Terms, privacy and players' data
+
+`packages/client/web-public/legal/` holds the Terms of Use and Privacy Policy,
+served at `/legal/terms.html` and `/legal/privacy.html` and linked from the
+online screen. They are plain-language first drafts, not legal advice: have
+them checked before relying on them, and update them (and their date) if the
+hosting, sign-in methods or email service change. Players can download their
+data and delete their account from the online screen.
+
 ## Running it on your own computer
 
 ```

@@ -64,6 +64,8 @@ export const THRONE_MIGRATIONS = [
     at timestamptz NOT NULL DEFAULT now()
   )`,
   `CREATE INDEX IF NOT EXISTS king_events_owner ON king_events (owner_id, at DESC)`,
+  // Who challenged (so a deleted account's name can be taken out of others' King halls).
+  `ALTER TABLE king_events ADD COLUMN IF NOT EXISTS challenger_id text`,
   `CREATE INDEX IF NOT EXISTS king_events_king ON king_events (king_id, at DESC)`,
   // Hardcore and seasons on runs, the build the leaderboards show, and the "Anonymous King" choice.
   `ALTER TABLE runs ADD COLUMN IF NOT EXISTS hardcore boolean NOT NULL DEFAULT false`,
@@ -227,8 +229,8 @@ export async function afterFight(
         const ash = held ? tribute(Number(me?.skill ?? 0)) : 0;
         if (ash) await client.query('UPDATE players SET ash = ash + $2 WHERE user_id = $1', [king.owner, ash]);
         await client.query(
-          'INSERT INTO king_events (king_id, owner_id, held, ash, challenger, challenger_build, seed, round) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
-          [king.id, king.owner, held, ash, ownerName({ owner: me?.name ?? null, anon: me?.anon ?? null, hidden: me?.hidden ?? null, title: me?.title ?? null }), challengerBuild, record.seed, record.round],
+          'INSERT INTO king_events (king_id, owner_id, held, ash, challenger, challenger_build, seed, round, challenger_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)',
+          [king.id, king.owner, held, ash, ownerName({ owner: me?.name ?? null, anon: me?.anon ?? null, hidden: me?.hidden ?? null, title: me?.title ?? null }), challengerBuild, record.seed, record.round, userId],
         );
         await client.query(
           `DELETE FROM king_events WHERE king_id = $1 AND id NOT IN (SELECT id FROM king_events WHERE king_id = $1 ORDER BY at DESC LIMIT ${EVENTS_PER_KING})`,

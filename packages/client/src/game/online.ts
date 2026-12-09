@@ -31,6 +31,8 @@ export interface Me {
   anonymous: boolean;
   /** Renown (online accounts): level, points into this level, points per level, and the Fortune it gives. */
   renown: { level: number; xp: number; next: number; fortune: number };
+  /** The admin page is open to this account. */
+  admin?: true;
 }
 
 export interface RunView {

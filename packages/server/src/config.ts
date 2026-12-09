@@ -25,6 +25,8 @@ export interface Config {
   production: boolean;
   /** Limits on sign-in attempts per address (RATE_LIMIT=on|off; on by default in production). */
   rateLimit: boolean;
+  /** Account ids allowed on the admin page (ADMIN_USER_IDS, comma-separated; ids are unguessable, unlike emails). */
+  admins: string[];
 }
 
 const DEV_SECRET = 'grimfall-local-development-secret-not-for-production';
@@ -52,5 +54,6 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
     production,
     // On in production, where the proxy passes each player's address. Locally every call shares one address.
     rateLimit: env.RATE_LIMIT ? env.RATE_LIMIT !== 'off' : production,
+    admins: (env.ADMIN_USER_IDS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
   };
 }

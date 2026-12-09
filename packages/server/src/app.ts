@@ -19,6 +19,9 @@
  *   GET  /api/shop                    the Ash shop's titles, owned and worn
  *   POST /api/shop/buy                { id } buys a title with Ash (and wears it)
  *   POST /api/shop/wear               { id | null } wears an owned title, or none
+ *   GET  /api/me/export               a copy of everything kept about the player (JSON)
+ *   POST /api/me/delete               { confirm: 'DELETE' } deletes the account and all its data
+ *   *    /api/admin/*                 the admin page (ADMIN_USER_IDS only): stats, flags, find, rename, retire, season
  */
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -30,6 +33,8 @@ import { redeemKey } from './keys.js';
 import { abandonRun, applyActions, currentRun, doAction, startRun } from './runs.js';
 import { board, boardBuild, parseBoardQuery } from './boards.js';
 import { dailyBoard, dailyInfo, startDaily } from './daily.js';
+import { deleteAccount, exportAccount } from './account.js';
+import { adminFind, adminFlags, adminNewSeason, adminRename, adminRetireKing, adminStats, type AdminResult } from './admin.js';
 import { buyTitle, rolloverIfDue, seasonInfo, shopView, wearTitle } from './seasons.js';
 import { RENOWN, defenseReplay, fortuneOf, hasCrowned, kingHall, markNewsSeen, renownLevel, throneNews } from './throne.js';
 
@@ -102,6 +107,11 @@ export function createApp(config: Config, pool: pg.Pool, auth: Auth): Hono<Env> 
   app.use('/api/daily', signedIn);
   app.use('/api/shop', signedIn);
   app.use('/api/shop/*', signedIn);
+  app.use('/api/admin/*', signedIn);
+  app.use('/api/admin/*', async (c, next) => {
+    if (!config.admins.includes(c.get('userId'))) return c.json({ error: 'Not an admin' }, 403);
+    await next();
+  });
 
   app.get('/api/me', async (c) => {
     // A season that has ended rolls over the first time anyone looks after its end.
@@ -121,7 +131,39 @@ export function createApp(config: Config, pool: pg.Pool, auth: Auth): Hono<Env> 
       renown: renownView(p?.renown_xp ?? 0),
       anonymous: Boolean(p?.anonymous),
       news: p?.owns_online ? await throneNews(pool, user.id) : null,
+      ...(config.admins.includes(user.id) ? { admin: true } : {}),
     });
+  });
+
+  // The player's own data: a copy of all of it, or deleting it all.
+  app.get('/api/me/export', async (c) => {
+    c.header('Content-Disposition', 'attachment; filename="grimfall-my-data.json"');
+    return c.json(await exportAccount(pool, c.get('userId')));
+  });
+  app.post('/api/me/delete', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    if (body.confirm !== 'DELETE') return c.json({ error: 'Type DELETE to confirm' }, 400);
+    await deleteAccount(pool, c.get('userId'));
+    return c.json({ ok: true });
+  });
+
+  // The admin page.
+  const done = (c: Context<Env>, r: AdminResult) => (r.ok ? c.json({ ok: true }) : c.json({ error: r.reason }, r.status as 400));
+  app.get('/api/admin/stats', async (c) => c.json(await adminStats(pool)));
+  app.get('/api/admin/flags', async (c) => c.json({ runs: await adminFlags(pool) }));
+  app.get('/api/admin/find', async (c) => c.json({ players: await adminFind(pool, (c.req.query('q') ?? '').slice(0, 100)) }));
+  app.post('/api/admin/rename', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    return done(c, await adminRename(pool, String(body.userId ?? ''), String(body.name ?? '')));
+  });
+  app.post('/api/admin/retire', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    return done(c, await adminRetireKing(pool, String(body.kingId ?? '')));
+  });
+  app.post('/api/admin/season', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    if (body.confirm !== 'NEW SEASON') return c.json({ error: 'Type NEW SEASON to confirm' }, 400);
+    return done(c, await adminNewSeason(pool, typeof body.twist === 'string' && body.twist ? body.twist : undefined));
   });
 
   app.post('/api/keys/redeem', async (c) => {

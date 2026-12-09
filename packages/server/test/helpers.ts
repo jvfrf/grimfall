@@ -13,7 +13,7 @@ import { mintKeys } from '../src/keys.js';
 export const ORIGIN = 'http://localhost:5173';
 export let db: Db;
 export let app: ReturnType<typeof createApp>;
-let config: Config;
+export let config: Config;
 
 beforeAll(async () => {
   config = { ...readConfig({}), proxySecret: 'test-proxy-secret', rateLimit: false };

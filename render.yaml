@@ -31,6 +31,9 @@ services:
       # Shared with the Cloudflare proxy. Render makes it; copy it into Cloudflare (DEPLOY.md, step 4).
       - key: PROXY_SECRET
         generateValue: true
+      # Optional: account ids allowed on the admin page (DEPLOY.md, "The admin page").
+      - key: ADMIN_USER_IDS
+        sync: false
       # Optional: the itch.io page where the online game is sold.
       - key: BUY_URL
         sync: false
