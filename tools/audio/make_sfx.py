@@ -488,6 +488,9 @@ prompts = [
     ("voice/boss/grimfang/phase_2", 3, "Furious wolf barking and snapping its jaws"),
     ("voice/boss/grimfang/death_1", 3, "Wounded wolf whining"),
     ("voice/boss/grimfang/death_2", 3, "Huge wolf's last rattling growl fading out"),
+
+    # --- Old Gullet's last line (a sigh, not words) ---
+    ("voice/boss/old_gullet/death_2", 4, "Huge bloated sea monster's long, deep gurgling sigh with water bubbling"),
 ]
 
 # Music and ambience are made into seamless loops; everything else is trimmed.
