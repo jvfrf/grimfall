@@ -26,6 +26,8 @@ step 7 (itch.io) can come later.
 | Server | https://grimfall-server.onrender.com (Render service `grimfall-server`, Oregon) |
 | Database | Supabase project `grimfall` (organization "Grimfall", us-west-2) |
 | Code | github.com/jvfrf/grimfall, branch `main`: a push redeploys both the game and the server |
+| Keepalive | Cloudflare Worker `grimfall-keepalive`, daily at 09:17 UTC (made in the dashboard, same code as `deploy/keepalive/worker.js` with the address written in) |
+| Sales | https://mealzonwheelz.itch.io/grimfall (itch.io project 5557368): paid, $4.99 minimum, external keys of type Other |
 
 **Passwords:** a browser will not copy out of a password box (the kind that
 shows dots), so Ctrl+C there silently copies nothing. Make the password up in a
@@ -181,6 +183,8 @@ After changing values on Render, it restarts the server by itself.
    Play online and enter it."
 4. Put the itch.io page's address into `BUY_URL` on Render, so the game links to
    it.
+
+Each batch carries a note in `key_codes.note` (`itch.io batch 1`: 500 codes added to itch.io 2026-12-08; `hand-out batch 1`: 20 for giving away). To see how many of a batch are used: `select note, count(*), count(redeemed_by) from key_codes group by note;`
 
 Mint more codes the same way before they run out. Codes for press and
 streamers are made the same way; give them out directly.
