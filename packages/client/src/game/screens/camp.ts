@@ -4,7 +4,7 @@
  * the left and the inventory (or skill tree) on the right, so the camp is always
  * in view between them; the control bar runs along the bottom.
  */
-import { act } from '../act';
+import { stockMerchant } from '../act';
 import { BASES, currentOpponent, type RunState } from '@grimfall/core';
 import { heroSheets } from '../../looks';
 import { artInfo } from '../../sprites';
@@ -108,10 +108,7 @@ export function panelsHtml(run: RunState): string {
 }
 
 export function campHtml(run: RunState): string {
-  if (!run.merchant || run.merchant.round !== run.round) {
-    act(run, { t: 'merchant' });
-    store.persist();
-  }
+  stockMerchant(run);
   return `<div class="screen camp-screen">
     ${sceneHtml(run)}
     ${mapTextHtml(run)}

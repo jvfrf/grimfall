@@ -12,3 +12,4 @@ export * from './camp.js';
 export * from './modifiers.js';
 export * from './actions.js';
 export * from './detmath.js';
+export * from './redact.js';

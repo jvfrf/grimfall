@@ -5,7 +5,7 @@
  * Right-click (or double-click) does the obvious thing: equip, take off, slot a
  * relic. Every move goes through the core's rules, so the screen can't cheat.
  */
-import { act } from './act';
+import { act, roll } from './act';
 import {
   backpackCharms,
   equippedGear,
@@ -275,8 +275,10 @@ async function drop(state: RunState, h: Held, e: PointerEvent): Promise<void> {
         preview.chance < 1 ? `Risk it (${pct}%)` : 'Empower',
       );
       if (!ok) return;
-      const result = act(state, { t: 'scroll', scroll: h.uid, target: g.uid });
-      if (report(result)) {
+      // Online the server reads it (the outcome is a roll).
+      const done = await roll(state, { t: 'scroll', scroll: h.uid, target: g.uid });
+      const result = done?.result;
+      if (result && report(result)) {
         if (result.success) toast(`${g.name} is empowered to +${result.to}`, 'good');
         else toast(`The scroll crumbles! ${g.name} loses its Empower (+${result.from} → +0)`, 'error');
         store.changed();
@@ -327,7 +329,8 @@ async function drop(state: RunState, h: Held, e: PointerEvent): Promise<void> {
     }
     case 'sell': {
       if (h.src === 'slot' && !report(act(state, { t: 'unequip', slot: h.slot! }))) return;
-      if (report(act(state, { t: 'sell', uid: h.uid }), `Sold ${h.loot.name} for ${sellPrice(h.loot)} gold`)) store.changed();
+      const sold = await roll(state, { t: 'sell', uid: h.uid });
+      if (sold && report(sold.result, `Sold ${h.loot.name} for ${sellPrice(h.loot)} gold`)) store.changed();
       return;
     }
     case 'discard': {
@@ -358,7 +361,9 @@ function sendTo(state: RunState, el: HTMLElement): boolean {
   if (!found || (found.where !== 'backpack' && found.where !== 'slot')) return false;
   const { loot } = found;
   if (inventoryContext.merchantOpen && found.where === 'backpack') {
-    if (report(act(state, { t: 'sell', uid: loot.uid }), `Sold ${loot.name} for ${sellPrice(loot)} gold`)) store.changed();
+    void roll(state, { t: 'sell', uid: loot.uid }).then((sold) => {
+      if (sold && report(sold.result, `Sold ${loot.name} for ${sellPrice(loot)} gold`)) store.changed();
+    });
     return true;
   }
   if (inventoryContext.seerOpen) {

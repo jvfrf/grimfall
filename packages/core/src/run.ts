@@ -107,9 +107,15 @@ export interface FightRecord {
 
 export type RunPhase = 'starter' | 'camp' | 'loot' | 'ended';
 
+/**
+ * Where a run's rolls come from. Offline runs use a number the player can type in; online runs use a long
+ * secret string the server keeps to itself (128 random bits), so no one can work it out from what they see.
+ */
+export type RunSeed = number | string;
+
 export interface RunState {
   version: 1;
-  seed: number;
+  seed: RunSeed;
   classId: string;
   phase: RunPhase;
   /** The next round to fight, 1–12. */
@@ -144,7 +150,7 @@ export const REVEAL_AT: Record<number, number> = { 5: 3, 9: 7 };
 
 // ---------- starting a run ----------
 
-export function newRun(seed: number, classId: string, options: { codex?: string[]; hints?: Hints } = {}): RunState {
+export function newRun(seed: RunSeed, classId: string, options: { codex?: string[]; hints?: Hints } = {}): RunState {
   if (!CLASSES[classId]) throw new Error(`Unknown class: ${classId}`);
   const rng = new Rng(seedFromString(`${seed}:schedule`));
   const outer = pick(rng, Object.values(ZONES).filter((z) => z.stage === 'outer'));
@@ -300,7 +306,7 @@ export function currentOpponent(state: RunState): OpponentRef | undefined {
 }
 
 /** The opponent as fighters. Pass the run seed so dev-made Kings get their (seeded) gear. */
-export function opponentTeam(ref: OpponentRef, runSeed = 0): Team {
+export function opponentTeam(ref: OpponentRef, runSeed: RunSeed = 0): Team {
   const power = latePower(ref);
   // Monsters fight at the round's level (a new cycle doesn't start them over) and grow past the first King;
   // Kings are player builds at the round's level.
@@ -366,7 +372,7 @@ export function poolKing(ref: OpponentRef): Build {
  * signature items (anything better than common) and replaces its common gear
  * with generated, identified gear at its level, so it keeps pace with a player's loot.
  */
-export function devKing(ref: OpponentRef, runSeed: number): Build {
+export function devKing(ref: OpponentRef, runSeed: RunSeed): Build {
   // Past the first King, Kings gain life and damage on top of their level, like everyone else.
   const build = empowerBuild(exampleBuildAtLevel(ref.id, ref.level), latePower(ref));
   const rng = new Rng(seedFromString(`${runSeed}:king:${ref.round}`));
@@ -469,7 +475,7 @@ export interface SoldForGold {
  * that doesn't fit is sold on the spot for its merchant value (no loot is left
  * lying around).
  */
-export function openChest(state: RunState, index: number): ActionResult & { soldForGold?: SoldForGold[]; recipe?: string } {
+export function openChest(state: RunState, index: number): ActionResult & { loot?: Loot[]; soldForGold?: SoldForGold[]; recipe?: string } {
   if (state.phase !== 'starter' && state.phase !== 'loot') return { ok: false, reason: 'No chests to open right now' };
   const chest = state.chests[index];
   if (!chest) return { ok: false, reason: 'No such chest' };
@@ -489,7 +495,7 @@ export function openChest(state: RunState, index: number): ActionResult & { sold
   // A torn recipe goes straight into the Codex.
   const word = chest.recipe ? RUNEWORDS[chest.recipe] : undefined;
   const recipe = word && learnTornRecipe(state.hints, state.codex, word) ? word.id : undefined;
-  return { ok: true, soldForGold, recipe };
+  return { ok: true, loot: chest.loot, soldForGold, recipe };
 }
 
 /** Rarity odds per sparkle level, as weights over common / magic / rare / set / unique / corrupted. */

@@ -158,7 +158,7 @@ export function runFingerprint(state: RunState): string {
  * Bumped by hand whenever a rule in code changes how a run plays out (combat,
  * loot, prices). Changes to the data files are caught on their own by GAME_VERSION.
  */
-export const RULES_VERSION = 1;
+export const RULES_VERSION = 2;
 
 /**
  * Which game a run was started on. The server only accepts actions from a

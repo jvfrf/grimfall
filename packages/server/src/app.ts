@@ -9,7 +9,8 @@
  *   POST /api/keys/redeem             { code } unlocks the online game
  *   GET  /api/runs/current            the run in progress, if any
  *   POST /api/runs                    { classId, replace? } starts a run
- *   POST /api/runs/:id/actions        { version, actions: [{ seq, a, h }] }
+ *   POST /api/runs/:id/actions        { version, actions: [{ seq, a, h }] }  actions the browser already applied
+ *   POST /api/runs/:id/do             { version, seq, action }  a dice action only the server can do
  *   POST /api/runs/:id/abandon
  */
 import { Hono, type Context } from 'hono';
@@ -19,7 +20,7 @@ import type pg from 'pg';
 import type { Auth } from './auth.js';
 import type { Config } from './config.js';
 import { redeemKey } from './keys.js';
-import { abandonRun, applyActions, currentRun, startRun } from './runs.js';
+import { abandonRun, applyActions, currentRun, doAction, startRun } from './runs.js';
 
 interface Env {
   Variables: { userId: string; user: { id: string; name: string; email: string; isAnonymous?: boolean | null } };
@@ -110,6 +111,13 @@ export function createApp(config: Config, pool: pg.Pool, auth: Auth): Hono<Env> 
   app.post('/api/runs/:id/actions', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     const result = await applyActions(pool, c.get('userId'), c.req.param('id'), String(body.version ?? ''), body.actions);
+    if (!result.ok) return c.json({ error: result.reason }, result.status as 400);
+    return c.json(result);
+  });
+
+  app.post('/api/runs/:id/do', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const result = await doAction(pool, c.get('userId'), c.req.param('id'), String(body.version ?? ''), body.seq, body.action);
     if (!result.ok) return c.json({ error: result.reason }, result.status as 400);
     return c.json(result);
   });

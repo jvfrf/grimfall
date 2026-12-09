@@ -3,7 +3,7 @@
  * server-checked runs, resyncs, and a guest keeping everything when they sign up.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { GAME_VERSION, applyAction, loadRun, runFingerprint, saveRun, type Action, type RunState } from '@grimfall/core';
+import { GAME_VERSION, HIDDEN_SEED, applyAction, isServerAction, loadRun, onlineFingerprint, saveRun, type Action, type RunState } from '@grimfall/core';
 import { createApp } from '../src/app.js';
 import { makeAuth, migrateAuth } from '../src/auth.js';
 import { readConfig, type Config } from '../src/config.js';
@@ -49,17 +49,41 @@ class Browser {
   }
 }
 
-/** Plays a run the way the browser does: apply locally, send each action with the fingerprint it produced. */
+/**
+ * Plays a run the way the browser does: local actions are applied here and sent in a batch with the
+ * fingerprint they produced; dice actions go to the server (after the batch), and its copy is taken.
+ */
 class OnlineRun {
   state: RunState;
   seq: number;
+  pending: { seq: number; a: Action; h: string }[] = [];
   constructor(public id: string, text: string, seq: number) {
     this.state = loadRun(text);
     this.seq = seq;
   }
   sent(a: Action): { seq: number; a: Action; h: string } {
     applyAction(this.state, a);
-    return { seq: this.seq++, a, h: runFingerprint(this.state) };
+    return { seq: this.seq++, a, h: onlineFingerprint(this.state) };
+  }
+  async flush(b: Browser): Promise<void> {
+    if (!this.pending.length) return;
+    const res = (await b.call('POST', `/api/runs/${this.id}/actions`, { version: GAME_VERSION, actions: this.pending })).json;
+    expect(res.resync).toBeUndefined();
+    expect(res.seq).toBe(this.seq);
+    this.pending = [];
+  }
+  /** One action, done where the real game would do it. Returns the server's result for a dice action. */
+  async play(b: Browser, a: Action): Promise<unknown> {
+    if (!isServerAction(a, this.state)) {
+      this.pending.push(this.sent(a));
+      return undefined;
+    }
+    await this.flush(b);
+    const res = (await b.call('POST', `/api/runs/${this.id}/do`, { version: GAME_VERSION, seq: this.seq, action: a })).json;
+    expect(res.ok).toBe(true);
+    this.state = loadRun(res.run.state);
+    this.seq = res.seq;
+    return res;
   }
 }
 
@@ -146,43 +170,74 @@ describe('server-checked runs', () => {
     const run = new OnlineRun(view.id, view.state, view.seq);
     let fights = 0;
     for (let round = 0; round < 6 && run.state.phase !== 'ended'; round++) {
-      const batch = [];
-      if (run.state.phase === 'starter' || run.state.phase === 'loot') batch.push(run.sent({ t: 'open', index: 0 }));
-      batch.push(run.sent({ t: 'merchant' }));
-      for (const skill of ['frenzy', 'toughness', 'brute_force']) batch.push(run.sent({ t: 'learn', skill }));
-      for (const p of run.state.inventory.backpack) if (p.loot.kind === 'gear') batch.push(run.sent({ t: 'equip', uid: p.loot.uid }));
-      batch.push(run.sent({ t: 'sort' }));
-      batch.push(run.sent({ t: 'fight' }));
+      if (run.state.phase === 'starter' || run.state.phase === 'loot') await run.play(b, { t: 'open', index: 0 });
+      await run.play(b, { t: 'merchant' });
+      for (const skill of ['frenzy', 'toughness', 'brute_force']) await run.play(b, { t: 'learn', skill });
+      for (const p of run.state.inventory.backpack) if (p.loot.kind === 'gear') await run.play(b, { t: 'equip', uid: p.loot.uid });
+      await run.play(b, { t: 'sort' });
+      const res = (await run.play(b, { t: 'fight' })) as { result: { ok: boolean; result: { events: unknown[] } }; fight: { left: unknown; right: unknown } };
+      expect(res.result.ok).toBe(true);
+      expect(res.result.result.events.length).toBeGreaterThan(0);
+      expect(res.fight.left).toBeTruthy();
       fights++;
-      const res = (await b.call('POST', `/api/runs/${run.id}/actions`, { version: GAME_VERSION, actions: batch })).json;
-      expect(res.resync).toBeUndefined();
-      expect(res.seq).toBe(run.seq);
     }
+    await run.flush(b);
     expect(fights).toBeGreaterThan(2);
     expect(run.state.history.length).toBeGreaterThan(2);
     const stored = (await b.call('GET', '/api/runs/current')).json.run;
     if (stored) expect(stored.state).toBe(saveRun(run.state));
   });
 
+  it('keeps the seed, unopened chests and unidentified affixes from the browser', async () => {
+    const b = await owner();
+    const view = (await b.call('POST', '/api/runs', { classId: 'huntress' })).json.run;
+    const copy = loadRun(view.state);
+    expect(copy.seed).toBe(HIDDEN_SEED);
+    expect(copy.chests.length).toBe(3);
+    expect(copy.chests.every((c) => c.loot.length === 0)).toBe(true);
+    const row = (await db.pool.query('SELECT seed, state FROM runs WHERE id = $1', [view.id])).rows[0];
+    expect(row.seed).toMatch(/^[0-9a-f]{32}$/);
+    expect(view.state.includes(row.seed)).toBe(false);
+    expect(loadRun(row.state).chests.some((c) => c.loot.length > 0)).toBe(true);
+    // Opening a chest shows its loot (from the server) and nothing else.
+    const run = new OnlineRun(view.id, view.state, view.seq);
+    const opened = (await run.play(b, { t: 'open', index: 0 })) as { result: { ok: boolean; loot: unknown[] } };
+    expect(opened.result.ok).toBe(true);
+    expect(opened.result.loot.length).toBeGreaterThan(0);
+    expect(JSON.stringify(opened).includes(row.seed)).toBe(false);
+  });
+
+  it('refuses dice rolled in the browser and keeps its own', async () => {
+    const b = await owner();
+    const view = (await b.call('POST', '/api/runs', { classId: 'reaver' })).json.run;
+    const run = new OnlineRun(view.id, view.state, view.seq);
+    const res = (await b.call('POST', `/api/runs/${run.id}/actions`, { version: GAME_VERSION, actions: [run.sent({ t: 'open', index: 0 })] })).json;
+    expect(res.why).toBe('server action');
+    expect(loadRun(res.resync.state).phase).toBe('starter');
+    // And a dice action asked for out of step is turned away.
+    expect((await b.call('POST', `/api/runs/${run.id}/do`, { version: GAME_VERSION, seq: 7, action: { t: 'open', index: 0 } })).status).toBe(409);
+  });
+
   it('ignores a batch sent twice (a retry after a lost reply)', async () => {
     const b = await owner();
     const view = (await b.call('POST', '/api/runs', { classId: 'templar' })).json.run;
     const run = new OnlineRun(view.id, view.state, view.seq);
-    const batch = [run.sent({ t: 'open', index: 1 }), run.sent({ t: 'merchant' })];
+    await run.play(b, { t: 'open', index: 1 });
+    const batch = [run.sent({ t: 'sort' }), run.sent({ t: 'sort' })];
     const once = (await b.call('POST', `/api/runs/${run.id}/actions`, { version: GAME_VERSION, actions: batch })).json;
     const twice = (await b.call('POST', `/api/runs/${run.id}/actions`, { version: GAME_VERSION, actions: batch })).json;
-    expect(once).toEqual({ ok: true, seq: 2 });
-    expect(twice).toEqual({ ok: true, seq: 2 });
+    expect(once).toEqual({ ok: true, seq: 3 });
+    expect(twice).toEqual({ ok: true, seq: 3 });
   });
 
   it('hands back its own copy when the browser\'s has been edited', async () => {
     const b = await owner();
     const view = (await b.call('POST', '/api/runs', { classId: 'reaver' })).json.run;
     const run = new OnlineRun(view.id, view.state, view.seq);
-    const opened = run.sent({ t: 'open', index: 0 });
+    await run.play(b, { t: 'open', index: 0 });
     run.state.gold += 5000; // edited in the browser's dev tools
-    const shopping = run.sent({ t: 'merchant' });
-    const res = (await b.call('POST', `/api/runs/${run.id}/actions`, { version: GAME_VERSION, actions: [opened, shopping] })).json;
+    const sorting = run.sent({ t: 'sort' });
+    const res = (await b.call('POST', `/api/runs/${run.id}/actions`, { version: GAME_VERSION, actions: [sorting] })).json;
     expect(res.why).toBe('mismatch');
     const truth = loadRun(res.resync.state);
     expect(truth.gold).toBe(run.state.gold - 5000);
@@ -223,7 +278,7 @@ describe('a guest signing up keeps everything (gate 1)', () => {
     await b.call('POST', '/api/keys/redeem', { code });
     const view = (await b.call('POST', '/api/runs', { classId: 'pyromancer' })).json.run;
     const run = new OnlineRun(view.id, view.state, view.seq);
-    await b.call('POST', `/api/runs/${run.id}/actions`, { version: GAME_VERSION, actions: [run.sent({ t: 'open', index: 0 })] });
+    await run.play(b, { t: 'open', index: 0 });
     const guestId = (await b.call('GET', '/api/me')).json.user.id;
 
     const signUp = await b.call('POST', '/api/auth/sign-up/email', { email: 'ash@example.com', password: 'correct horse', name: 'Ash' });

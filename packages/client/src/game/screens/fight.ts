@@ -2,8 +2,8 @@
  * Fighting a round: a last look at the opponent, then the replay in the arena,
  * then the results (gold, level, soul stones, what did the damage).
  */
-import { act } from '../act';
-import { ROUNDS, RELICS, currentOpponent, cycleOf, roundInCycle, fightGold, opponentTeam, runBuild, type RunState } from '@grimfall/core';
+import { roll } from '../act';
+import { ROUNDS, RELICS, currentOpponent, cycleOf, roundInCycle, fightGold, type RunState } from '@grimfall/core';
 import { Arena, type FloorTint } from '../../arena';
 import { esc } from '../format';
 import { nav } from '../nav';
@@ -38,11 +38,12 @@ export async function startFight(run: RunState): Promise<void> {
   const ok = await confirm(`Round ${o.round}: ${o.name}`, `${versus}<p class="muted">Once it starts there is nothing more to decide. Your relics:</p>${relicList}`, 'Fight!');
   if (!ok) return;
 
-  const left = runBuild(run);
-  const right = opponentTeam(o, run.seed);
   const before = { levelBefore: run.level, goldBefore: run.gold, stonesBefore: run.soulStones, historyBefore: run.history.length };
-  const result = act(run, { t: 'fight' });
-  if (!report(result) || !result.ok) return;
+  // Online, the server fights it (it holds the seed) and sends both sides back for the replay.
+  const done = await roll(run, { t: 'fight' });
+  if (!done || !report(done.result) || !done.result.ok || !done.fight) return;
+  const result = done.result;
+  const { left, right } = done.fight;
   clearToasts();
   // Back in camp after the fight, the Seer's window is open: new loot to identify comes first (as on any way into camp).
   nav.left = 'seer';

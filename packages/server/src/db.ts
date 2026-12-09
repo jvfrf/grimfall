@@ -107,6 +107,8 @@ const MIGRATIONS = [
     at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (run_id, seq)
   )`,
+  // Online runs' seeds are 128-bit secrets (hex) since 2026-12-09.
+  `ALTER TABLE runs ALTER COLUMN seed TYPE text USING seed::text`,
 ];
 
 export async function migrate(pool: pg.Pool): Promise<void> {

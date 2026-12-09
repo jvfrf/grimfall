@@ -11,7 +11,7 @@
  * the first call after a quiet spell can take about a minute. Nothing waits on
  * the queue: play goes on, and the queue catches up.
  */
-import { GAME_VERSION, loadRun, runFingerprint, type Action, type RunState } from '@grimfall/core';
+import { GAME_VERSION, loadRun, onlineFingerprint, type Action, type Build, type RunState, type Team } from '@grimfall/core';
 
 export interface OnlineConfig {
   version: string;
@@ -46,9 +46,10 @@ export class ApiError extends Error {
 
 /** Shown while a call takes long: the server waking up. */
 const WAKING_AFTER_MS = 3000;
-/** Actions wait this long for company before being sent (anything with a roll goes at once). */
+/** Actions wait this long for company before being sent. */
 const BATCH_DELAY_MS = 1500;
-const SEND_NOW = new Set<Action['t']>(['fight', 'open', 'gamble', 'gambleRune', 'scroll', 'absorb', 'socket']);
+/** Sent at once: socketing can complete a runeword, which is worth saving straight away. */
+const SEND_NOW = new Set<Action['t']>(['socket']);
 
 type Listener = () => void;
 
@@ -206,9 +207,50 @@ export async function abandonOnlineRun(): Promise<void> {
 /** Queues an action that was just applied to the run, with the run's fingerprint after it. */
 export function record(state: RunState, a: Action): void {
   if (!online.runId) return;
-  online.queue.push({ seq: online.seq++, a, h: runFingerprint(state) });
+  online.queue.push({ seq: online.seq++, a, h: onlineFingerprint(state) });
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => void flush(), SEND_NOW.has(a.t) ? 0 : BATCH_DELAY_MS);
+}
+
+/** Puts the server's copy of the run in place of the browser's, in the same object (the screens hold on to it). */
+export function replaceRun(run: RunState, fresh: RunState): void {
+  for (const key of Object.keys(run)) delete (run as unknown as Record<string, unknown>)[key];
+  Object.assign(run, fresh);
+}
+
+/**
+ * An action only the server can do (it rolls dice or reveals something): everything queued goes first, then
+ * the server does it and sends back its copy of the run, which replaces the browser's, with the action's result.
+ */
+export async function doOnServer(run: RunState, a: Action): Promise<{ result: unknown; fight?: { left: Build; right: Team } }> {
+  await flush();
+  const runId = online.runId;
+  if (!runId) throw new ApiError(409, 'Not in an online run');
+  if (online.trouble) throw new ApiError(503, 'Can\'t reach the server right now; try again in a moment');
+  try {
+    const res = await api<{ seq: number; run: RunView; result: unknown; fight?: { left: Build; right: Team } }>(
+      'POST', `/runs/${runId}/do`, { version: GAME_VERSION, seq: online.seq, action: a },
+    );
+    if (online.runId !== runId) throw new ApiError(409, 'The run was left');
+    online.seq = res.seq;
+    replaceRun(run, loadRun(res.run.state));
+    return { result: res.result, ...(res.fight ? { fight: res.fight } : {}) };
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 409 && online.runId === runId) {
+      // Out of step (another tab, a lost reply): take the server's copy and carry on from there.
+      const current = await currentRun();
+      if (current?.id === runId) {
+        online.seq = current.seq;
+        online.queue = [];
+        online.onResync(loadRun(current.state));
+      }
+    } else if (err instanceof ApiError && err.status === 426) {
+      leaveRun();
+      online.onFatal(err.message);
+    }
+    if (!(err instanceof ApiError) || err.status >= 500) throw new ApiError(503, 'Can\'t reach the server right now; try again in a moment');
+    throw err;
+  }
 }
 
 /** Sends everything queued, and waits until the server has it. */

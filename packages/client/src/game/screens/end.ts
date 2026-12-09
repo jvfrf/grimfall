@@ -1,5 +1,5 @@
 /** The end of a run: how far it got, and how it went. Runs are endless, so every run ends in a fall. */
-import { RUNEWORDS, cycleOf, type RunState } from '@grimfall/core';
+import { RUNEWORDS, cycleOf, type RunState, HIDDEN_SEED } from '@grimfall/core';
 import { esc } from '../format';
 import { nav } from '../nav';
 import { store } from '../store';
@@ -16,7 +16,7 @@ export function endHtml(run: RunState): string {
     <div class="end-body">
       <div class="panel"><h3>The road</h3><div class="end-road"><table class="history"><tr><th>Round</th><th>Opponent</th><th></th><th>Time</th></tr>${rows}</table></div></div>
       <div class="panel"><h3>Codex</h3>${words.length ? `<p>${words.map((w) => `<span class="r-runeword">${esc(w)}</span>`).join(', ')}</p>` : '<p class="muted">No runewords known yet.</p>'}
-      <p class="muted small">Seed ${run.seed}</p></div>
+      ${run.seed === HIDDEN_SEED ? '' : `<p class="muted small">Seed ${run.seed}</p>`}</div>
     </div>
     <div class="center end-buttons">
       <button data-action="end-title">Title</button>

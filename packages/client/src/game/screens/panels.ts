@@ -3,7 +3,7 @@
  * gambler's trade windows, the Seer's altar, the Codex and the waypoint (the
  * road ahead, where fights start).
  */
-import { act } from '../act';
+import { act, roll, stockMerchant } from '../act';
 import {
   skillBonuses,
   EQUIP_SLOTS,
@@ -190,8 +190,10 @@ function characterPanel(run: RunState): string {
 // ---------- merchant ----------
 
 function merchantPanel(run: RunState): string {
-  // The stock is made on the first visit of a round (an action, so the server makes the same stock).
-  const shop = run.merchant?.round === run.round ? run.merchant : act(run, { t: 'merchant' });
+  // The stock is made on the first visit of a round (by the server, online: it holds the dice).
+  stockMerchant(run);
+  const shop = run.merchant?.round === run.round ? run.merchant : null;
+  if (!shop) return panel('Merchant', '<p class="muted center">The merchant is laying out his wares…</p>');
   const tabs: [MerchantTab, string][] = [
     ['gear', 'Gear'],
     ['misc', 'Relics & runes'],
@@ -529,21 +531,25 @@ async function sacrifice(run: RunState): Promise<void> {
   if (!ok) return;
   {
     const rarityBefore = t.kind === 'gear' ? t.rarity : undefined;
-    const result = act(run, { t: 'absorb', sacrifice: s.uid, target: t.uid });
+    const done = await roll(run, { t: 'absorb', sacrifice: s.uid, target: t.uid });
+    if (!done) return;
+    const result = done.result;
+    // Online the run was replaced by the server's copy: look the target up again.
+    const after = findLoot(run, t.uid)?.loot ?? t;
     if (report(result)) {
-      const rarity = t.kind === 'gear' && t.rarity !== rarityBefore ? `. It is now ${RARITY_LABEL[t.rarity]}` : '';
+      const rarity = after.kind === 'gear' && after.rarity !== rarityBefore ? `. It is now ${RARITY_LABEL[after.rarity]}` : '';
       const runes = result.runesMoved?.length ? ` with ${result.runesMoved.map((r) => RUNES[r]?.name ?? r).join(', ')}` : '';
       const sockets = result.socketsGained ? `${result.socketsGained} socket${result.socketsGained === 1 ? '' : 's'}${runes}` : '';
       if (result.grown?.length) {
         // Name each affix that grew and what it adds up to now.
         const grew = result.grown.map((g) => {
-          const now = t.kind === 'gear' ? t.affixes.find((a) => a.id === g.id) : undefined;
+          const now = after.kind === 'gear' ? after.affixes.find((a) => a.id === g.id) : undefined;
           return `${g.name} ${affixWords(g)}${now ? ` (now ${affixWords(now)})` : ''}`;
         });
-        toast(`${t.name} grows stronger: ${grew.join('; ')}${sockets ? `. Also gains ${sockets}` : ''}`, 'good');
+        toast(`${after.name} grows stronger: ${grew.join('; ')}${sockets ? `. Also gains ${sockets}` : ''}`, 'good');
       } else {
         const got = [result.gained ? `${result.gained.name} (${affixWords(result.gained)})` : '', sockets].filter(Boolean).join(' and ');
-        toast(`${t.name} absorbed ${got || 'nothing'}${rarity}`, 'good');
+        toast(`${after.name} absorbed ${got || 'nothing'}${rarity}`, 'good');
       }
       if (result.runeword) toast(result.newDiscovery ? `Runeword discovered: ${result.runeword.name}! Added to your Codex.` : `Runeword formed: ${result.runeword.name}`, 'good');
       nav.altar.sacrifice = null;
@@ -556,17 +562,21 @@ export async function onLeftPanelClick(run: RunState, target: HTMLElement): Prom
   const tile = target.closest<HTMLElement>('.item[data-uid]');
   if (tile?.dataset.src === 'shop') {
     const loot = run.merchant?.stock.find((l) => l.uid === tile.dataset.uid);
-    if (loot && report(act(run, { t: 'buy', uid: loot.uid }), `Bought ${loot.name}`)) store.changed();
+    const done = loot ? await roll(run, { t: 'buy', uid: loot.uid }) : null;
+    if (loot && done && report(done.result, `Bought ${loot.name}`)) store.changed();
     return true;
   }
   if (tile?.dataset.src === 'buyback') {
     const loot = run.merchant?.buyback.find((l) => l.uid === tile.dataset.uid);
-    if (loot && report(act(run, { t: 'buyback', uid: loot.uid }), `Bought back ${loot.name}`)) store.changed();
+    const done = loot ? await roll(run, { t: 'buyback', uid: loot.uid }) : null;
+    if (loot && done && report(done.result, `Bought back ${loot.name}`)) store.changed();
     return true;
   }
   if (tile?.dataset.src === 'seer-id') {
     const loot = findLoot(run, tile.dataset.uid ?? '')?.loot;
-    if (loot && report(act(run, { t: 'identify', uid: loot.uid }), `Identified: ${loot.name}`)) store.changed();
+    const done = loot ? await roll(run, { t: 'identify', uid: loot.uid }) : null;
+    // Its real name is only known now (online it was hidden until the server identified it).
+    if (loot && done && report(done.result, `Identified: ${findLoot(run, loot.uid)?.loot.name ?? loot.name}`)) store.changed();
     return true;
   }
   const tab = target.closest<HTMLElement>('[data-merchant-tab]');
@@ -578,8 +588,9 @@ export async function onLeftPanelClick(run: RunState, target: HTMLElement): Prom
   const el = target.closest<HTMLElement>('[data-action]');
   switch (el?.dataset.action) {
     case 'gamble': {
-      const result = act(run, { t: 'gamble', slot: el.dataset.slot as Slot });
-      if (report(result) && result.ok && result.loot) {
+      const done = await roll(run, { t: 'gamble', slot: el.dataset.slot as Slot });
+      const result = done?.result;
+      if (result && report(result) && result.ok && result.loot) {
         lastGamble = result.loot.uid;
         toast(`You got ${result.loot.name}`, 'good');
         store.changed();
@@ -587,8 +598,9 @@ export async function onLeftPanelClick(run: RunState, target: HTMLElement): Prom
       return true;
     }
     case 'gamble-rune': {
-      const result = act(run, { t: 'gambleRune' });
-      if (report(result) && result.ok && result.loot) {
+      const done = await roll(run, { t: 'gambleRune' });
+      const result = done?.result;
+      if (result && report(result) && result.ok && result.loot) {
         lastGamble = result.loot.uid;
         toast(`You got ${result.loot.name}`, 'good');
         store.changed();
@@ -596,8 +608,11 @@ export async function onLeftPanelClick(run: RunState, target: HTMLElement): Prom
       return true;
     }
     case 'identify-all': {
-      for (const p of [...EQUIP_SLOTS.map((s) => run.inventory.equipped[s]), ...run.inventory.backpack.map((b) => b.loot)]) {
-        if (p?.kind === 'gear' && !p.identified && p.affixes.length > 0 && !report(act(run, { t: 'identify', uid: p.uid }))) break;
+      const uids = [...EQUIP_SLOTS.map((s) => run.inventory.equipped[s]), ...run.inventory.backpack.map((b) => b.loot)]
+        .flatMap((p) => (p?.kind === 'gear' && !p.identified && p.affixes.length > 0 ? [p.uid] : []));
+      for (const uid of uids) {
+        const done = await roll(run, { t: 'identify', uid });
+        if (!done || !report(done.result)) break;
       }
       store.changed();
       return true;

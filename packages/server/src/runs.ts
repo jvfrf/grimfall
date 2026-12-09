@@ -1,12 +1,23 @@
 /**
- * Server-checked runs. The server starts every online run (so it picks the
- * seed), keeps the authoritative copy, and replays each action the browser
- * sends with the shared core. After each action it compares fingerprints: if
- * the browser's copy differs (a bug, an edited browser, an old version), the
- * browser is told to take the server's copy.
+ * Server-checked runs. The server starts every online run and keeps the
+ * authoritative copy. Its seed is a 128-bit secret that never leaves the
+ * server: the browser gets a redacted copy (core/redact.ts) without the seed,
+ * unopened chests or unidentified affixes, so nothing can be foreseen.
+ *
+ * Two ways actions arrive:
+ *  - most (equip, move, sell...) the browser applies itself and sends in
+ *    batches; the server replays each and compares fingerprints of the
+ *    redacted copy, and if the browser's differs it is told to take the
+ *    server's;
+ *  - actions that roll dice or reveal something (open a chest, fight, gamble,
+ *    identify...) only the server can do: the browser asks (doAction) and
+ *    takes the server's new copy and a redacted result.
  */
-import { randomInt, randomUUID } from 'node:crypto';
-import { CLASSES, GAME_VERSION, applyAction, loadRun, mergeHints, newRun, parseAction, runFingerprint, saveRun, type Hints, type RunState } from '@grimfall/core';
+import { randomBytes, randomUUID } from 'node:crypto';
+import {
+  CLASSES, GAME_VERSION, applyAction, currentOpponent, isServerAction, loadRun, mergeHints, newRun, onlineFingerprint, opponentTeam,
+  parseAction, redactDeep, redactRun, runBuild, saveRun, type Action, type Hints, type RunState, type Team,
+} from '@grimfall/core';
 import type pg from 'pg';
 
 export const MAX_BATCH = 200;
@@ -15,8 +26,13 @@ export interface RunView {
   id: string;
   seq: number;
   version: string;
-  /** The run exactly as saveRun wrote it. */
+  /** The browser's copy of the run (redacted), as saveRun wrote it. */
   state: string;
+}
+
+/** What the browser may see of a run. */
+export function viewOf(id: string, seq: number, version: string, state: RunState): RunView {
+  return { id, seq, version, state: saveRun(redactRun(state)) };
 }
 
 export type StartResult = { ok: true; run: RunView } | { ok: false; status: number; reason: string };
@@ -37,15 +53,15 @@ export async function startRun(pool: pg.Pool, userId: string, classId: string, r
       return { ok: false, status: 409, reason: 'You already have a run in progress' };
     }
     if (active) await client.query("UPDATE runs SET status = 'abandoned', updated_at = now() WHERE id = $1", [active.id]);
-    const seed = randomInt(1, 2 ** 31);
+    const seed = randomBytes(16).toString('hex');
     const codex = JSON.parse(player.codex) as string[];
     const hints = JSON.parse(player.hints) as Hints;
-    const state = saveRun(newRun(seed, classId, { codex, hints }));
+    const run = newRun(seed, classId, { codex, hints });
     const id = randomUUID();
-    await client.query('INSERT INTO runs (id, user_id, game_version, class_id, seed, state) VALUES ($1, $2, $3, $4, $5, $6)', [id, userId, GAME_VERSION, classId, seed, state]);
+    await client.query('INSERT INTO runs (id, user_id, game_version, class_id, seed, state) VALUES ($1, $2, $3, $4, $5, $6)', [id, userId, GAME_VERSION, classId, seed, saveRun(run)]);
     await client.query('UPDATE players SET runs = runs + 1 WHERE user_id = $1', [userId]);
     await client.query('COMMIT');
-    return { ok: true, run: { id, seq: 0, version: GAME_VERSION, state } };
+    return { ok: true, run: viewOf(id, 0, GAME_VERSION, run) };
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
@@ -56,7 +72,7 @@ export async function startRun(pool: pg.Pool, userId: string, classId: string, r
 
 export async function currentRun(pool: pg.Pool, userId: string): Promise<RunView | null> {
   const row = (await pool.query("SELECT id, seq, game_version, state FROM runs WHERE user_id = $1 AND status = 'active'", [userId])).rows[0];
-  return row ? { id: row.id, seq: row.seq, version: row.game_version, state: row.state } : null;
+  return row ? viewOf(row.id, row.seq, row.game_version, loadRun(row.state)) : null;
 }
 
 export async function abandonRun(pool: pg.Pool, userId: string, runId: string): Promise<boolean> {
@@ -78,31 +94,50 @@ export type ActResult =
   /** The browser's copy is wrong: it must replace it with this one. */
   | { ok: true; seq: number; resync: RunView; why: string };
 
+type Locked = { ok: true; state: RunState; seq: number } | { ok: false; status: number; reason: string };
+
+/** Locks a run for changes and loads it, after checking it's this player's, still going, and on this version. */
+async function lockRun(client: pg.PoolClient, userId: string, runId: string, version: string): Promise<Locked> {
+  const row = (await client.query('SELECT * FROM runs WHERE id = $1 AND user_id = $2 FOR UPDATE', [runId, userId])).rows[0];
+  if (!row) return { ok: false, status: 404, reason: 'No such run' };
+  if (row.status !== 'active') return { ok: false, status: 409, reason: 'That run is over' };
+  if (row.game_version !== GAME_VERSION) return { ok: false, status: 409, reason: 'This run was started on an older version of the game' };
+  if (version !== GAME_VERSION) return { ok: false, status: 426, reason: 'A new version of Grimfall is out: reload the page' };
+  return { ok: true, state: loadRun(row.state), seq: row.seq };
+}
+
+/** Saves a run after changes, and what it means for the player (Codex, totals when it ended). */
+async function storeRun(client: pg.PoolClient, userId: string, runId: string, state: RunState, seq: number, mismatch: boolean): Promise<void> {
+  const ended = state.phase === 'ended';
+  const bestRound = Math.max(0, ...state.history.map((h) => h.round));
+  await client.query(
+    `UPDATE runs SET state = $2, seq = $3, status = $4, best_round = $5, crowns = $6, mismatches = mismatches + $7, updated_at = now() WHERE id = $1`,
+    [runId, saveRun(state), seq, ended ? 'ended' : 'active', bestRound, state.crowns ?? 0, mismatch ? 1 : 0],
+  );
+  await recordKnowledge(client, userId, state);
+  if (ended) {
+    await client.query('UPDATE players SET crowns = crowns + $2, best_round = GREATEST(best_round, $3) WHERE user_id = $1', [userId, state.crowns ?? 0, bestRound]);
+    await client.query('DELETE FROM run_actions WHERE run_id = $1', [runId]);
+  }
+}
+
+async function logAction(client: pg.PoolClient, runId: string, seq: number, action: Action): Promise<void> {
+  await client.query('INSERT INTO run_actions (run_id, seq, action) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [runId, seq, JSON.stringify(action)]);
+}
+
+/** Actions the browser already applied to its copy: replayed here and compared. */
 export async function applyActions(pool: pg.Pool, userId: string, runId: string, version: string, sent: unknown): Promise<ActResult> {
   if (!Array.isArray(sent) || sent.length === 0 || sent.length > MAX_BATCH) return { ok: false, status: 400, reason: 'Bad batch' };
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    const row = (await client.query('SELECT * FROM runs WHERE id = $1 AND user_id = $2 FOR UPDATE', [runId, userId])).rows[0];
-    if (!row) {
+    const locked = await lockRun(client, userId, runId, version);
+    if (!locked.ok) {
       await client.query('ROLLBACK');
-      return { ok: false, status: 404, reason: 'No such run' };
+      return locked;
     }
-    if (row.status !== 'active') {
-      await client.query('ROLLBACK');
-      return { ok: false, status: 409, reason: 'That run is over' };
-    }
-    if (row.game_version !== GAME_VERSION) {
-      await client.query('ROLLBACK');
-      return { ok: false, status: 409, reason: 'This run was started on an older version of the game' };
-    }
-    if (version !== GAME_VERSION) {
-      await client.query('ROLLBACK');
-      return { ok: false, status: 426, reason: 'A new version of Grimfall is out: reload the page' };
-    }
-
-    let state: RunState = loadRun(row.state);
-    let seq: number = row.seq;
+    const { state } = locked;
+    let seq = locked.seq;
     let why = '';
     for (const item of sent as SentAction[]) {
       if (!item || typeof item !== 'object' || !Number.isInteger(item.seq)) { why = 'malformed'; break; }
@@ -110,26 +145,16 @@ export async function applyActions(pool: pg.Pool, userId: string, runId: string,
       if (item.seq > seq) { why = 'gap'; break; }
       const action = parseAction(item.a);
       if (!action) { why = 'not an action'; break; }
+      // Dice and secrets are the server's alone: a browser that rolled for itself is simply corrected.
+      if (isServerAction(action, state)) { why = 'server action'; break; }
       applyAction(state, action);
-      await client.query('INSERT INTO run_actions (run_id, seq, action) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [runId, seq, JSON.stringify(action)]);
+      await logAction(client, runId, seq, action);
       seq++;
-      if (runFingerprint(state) !== item.h) { why = 'mismatch'; break; }
+      if (onlineFingerprint(state) !== item.h) { why = 'mismatch'; break; }
     }
-
-    const text = saveRun(state);
-    const ended = state.phase === 'ended';
-    const bestRound = Math.max(0, ...state.history.map((h) => h.round));
-    await client.query(
-      `UPDATE runs SET state = $2, seq = $3, status = $4, best_round = $5, crowns = $6, mismatches = mismatches + $7, updated_at = now() WHERE id = $1`,
-      [runId, text, seq, ended ? 'ended' : 'active', bestRound, state.crowns ?? 0, why === 'mismatch' ? 1 : 0],
-    );
-    await recordKnowledge(client, userId, state);
-    if (ended) {
-      await client.query('UPDATE players SET crowns = crowns + $2, best_round = GREATEST(best_round, $3) WHERE user_id = $1', [userId, state.crowns ?? 0, bestRound]);
-      await client.query('DELETE FROM run_actions WHERE run_id = $1', [runId]);
-    }
+    await storeRun(client, userId, runId, state, seq, why === 'mismatch');
     await client.query('COMMIT');
-    if (why) return { ok: true, seq, why, resync: { id: runId, seq, version: GAME_VERSION, state: text } };
+    if (why) return { ok: true, seq, why, resync: viewOf(runId, seq, GAME_VERSION, state) };
     return { ok: true, seq };
   } catch (err) {
     await client.query('ROLLBACK');
@@ -137,6 +162,60 @@ export async function applyActions(pool: pg.Pool, userId: string, runId: string,
   } finally {
     client.release();
   }
+}
+
+/** A fight as the browser needs it to play it out: both sides, with the opponent's unused relics kept hidden. */
+export interface FightShow {
+  left: Team;
+  right: Team;
+}
+
+export type DoResult =
+  | { ok: true; seq: number; run: RunView; result: unknown; fight?: FightShow }
+  | { ok: false; status: number; reason: string };
+
+/**
+ * An action only the server can do (it rolls dice or reveals something). The
+ * browser must have sent everything before it (seq says where it stands); it
+ * gets back the new copy of its run and the action's result, both redacted.
+ */
+export async function doAction(pool: pg.Pool, userId: string, runId: string, version: string, seqSent: unknown, raw: unknown): Promise<DoResult> {
+  const action = parseAction(raw);
+  if (!action) return { ok: false, status: 400, reason: 'Not an action' };
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const locked = await lockRun(client, userId, runId, version);
+    if (!locked.ok) {
+      await client.query('ROLLBACK');
+      return locked;
+    }
+    const { state, seq } = locked;
+    if (seqSent !== seq) {
+      await client.query('ROLLBACK');
+      return { ok: false, status: 409, reason: 'Out of step with the server: reload the run' };
+    }
+    // Both sides of a fight, as they stand before it: the browser plays the fight from these.
+    const opponent = action.t === 'fight' ? currentOpponent(state) : undefined;
+    const fight = opponent && state.phase === 'camp'
+      ? { left: runBuild(redactRun(state)), right: hideRelics(opponentTeam(opponent, state.seed)) }
+      : undefined;
+    const result = redactDeep(applyAction(state, action));
+    await logAction(client, runId, seq, action);
+    await storeRun(client, userId, runId, state, seq + 1, false);
+    await client.query('COMMIT');
+    return { ok: true, seq: seq + 1, run: viewOf(runId, seq + 1, GAME_VERSION, state), result, ...(fight ? { fight } : {}) };
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+/** An opponent's relics stay secret (the fight's events show the ones that fire). */
+function hideRelics(team: Team): Team {
+  return Array.isArray(team) ? team.map((b) => ({ ...b, relics: [] })) : { ...team, relics: [] };
 }
 
 /** Runewords found and hints heard in an online run join the account's Codex for good. */

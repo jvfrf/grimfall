@@ -2,7 +2,7 @@
  * Choosing a chest: the three starter chests, or the three chests after every
  * fight. Only the sparkle shows what's inside; open one and its loot pops out.
  */
-import { act } from '../act';
+import { roll } from '../act';
 import { RUNES, RUNEWORDS, SPARKLE_NAMES, skillPointsLeft, tornRecipe, type RunState } from '@grimfall/core';
 import { esc, lootClass } from '../format';
 import { itemTile } from '../inventory';
@@ -101,12 +101,15 @@ export function onChestsClick(run: RunState, target: HTMLElement): boolean {
     const chest = run.chests[index];
     if (!chest) return true;
     const starter = run.phase === 'starter';
-    const result = act(run, { t: 'open', index });
-    if (!report(result)) return true;
-    const sold = Object.fromEntries((result.ok && result.soldForGold ? result.soldForGold : []).map((x) => [x.uid, x.gold]));
-    nav.reveal = { sparkle: chest.sparkle, index, loot: chest.loot, sold, starter, ...(result.ok && result.recipe ? { recipe: result.recipe } : {}) };
-    nav.right = 'inventory';
-    store.changed();
+    const sparkle = chest.sparkle;
+    void roll(run, { t: 'open', index }).then((done) => {
+      if (!done || !report(done.result) || !done.result.ok) return;
+      const result = done.result;
+      const sold = Object.fromEntries((result.soldForGold ?? []).map((x) => [x.uid, x.gold]));
+      nav.reveal = { sparkle, index, loot: result.loot ?? [], sold, starter, ...(result.recipe ? { recipe: result.recipe } : {}) };
+      nav.right = 'inventory';
+      store.changed();
+    });
     return true;
   }
   if (el?.dataset.action === 'to-camp') {
