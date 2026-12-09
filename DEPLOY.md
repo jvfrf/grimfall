@@ -61,7 +61,9 @@ The server creates all its tables itself the first time it starts.
 2. Choose **New > Blueprint**, pick the `grimfall` repository. Render reads
    `render.yaml` and proposes one free web service, `grimfall-server`.
 3. Fill in the values it asks for:
-   - `DATABASE_URL`: from step 2.
+   - `DATABASE_URL`: from step 2. You can leave `[YOUR-PASSWORD]` out (delete
+     it with the colon before it) and put the password in `DATABASE_PASSWORD`
+     instead, which also copes with any symbols in it.
    - `DATABASE_CA`: the certificate text from step 2 (or leave empty).
    - `PUBLIC_URL`: the game's address. You get it in step 4; put
      `https://grimfall.pages.dev` for now and correct it after.

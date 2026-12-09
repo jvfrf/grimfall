@@ -22,6 +22,8 @@ export async function openDb(config: Config, opts: { embeddedDir?: string; memor
     const ssl = local ? undefined : config.databaseCa ? { ca: config.databaseCa } : { rejectUnauthorized: false };
     if (!local && !config.databaseCa) console.warn('DATABASE_CA is not set: the database connection is encrypted but its certificate is not checked');
     url.searchParams.delete('sslmode');
+    // A separate DATABASE_PASSWORD wins over one in the string; URL encoding makes any symbol safe.
+    if (config.databasePassword) url.password = encodeURIComponent(config.databasePassword);
     const pool = new pg.Pool({ connectionString: url.toString(), ssl, max: 5, idleTimeoutMillis: 30_000, connectionTimeoutMillis: 15_000 });
     return { pool, close: () => pool.end() };
   }

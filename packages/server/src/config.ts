@@ -5,6 +5,8 @@
 export interface Config {
   /** Postgres connection string. Unset: an embedded Postgres (PGlite) in .pgdata, for local development. */
   databaseUrl?: string;
+  /** The database password, kept apart from DATABASE_URL so it can be pasted on its own (any characters). */
+  databasePassword?: string;
   /** Supabase's certificate (PEM), so the server can check who it is talking to. */
   databaseCa?: string;
   port: number;
@@ -37,6 +39,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const email = env.RESEND_API_KEY && env.EMAIL_FROM ? { apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM } : undefined;
   return {
     ...(env.DATABASE_URL ? { databaseUrl: env.DATABASE_URL } : {}),
+    ...(env.DATABASE_PASSWORD ? { databasePassword: env.DATABASE_PASSWORD } : {}),
     ...(env.DATABASE_CA ? { databaseCa: env.DATABASE_CA } : {}),
     port: Number(env.PORT ?? 8787),
     publicUrl: (env.PUBLIC_URL ?? 'http://localhost:5173').replace(/\/$/, ''),

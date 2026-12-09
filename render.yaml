@@ -13,8 +13,11 @@ services:
         value: production
       - key: NODE_VERSION
         value: "22"
-      # Supabase's Session pooler connection string (DEPLOY.md, step 2).
+      # Supabase's Session pooler connection string (DEPLOY.md, step 2), password left out or in.
       - key: DATABASE_URL
+        sync: false
+      # The database password on its own (optional: it can also sit inside DATABASE_URL).
+      - key: DATABASE_PASSWORD
         sync: false
       # Supabase's SSL certificate, pasted as text (optional but recommended).
       - key: DATABASE_CA
