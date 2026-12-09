@@ -23,6 +23,11 @@ import {
   computeStats,
   offHandSwing,
   currentOpponent,
+  needsPick,
+  RELICS,
+  CLASSES,
+  BASES,
+  type ThroneCandidate,
   gamblePrice,
   gambleRunePool,
   gambleRunePrice,
@@ -51,7 +56,7 @@ import { nav, type LeftPanel, type MerchantTab } from '../nav';
 import { codex, hints as storedHints, store } from '../store';
 import { confirm, report, toast } from '../ui';
 import { startFight } from './fight';
-import { npcPortrait, opponentPortrait, playerPortrait, portraitHtml } from '../portraits';
+import { heroPortrait, npcPortrait, opponentPortrait, playerPortrait, portraitHtml } from '../portraits';
 import { cycleStart, zoneName } from './hud';
 
 export const ROLE_LABEL: Record<string, string> = {
@@ -438,6 +443,50 @@ function warnings(run: RunState): string[] {
   return list;
 }
 
+// ---------- scouting the throne (online) ----------
+
+const JEWEL_FULL = '◆';
+const JEWEL_GONE = '◇';
+
+/** One build on offer: who it is, its gear and skills; never its relics (unless the Eye showed one). */
+function candidateCard(c: ThroneCandidate, index: number, picked: boolean): string {
+  const p = c.parts;
+  const armor = p.equipped.armor;
+  const look = (armor?.baseId && BASES[armor.baseId]?.look) || 'medium';
+  const gear = EQUIP_SLOTS.flatMap((slot) => {
+    const g = p.equipped[slot];
+    return g ? [`<li><span class="${lootClass(g)}">${esc(g.name)}</span>${g.runes.length && !g.runeword ? ` <span class="muted small">(${g.runes.length} rune${g.runes.length === 1 ? '' : 's'})</span>` : ''}</li>`] : [];
+  });
+  const tree = SKILL_TREES[p.classId];
+  const skills = Object.entries(p.skills)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([id, rank]) => `${esc(tree?.skills.find((sk) => sk.id === id)?.name ?? id)} ${rank}`);
+  const seen = (c.seen ?? []).map((id) => RELICS[id]?.name ?? id);
+  const crown = c.tier === 'king' && c.jewels !== undefined
+    ? `<div class="scout-crown" title="Crown jewels: each lost defense shatters one"><span class="gold">${JEWEL_FULL.repeat(c.jewels)}</span><span class="muted">${JEWEL_GONE.repeat(Math.max(0, 3 - c.jewels))}</span> · Reign ${c.reign ?? 0} · ${c.defenses ?? 0} defense${c.defenses === 1 ? '' : 's'}</div>`
+    : '';
+  return `<div class="scout-card ${picked ? 'picked' : ''}">
+    <div class="scout-head">${portraitHtml(heroPortrait(p.classId, look))}
+      <div><div class="nf-name">${esc(c.name)}</div>
+      <div class="muted small">${esc(CLASSES[p.classId]?.name ?? p.classId)} · level ${p.level} · ${esc(c.owner)}</div>${crown}</div></div>
+    <ul class="scout-gear small">${gear.join('') || '<li class="muted">No gear</li>'}</ul>
+    <div class="small scout-skills">${skills.join(' · ') || '<span class="muted">No skills</span>'}</div>
+    <div class="small muted">Relics: ${seen.length ? esc(seen.join(', ')) : 'hidden'}</div>
+    ${picked ? '<div class="gold small center">Your opponent</div>' : `<button class="scout-pick" data-action="pick" data-index="${index}">Challenge</button>`}
+  </div>`;
+}
+
+/** The throne rounds online: three builds to scout, one to pick. */
+function scoutHtml(o: OpponentRef): string {
+  const list = o.candidates ?? [];
+  if (!list.length) return '';
+  const title = o.role === 'king' ? 'Kings on the throne' : o.role === 'challenger' ? 'Challengers' : 'Pretenders';
+  return `<div class="scout"><div class="wp-zone">${esc(title)}: choose whom to fight</div>
+    <p class="muted small">Real players' builds, saved at this very round. You see their class, gear and skills; their relics stay hidden.</p>
+    <div class="scout-list">${list.map((c, i) => candidateCard(c, i, o.picked === i)).join('')}</div></div>`;
+}
+
 function roadPanel(run: RunState): string {
   const visible = new Map(visibleSchedule(run).map((o) => [o.round, o]));
   const row = (round: number): string => {
@@ -463,13 +512,14 @@ function roadPanel(run: RunState): string {
             <div class="muted small">Round ${o.round} · ${esc(ROLE_LABEL[o.role] ?? o.role)} · level ${o.level}</div>
             <div class="nf-name ${o.rank ? `rank-${o.rank}` : ''}">${esc(o.name)}</div>
           </div>
-          ${run.phase === 'camp' ? '<button class="primary big wp-fight" data-action="fight">Fight</button>' : '<p class="muted small wp-fight">Choose a chest first.</p>'}
+          ${run.phase !== 'camp' ? '<p class="muted small wp-fight">Choose a chest first.</p>' : needsPick(o) ? '<p class="gold small wp-fight">Choose your opponent below.</p>' : '<button class="primary big wp-fight" data-action="fight">Fight</button>'}
         </div>
         ${o.rank ? `<p class="small rank-note">${o.rank === 'unique' ? 'A unique monster' : 'A champion pack'}: beat ${o.rank === 'unique' ? 'it' : 'them'} for brighter chests and more gold.</p>` : ''}
         ${o.traits.length ? `<ul class="traits">${o.traits.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
         ${o.kind === 'pack' ? '<p class="muted small">A pack: area damage and cleave hit all of them.</p>' : ''}
         ${run.history.some((h) => h.round === o.round && !h.won) ? '<p class="warn small">You fell to this King. Losing again costs another soul stone.</p>' : ''}
         ${warns.length ? `<ul class="warn-list">${warns.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
+        ${run.phase === 'camp' ? scoutHtml(o) : ''}
       </div>`
     : '';
   return panel(
@@ -625,6 +675,10 @@ export async function onLeftPanelClick(run: RunState, target: HTMLElement): Prom
       nav.altar.target = null;
       nav.render();
       return true;
+    case 'pick': {
+      if (report(act(run, { t: 'pick', index: Number(el.dataset.index ?? 0) }))) store.changed();
+      return true;
+    }
     case 'fight':
       await startFight(run);
       return true;

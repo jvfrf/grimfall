@@ -49,7 +49,7 @@ export async function startFight(run: RunState): Promise<void> {
   nav.left = 'seer';
   nav.right = 'inventory';
   nav.altar = { sacrifice: null, target: null };
-  nav.fight = { result: result.result, record: result.record, left, right, names: [left.name, o.name], round: o.round, ...(o.zone ? { zone: o.zone } : {}), ...before };
+  nav.fight = { result: result.result, record: result.record, left, right, names: [left.name, o.name], round: o.round, ...(o.zone ? { zone: o.zone } : {}), ...(done.throne ? { throne: done.throne } : {}), ...before };
   nav.view = 'fight';
   store.changed();
 }
@@ -73,6 +73,16 @@ function resultPanel(run: RunState): string {
   if (f.record.relicsUsed.length) lines.push(`<li>Relics used up: ${esc(f.record.relicsUsed.join(', '))}</li>`);
   if (!ended && run.phase === 'camp' && throne && !won) lines.push(`<li>The King still sits on the throne. Face him again.</li>`);
   if (dethroned) lines.push(`<li class="gold">The King is dethroned. Cycle ${cycleOf(f.round) + 1} begins: everything you face is stronger now.</li>`);
+  // Online: a real King's crown, and your own.
+  const d = f.throne?.defense;
+  if (d && !d.held) lines.push(d.dethroned
+    ? `<li class="gold">Its last crown jewel shatters: that King retires to its owner's King hall.</li>`
+    : `<li class="gold">A crown jewel shatters: that King has ${d.jewels} left.</li>`);
+  if (d?.held) lines.push(`<li>That King holds the throne: a defense for its owner.</li>`);
+  if (f.throne?.crowned?.id) {
+    lines.push(`<li class="gold">You are crowned! Your build now sits on the throne as it stands, and defends it against other players while you're away. It has 3 crown jewels; each lost defense shatters one.</li>`);
+    if (f.throne.crowned.retired) lines.push(`<li class="muted">You hold three Kings at most: your weakest one retires to your King hall.</li>`);
+  }
   const mine = f.result.summary[0];
   const sources = Object.entries(mine.damageBySource)
     .sort((a, b) => b[1] - a[1])

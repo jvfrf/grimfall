@@ -1,0 +1,95 @@
+/**
+ * Online throne rounds: the server offers three builds (real players' or dev-made Kings filling in), the
+ * player scouts them without their relics and picks one, and that exact build is fought.
+ */
+import { describe, expect, it } from 'vitest';
+import { applyAction, parseAction } from '../src/actions.js';
+import { onlineFingerprint, redactRun } from '../src/redact.js';
+import {
+  DEV_PREFIX, KING_POOL, currentOpponent, fightRound, newRun, opponentTeam, partsOf, pickOpponent, roundInCycle,
+  type RunState, type ThroneCandidate,
+} from '../src/run.js';
+
+/** Plays a run with no fights lost on paper: jumps it to a throne round (as if it got there). */
+function atThrone(round: number): RunState {
+  const run = newRun('aa11bb22cc33dd44ee55ff6600112233', 'templar');
+  run.phase = 'camp';
+  run.round = round;
+  run.level = round;
+  return run;
+}
+
+/** A real player's build as the server would offer it: another run's parts, with relics slotted. */
+function playerCandidate(round: number, owner: string): ThroneCandidate {
+  const other = newRun(`${owner}0000000000000000000000000000`.slice(0, 32), 'reaver');
+  const parts = partsOf(other, true);
+  parts.level = round;
+  parts.relics = ['vial_of_mending', 'rage_draught'];
+  return { id: `id-${owner}`, owner, name: `${owner}'s Reaver`, tier: 'pretender', round, parts };
+}
+
+function devCandidate(round: number): ThroneCandidate {
+  const k = KING_POOL.pretender[0]!;
+  return { id: `${DEV_PREFIX}${k.id}`, owner: 'The house', name: k.name, tier: 'pretender', round, parts: { classId: k.classId, level: k.level, skills: k.skills, equipped: k.equipped, charms: k.charms, relics: k.relics } };
+}
+
+describe('online throne rounds', () => {
+  it('waits for a pick, then fights exactly the picked build', () => {
+    const run = atThrone(10);
+    const ref = currentOpponent(run)!;
+    expect(roundInCycle(ref.round)).toBe(10);
+    ref.candidates = [playerCandidate(10, 'ash'), playerCandidate(10, 'bone'), devCandidate(10)];
+    expect(fightRound(run)).toEqual({ ok: false, reason: 'Choose your opponent first' });
+    expect(pickOpponent(run, 5).ok).toBe(false);
+    expect(pickOpponent(run, 1).ok).toBe(true);
+    expect(ref.name).toBe("Pretender: bone's Reaver");
+    const team = opponentTeam(ref);
+    expect(Array.isArray(team)).toBe(false);
+    expect((team as { relics: unknown[] }).relics.length).toBe(2);
+    const fought = fightRound(run);
+    expect(fought.ok).toBe(true);
+    expect(fought.ok && fought.record.throneId).toBe('id-bone');
+  });
+
+  it('a dev-made King filling in fights as the offline one does', () => {
+    const run = atThrone(10);
+    const ref = currentOpponent(run)!;
+    const offline = JSON.stringify(opponentTeam({ ...ref, id: KING_POOL.pretender[0]!.id }));
+    ref.candidates = [devCandidate(10)];
+    pickOpponent(run, 0);
+    expect(JSON.stringify(opponentTeam(ref))).toBe(offline);
+  });
+
+  it('shows candidates to the browser without their relics, unless the Eye saw one', () => {
+    const run = atThrone(11);
+    const ref = currentOpponent(run)!;
+    const seen = playerCandidate(11, 'cinder');
+    seen.seen = ['rage_draught'];
+    ref.candidates = [playerCandidate(11, 'dusk'), seen];
+    const copy = redactRun(run);
+    const cands = currentOpponent(copy)!.candidates!;
+    expect(cands[0]!.parts.relics).toEqual([]);
+    expect(cands[1]!.parts.relics).toEqual(['rage_draught']);
+    expect(run.schedule[10]!.candidates![0]!.parts.relics.length).toBe(2);
+    // Everything else is scouted: class, level, gear, skills.
+    expect(cands[0]!.parts.equipped).toEqual(ref.candidates[0]!.parts.equipped);
+  });
+
+  it('picking is the browser\'s to do, and the server agrees', () => {
+    const real = atThrone(12);
+    currentOpponent(real)!.candidates = [playerCandidate(12, 'ember'), playerCandidate(12, 'frost')];
+    const browser = redactRun(real);
+    const a = parseAction(JSON.parse(JSON.stringify({ t: 'pick', index: 1 })))!;
+    expect(a).toEqual({ t: 'pick', index: 1 });
+    applyAction(browser, a);
+    applyAction(real, a);
+    expect(onlineFingerprint(browser)).toBe(onlineFingerprint(real));
+    expect(parseAction({ t: 'pick', index: 3 })).toBeNull();
+  });
+
+  it('leaves offline throne rounds as they were', () => {
+    const run = atThrone(10);
+    expect(currentOpponent(run)!.candidates).toBeUndefined();
+    expect(fightRound(run).ok).toBe(true);
+  });
+});

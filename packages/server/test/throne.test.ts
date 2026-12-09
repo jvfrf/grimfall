@@ -1,0 +1,134 @@
+/**
+ * The online throne end to end: builds saved at rounds 10 and 11, three candidates offered (dev-made Kings
+ * filling in), never your own, relics hidden, Kings crowned, defenses counted, jewels shattered.
+ */
+import { describe, expect, it } from 'vitest';
+import { DEV_PREFIX, GAME_VERSION, KING_POOL, currentOpponent, loadRun, saveRun, type FightRecord, type RunState } from '@grimfall/core';
+import { MAX_KINGS, afterFight, nextSkill, START_JEWELS } from '../src/throne.js';
+import { Browser, OnlineRun, db, owner } from './helpers.js';
+
+/** Starts a run and moves it, in the database, to camp before the given round with the round before won. */
+async function runAt(b: Browser, classId: string, round: number): Promise<string> {
+  const view = (await b.call('POST', '/api/runs', { classId, replace: true })).json.run;
+  const row = (await db.pool.query('SELECT state FROM runs WHERE id = $1', [view.id])).rows[0];
+  const state = loadRun(row.state) as RunState;
+  state.phase = 'camp';
+  state.chests = [];
+  state.round = round;
+  state.level = round;
+  for (let r = 1; r < round; r++) state.history.push({ round: r, opponent: 'x', role: 'mob', won: true, durationMs: 1000, seed: 1, relicsUsed: [] });
+  await db.pool.query('UPDATE runs SET state = $2 WHERE id = $1', [view.id, saveRun(state)]);
+  return view.id;
+}
+
+async function userId(b: Browser): Promise<string> {
+  return (await b.call('GET', '/api/me')).json.user.id;
+}
+
+async function current(b: Browser): Promise<OnlineRun> {
+  const view = (await b.call('GET', '/api/runs/current')).json.run;
+  return new OnlineRun(view.id, view.state, view.seq);
+}
+
+describe('the online throne', () => {
+  it('offers three builds at a throne round, dev-made Kings filling in, and saves the Pretender', async () => {
+    const a = await owner();
+    const runId = await runAt(a, 'reaver', 10);
+    const run = await current(a);
+    const ref = currentOpponent(run.state)!;
+    expect(ref.candidates?.length).toBe(3);
+    expect(ref.candidates!.every((c) => c.id.startsWith(DEV_PREFIX) && c.tier === 'pretender' && c.round === 10)).toBe(true);
+    // No fight before a pick; then the pick (the browser's) and the fight (the server's).
+    expect((await a.call('POST', `/api/runs/${runId}/do`, { version: GAME_VERSION, seq: run.seq, action: { t: 'fight' } })).json.result).toEqual({ ok: false, reason: 'Choose your opponent first' });
+    run.seq++;
+    await run.play(a, { t: 'pick', index: 2 });
+    const fought = (await run.play(a, { t: 'fight' })) as { result: { ok: boolean; record: FightRecord } };
+    expect(fought.result.ok).toBe(true);
+    expect(fought.result.record.throneId).toBe(ref.candidates![2]!.id);
+    const saved = (await db.pool.query("SELECT tier, round, class_id, name FROM throne WHERE run_id = $1", [runId])).rows;
+    expect(saved).toEqual([{ tier: 'pretender', round: 10, class_id: 'reaver', name: expect.stringMatching(/Reaver$/) }]);
+  });
+
+  it('offers a real player\'s build to others, never to its owner, and hides its relics', async () => {
+    const a = await owner();
+    const aRun = await runAt(a, 'huntress', 10);
+    const aState = loadRun((await db.pool.query('SELECT state FROM runs WHERE id = $1', [aRun])).rows[0].state);
+    await db.pool.query(
+      `INSERT INTO throne (id, user_id, run_id, tier, round, class_id, name, parts, skill)
+       VALUES (gen_random_uuid(), $1, $2, 'pretender', 10, 'huntress', 'Venom Huntress', $3, 10)`,
+      [await userId(a), aRun, JSON.stringify({ classId: 'huntress', level: 10, skills: {}, equipped: aState.inventory.equipped, charms: [], relics: ['vial_of_mending'] })],
+    );
+    const b = await owner();
+    await runAt(b, 'templar', 10);
+    const offered = currentOpponent((await current(b)).state)!.candidates!;
+    const real = offered.find((c) => !c.id.startsWith(DEV_PREFIX) && c.name === 'Venom Huntress');
+    expect(real).toBeTruthy();
+    expect(real!.owner).toBe('A nameless wanderer');
+    expect(real!.parts.relics).toEqual([]);
+    // The server's copy still knows the relic: the fight is against the real build.
+    const bRow = (await db.pool.query("SELECT state FROM runs WHERE user_id = $1 AND status = 'active'", [await userId(b)])).rows[0];
+    const serverRef = currentOpponent(loadRun(bRow.state))!;
+    expect(serverRef.candidates!.find((c) => c.id === real!.id)!.parts.relics).toEqual(['vial_of_mending']);
+    // Its owner never meets it.
+    await runAt(a, 'huntress', 10);
+    const own = currentOpponent((await current(a)).state)!.candidates!;
+    expect(own.some((c) => c.id === real!.id)).toBe(false);
+  });
+
+  it('crowns a King, counts its defenses, and dethrones it after three lost', async () => {
+    const a = await owner();
+    const aId = await userId(a);
+    const b = await owner();
+    const bId = await userId(b);
+    const parts = JSON.stringify({ classId: 'templar', level: 12, skills: {}, equipped: {}, charms: [], relics: ['rage_draught'] });
+    // The embedded database has one connection: everything below goes through this one.
+    const client = await db.pool.connect();
+    try {
+      const crowned = await afterFight(client, aId, '00000000-0000-0000-0000-000000000001', { round: 12, opponent: 'King', role: 'king', won: true, durationMs: 1, seed: 1, relicsUsed: [] }, parts);
+      expect(crowned.crowned?.id).toBeTruthy();
+      const kingId = crowned.crowned!.id;
+      const king = (await client.query('SELECT status, jewels, reign, parts FROM throne WHERE id = $1', [kingId])).rows[0];
+      expect(king).toMatchObject({ status: 'reigning', jewels: START_JEWELS, reign: 1000 });
+      expect(JSON.parse(king.parts).relics).toEqual(['rage_draught']);
+
+      const challenge = (won: boolean): FightRecord => ({ round: 12, opponent: 'King', role: 'king', won, durationMs: 1, seed: 1, relicsUsed: [], throneId: kingId });
+      expect((await afterFight(client, bId, '00000000-0000-0000-0000-000000000002', challenge(false), '{}')).defense).toEqual({ kingId, held: true, jewels: 3, dethroned: false });
+      expect((await afterFight(client, bId, '00000000-0000-0000-0000-000000000003', { ...challenge(true), round: 24 }, parts)).defense?.jewels).toBe(2);
+      // Beating a King at round 12 crowns the challenger too.
+      const third = await afterFight(client, bId, '00000000-0000-0000-0000-000000000004', challenge(true), parts);
+      expect(third.crowned?.id).toBeTruthy();
+      const last = await afterFight(client, bId, '00000000-0000-0000-0000-000000000005', challenge(true), parts);
+      expect(last.defense).toEqual({ kingId, held: false, jewels: 0, dethroned: true });
+      const after = (await client.query('SELECT status, defenses, losses, reign FROM throne WHERE id = $1', [kingId])).rows[0];
+      expect(after).toMatchObject({ status: 'retired', defenses: 1, losses: 3 });
+      expect(JSON.parse((await client.query('SELECT recent_opponents FROM players WHERE user_id = $1', [bId])).rows[0].recent_opponents)).toEqual([kingId]);
+    } finally {
+      client.release();
+    }
+  });
+
+  it('holds three Kings at most: a fourth crown retires the weakest', async () => {
+    const a = await owner();
+    const aId = await userId(a);
+    const client = await db.pool.connect();
+    try {
+      const ids: string[] = [];
+      for (let i = 0; i < MAX_KINGS + 1; i++) {
+        const out = await afterFight(client, aId, `00000000-0000-0000-0000-00000000010${i}`, { round: 12, opponent: 'K', role: 'king', won: true, durationMs: 1, seed: 1, relicsUsed: [] }, JSON.stringify({ classId: 'reaver', level: 12, skills: {}, equipped: {}, charms: [], relics: [] }));
+        ids.push(out.crowned!.id);
+        if (i === 1) await client.query('UPDATE throne SET jewels = 1 WHERE id = $1', [out.crowned!.id]);
+        if (i === MAX_KINGS) expect(out.crowned!.retired).toBe(ids[1]);
+      }
+      const reigning = (await client.query("SELECT count(*)::int AS n FROM throne WHERE user_id = $1 AND status = 'reigning'", [aId])).rows[0].n;
+      expect(reigning).toBe(MAX_KINGS);
+    } finally {
+      client.release();
+    }
+  });
+
+  it('matches Kings to challengers by Reign rating and players by how far they get', async () => {
+    expect(nextSkill(0, 9)).toBe(9);
+    expect(nextSkill(10, 15)).toBe(11.5);
+    expect(KING_POOL.king.length).toBeGreaterThanOrEqual(3);
+  });
+});

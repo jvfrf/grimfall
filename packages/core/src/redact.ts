@@ -62,6 +62,10 @@ export function redactRun(state: RunState): RunState {
     copy.merchant.stock = copy.merchant.stock.map(redactLoot);
     copy.merchant.buyback = copy.merchant.buyback.map(redactLoot);
   }
+  // Throne candidates: everything is scouted but their relics (except any the Eye of the Usurper showed).
+  for (const ref of copy.schedule) {
+    for (const c of ref.candidates ?? []) c.parts.relics = c.parts.relics.filter((r) => c.seen?.includes(r));
+  }
   return copy;
 }
 

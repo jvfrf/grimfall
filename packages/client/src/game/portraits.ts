@@ -3,7 +3,7 @@
  * monster and the camp's people (art/blender/portraits.py → src/portraits/<name>.png, or re-renders
  * brought in with `npm run portraits:import`). Shown framed on a dark ground.
  */
-import { BASES, ENCOUNTERS, throneClass, type Build, type OpponentRef, type RunState } from '@grimfall/core';
+import { BASES, ENCOUNTERS, throneClass, type Build, type OpponentRef, type RunState, pickedCandidate } from '@grimfall/core';
 import { esc } from './format';
 
 const ART = Object.fromEntries(
@@ -33,6 +33,12 @@ export function buildPortrait(build: Build): string | undefined {
 
 /** A scheduled opponent: the monster, a pack's first member, or a King's class (Kings wear their best). */
 export function opponentPortrait(o: OpponentRef): string | undefined {
+  // Online throne rounds: the picked player's class, in the armour it wears.
+  const chosen = pickedCandidate(o);
+  if (chosen) {
+    const armor = chosen.parts.equipped.armor;
+    return heroPortrait(chosen.parts.classId, (armor?.baseId && BASES[armor.baseId]?.look) || 'medium');
+  }
   if (o.kind === 'monster') return ART[o.id];
   if (o.kind === 'pack') return ART[ENCOUNTERS[o.id]?.members[0] ?? ''];
   const classId = throneClass(o.id);

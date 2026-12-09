@@ -80,6 +80,76 @@ export interface OpponentRef {
   /** A champion pack or a unique monster (data/modifiers.json), and its modifiers. */
   rank?: Rank;
   mods?: string[];
+  /**
+   * Online throne rounds: the three builds on offer (scouting), and which one the player picked. Offline
+   * throne rounds have neither and fight the dev-made King in `id`.
+   */
+  candidates?: ThroneCandidate[];
+  picked?: number;
+}
+
+/**
+ * A build on offer in an online throne round: a real player's, saved from a real run (a Pretender as it
+ * entered round 10, a Challenger as it entered round 11, a King as it was crowned), or a dev-made King
+ * filling in while there are too few players. The server picks them; the browser sees them without relics.
+ */
+export interface ThroneCandidate {
+  /** The server's id; a dev-made King's is `dev:` and its id in the King pool. */
+  id: string;
+  /** Whose build it is, as shown ("The house" for a dev-made King). */
+  owner: string;
+  name: string;
+  tier: ThroneTier;
+  /** Always the round it is offered in (stage always matches). */
+  round: number;
+  parts: BuildParts;
+  /** Kings only: crown jewels left (3 at the crowning; each lost defense shatters one) and Reign rating. */
+  jewels?: number;
+  reign?: number;
+  defenses?: number;
+  /** Relic ids the Eye of the Usurper has shown (the browser sees only these of its relics). */
+  seen?: string[];
+}
+
+export const DEV_PREFIX = 'dev:';
+
+/** A build's name from its strongest skill tree, like the dev-made Kings' ("Bloodlust Reaver"). */
+export function buildTitle(parts: Pick<BuildParts, 'classId' | 'skills'>): string {
+  const tree = SKILL_TREES[parts.classId];
+  const className = CLASSES[parts.classId]?.name ?? parts.classId;
+  if (!tree) return className;
+  const points: Record<string, number> = {};
+  for (const [id, rank] of Object.entries(parts.skills)) {
+    const t = tree.skills.find((s) => s.id === id)?.tree;
+    if (t) points[t] = (points[t] ?? 0) + rank;
+  }
+  const best = Object.entries(points).sort((a, b) => b[1] - a[1])[0]?.[0];
+  const name = tree.trees.find((t) => t.id === best)?.name;
+  return name ? `${name} ${className}` : className;
+}
+
+/** The candidate picked for a throne round, if any. */
+export function pickedCandidate(ref: OpponentRef | undefined): ThroneCandidate | undefined {
+  return ref?.candidates && ref.picked !== undefined ? ref.candidates[ref.picked] : undefined;
+}
+
+/** Whether a round still waits for the player to choose an opponent (online throne rounds). */
+export function needsPick(ref: OpponentRef | undefined): boolean {
+  return !!ref?.candidates?.length && ref.picked === undefined;
+}
+
+const TIER_TITLE: Record<ThroneTier, string> = { pretender: 'Pretender', challenger: 'Challenger', king: 'King' };
+
+/** Chooses one of the throne round's candidates to fight (online). It can be changed until the fight. */
+export function pickOpponent(state: RunState, index: number): ActionResult {
+  if (state.phase !== 'camp') return { ok: false, reason: state.phase === 'ended' ? 'The run is over' : 'Open a chest first' };
+  const ref = currentOpponent(state);
+  const chosen = ref?.candidates?.[index];
+  if (!ref || !chosen) return { ok: false, reason: 'No such opponent' };
+  ref.picked = index;
+  ref.id = chosen.id;
+  ref.name = `${TIER_TITLE[chosen.tier]}: ${chosen.name}`;
+  return { ok: true };
 }
 
 /** 0 dull · 1 glimmer · 2 sparkle · 3 radiant · 4 golden flare */
@@ -103,6 +173,8 @@ export interface FightRecord {
   relicsUsed: string[];
   /** Set when the opponent was a champion pack or a unique monster. */
   rank?: Rank;
+  /** Online throne rounds: which candidate was fought (the server's id). */
+  throneId?: string;
 }
 
 export type RunPhase = 'starter' | 'camp' | 'loot' | 'ended';
@@ -313,6 +385,13 @@ export function opponentTeam(ref: OpponentRef, runSeed: RunSeed = 0): Team {
   const level = ref.round;
   const mods = ref.mods ?? [];
   if (ref.kind === 'pack') return encounter(ref.id, level).map((b) => empowerBuild(applyModifiers(b, mods, ref.rank), power));
+  // Online: the picked candidate. A real player's build fights exactly as it was saved; a dev-made King
+  // filling in grows like the offline ones.
+  const chosen = pickedCandidate(ref);
+  if (chosen) {
+    if (chosen.id.startsWith(DEV_PREFIX)) return poolKing({ ...ref, id: chosen.id.slice(DEV_PREFIX.length) });
+    return buildFromParts(chosen.parts, chosen.name);
+  }
   // Kings from the pool; a run saved before the pool (2026-12-06) still meets its example-build King.
   if (ref.kind === 'king') return KING_BY_ID[ref.id] ? poolKing(ref) : devKing(ref, runSeed);
   return empowerBuild(applyModifiers(monsterBuild(ref.id, [], level), mods, ref.rank, ref.rank === 'unique' ? ref.name : undefined), power);
@@ -649,6 +728,7 @@ export function fightRound(state: RunState): { ok: true; result: FightResult; re
   if (state.phase !== 'camp') return { ok: false, reason: state.phase === 'ended' ? 'The run is over' : 'Open a chest first' };
   const opponent = currentOpponent(state);
   if (!opponent) return { ok: false, reason: 'No opponent scheduled' };
+  if (needsPick(opponent)) return { ok: false, reason: 'Choose your opponent first' };
 
   const seed = seedFromString(`${state.seed}:fight:${state.round}`);
   const result = simulateFight(runBuild(state), opponentTeam(opponent, state.seed), seed);
@@ -660,7 +740,12 @@ export function fightRound(state: RunState): { ok: true; result: FightResult; re
     if (uid) removeFromBackpack(state.inventory, uid);
   }
 
-  const record: FightRecord = { round: state.round, opponent: opponent.name, role: opponent.role, won, durationMs: result.durationMs, seed, relicsUsed: result.summary[0].relicsUsed, ...(opponent.rank ? { rank: opponent.rank } : {}) };
+  const chosen = pickedCandidate(opponent);
+  const record: FightRecord = {
+    round: state.round, opponent: opponent.name, role: opponent.role, won, durationMs: result.durationMs, seed, relicsUsed: result.summary[0].relicsUsed,
+    ...(opponent.rank ? { rank: opponent.rank } : {}),
+    ...(chosen ? { throneId: chosen.id } : {}),
+  };
   state.history.push(record);
   // Beating a champion pack or a unique pays more and brightens every chest.
   const special = won && !!opponent.rank;

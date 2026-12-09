@@ -722,3 +722,16 @@ select, input { background: url('./ui/stone_dark.png') 0 0 / 256px; border: 1px 
 .skill-icon.has-art img { display: block; width: 100%; height: 100%; }
 .skill.locked .skill-icon.has-art img, .skill.unavailable .skill-icon.has-art img { filter: grayscale(0.85) brightness(0.55); }
 .skill.can .skill-icon.has-art img { filter: none; }
+
+/* Scouting the throne (online rounds 10–12): three real builds to choose from. */
+.scout { margin-top: 10px; }
+.scout-list { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.scout-card { border: 1px solid #3a3024; background: rgba(20, 16, 12, 0.75); padding: 8px 10px; border-radius: 3px; }
+.scout-card.picked { border-color: #c9a24a; box-shadow: 0 0 10px rgba(201, 162, 74, 0.25); }
+.scout-head { display: flex; gap: 10px; align-items: center; }
+.scout-head .portrait { width: 56px; height: 56px; flex: none; }
+.scout-crown { font-size: 12px; margin-top: 2px; }
+.scout-gear { columns: 2; column-gap: 12px; margin: 6px 0 4px; padding-left: 0; list-style: none; }
+.scout-gear li { break-inside: avoid; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scout-skills { color: #bfae8c; margin-bottom: 2px; }
+.scout-pick { margin-top: 6px; width: 100%; }

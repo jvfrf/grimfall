@@ -11,6 +11,7 @@
  * answer and the run is replaced by the server's copy.
  */
 import { applyAction, currentOpponent, isServerAction, opponentTeam, runBuild, type Action, type ActionResults, type Build, type RunState, type Team } from '@grimfall/core';
+import type { ThroneOutcome } from './nav';
 import { doOnServer, online, record } from './online';
 import { store } from './store';
 import { toast } from './ui';
@@ -24,6 +25,8 @@ export interface FightSides {
 export interface Rolled<A extends Action> {
   result: ActionResults[A['t']];
   fight?: FightSides;
+  /** Online throne fights: a crowning, or a real King's defense. */
+  throne?: ThroneOutcome;
 }
 
 export function act<A extends Action>(run: RunState, a: A): ActionResults[A['t']] {
@@ -51,7 +54,7 @@ export async function roll<A extends Action>(run: RunState, a: A): Promise<Rolle
   rolling = true;
   try {
     const res = await doOnServer(run, a);
-    return { result: res.result as ActionResults[A['t']], ...(res.fight ? { fight: res.fight } : {}) };
+    return { result: res.result as ActionResults[A['t']], ...(res.fight ? { fight: res.fight } : {}), ...(res.throne ? { throne: res.throne } : {}) };
   } catch (err) {
     toast(err instanceof Error ? err.message : 'Something went wrong', 'error');
     return null;

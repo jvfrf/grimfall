@@ -19,6 +19,7 @@ import {
   parseAction, redactDeep, redactRun, runBuild, saveRun, type Action, type Hints, type RunState, type Team,
 } from '@grimfall/core';
 import type pg from 'pg';
+import { afterFight, beforeFight, nextSkill, prepareThrone, type FightOutcome } from './throne.js';
 
 export const MAX_BATCH = 200;
 
@@ -72,7 +73,13 @@ export async function startRun(pool: pg.Pool, userId: string, classId: string, r
 
 export async function currentRun(pool: pg.Pool, userId: string): Promise<RunView | null> {
   const row = (await pool.query("SELECT id, seq, game_version, state FROM runs WHERE user_id = $1 AND status = 'active'", [userId])).rows[0];
-  return row ? viewOf(row.id, row.seq, row.game_version, loadRun(row.state)) : null;
+  if (!row) return null;
+  const state = loadRun(row.state);
+  // A run that reached a throne round before its candidates could be chosen gets them now.
+  if (row.game_version === GAME_VERSION && (await prepareThrone(pool, userId, state))) {
+    await pool.query('UPDATE runs SET state = $2, updated_at = now() WHERE id = $1 AND seq = $3', [row.id, saveRun(state), row.seq]);
+  }
+  return viewOf(row.id, row.seq, row.game_version, state);
 }
 
 export async function abandonRun(pool: pg.Pool, userId: string, runId: string): Promise<boolean> {
@@ -116,7 +123,8 @@ async function storeRun(client: pg.PoolClient, userId: string, runId: string, st
   );
   await recordKnowledge(client, userId, state);
   if (ended) {
-    await client.query('UPDATE players SET crowns = crowns + $2, best_round = GREATEST(best_round, $3) WHERE user_id = $1', [userId, state.crowns ?? 0, bestRound]);
+    const skill = Number((await client.query('SELECT skill FROM players WHERE user_id = $1', [userId])).rows[0]?.skill ?? 0);
+    await client.query('UPDATE players SET crowns = crowns + $2, best_round = GREATEST(best_round, $3), skill = $4 WHERE user_id = $1', [userId, state.crowns ?? 0, bestRound, nextSkill(skill, bestRound)]);
     await client.query('DELETE FROM run_actions WHERE run_id = $1', [runId]);
   }
 }
@@ -171,7 +179,7 @@ export interface FightShow {
 }
 
 export type DoResult =
-  | { ok: true; seq: number; run: RunView; result: unknown; fight?: FightShow }
+  | { ok: true; seq: number; run: RunView; result: unknown; fight?: FightShow; throne?: FightOutcome }
   | { ok: false; status: number; reason: string };
 
 /**
@@ -200,11 +208,19 @@ export async function doAction(pool: pg.Pool, userId: string, runId: string, ver
     const fight = opponent && state.phase === 'camp'
       ? { left: runBuild(redactRun(state)), right: hideRelics(opponentTeam(opponent, state.seed)) }
       : undefined;
-    const result = redactDeep(applyAction(state, action));
+    // The throne: a build entering round 10 or 11 is saved for others to meet; a King's defense is counted;
+    // a win at round 12 crowns. Then the next throne round gets its three candidates.
+    const partsBefore = fight ? await beforeFight(client, userId, runId, state) : '';
+    const raw = applyAction(state, action);
+    const throne: FightOutcome | undefined = fight && raw && typeof raw === 'object' && 'record' in raw && raw.ok
+      ? await afterFight(client, userId, runId, raw.record, partsBefore)
+      : undefined;
+    await prepareThrone(client, userId, state);
+    const result = redactDeep(raw);
     await logAction(client, runId, seq, action);
     await storeRun(client, userId, runId, state, seq + 1, false);
     await client.query('COMMIT');
-    return { ok: true, seq: seq + 1, run: viewOf(runId, seq + 1, GAME_VERSION, state), result, ...(fight ? { fight } : {}) };
+    return { ok: true, seq: seq + 1, run: viewOf(runId, seq + 1, GAME_VERSION, state), result, ...(fight ? { fight } : {}), ...(throne ? { throne } : {}) };
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;

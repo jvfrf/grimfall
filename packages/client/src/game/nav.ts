@@ -37,6 +37,14 @@ export interface WatchedFight {
   goldBefore: number;
   stonesBefore: number;
   historyBefore: number;
+  /** Online throne rounds: what the fight meant on the throne (from the server). */
+  throne?: ThroneOutcome;
+}
+
+/** What a throne fight meant online: a crowning, or a real King's defense held or lost. */
+export interface ThroneOutcome {
+  crowned?: { id: string; retired?: string };
+  defense?: { kingId: string; held: boolean; jewels: number; dethroned: boolean };
 }
 
 export const nav = {

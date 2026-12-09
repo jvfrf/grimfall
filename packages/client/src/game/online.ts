@@ -11,6 +11,7 @@
  * the first call after a quiet spell can take about a minute. Nothing waits on
  * the queue: play goes on, and the queue catches up.
  */
+import type { ThroneOutcome } from './nav';
 import { GAME_VERSION, loadRun, onlineFingerprint, type Action, type Build, type RunState, type Team } from '@grimfall/core';
 
 export interface OnlineConfig {
@@ -222,19 +223,19 @@ export function replaceRun(run: RunState, fresh: RunState): void {
  * An action only the server can do (it rolls dice or reveals something): everything queued goes first, then
  * the server does it and sends back its copy of the run, which replaces the browser's, with the action's result.
  */
-export async function doOnServer(run: RunState, a: Action): Promise<{ result: unknown; fight?: { left: Build; right: Team } }> {
+export async function doOnServer(run: RunState, a: Action): Promise<{ result: unknown; fight?: { left: Build; right: Team }; throne?: ThroneOutcome }> {
   await flush();
   const runId = online.runId;
   if (!runId) throw new ApiError(409, 'Not in an online run');
   if (online.trouble) throw new ApiError(503, 'Can\'t reach the server right now; try again in a moment');
   try {
-    const res = await api<{ seq: number; run: RunView; result: unknown; fight?: { left: Build; right: Team } }>(
+    const res = await api<{ seq: number; run: RunView; result: unknown; fight?: { left: Build; right: Team }; throne?: ThroneOutcome }>(
       'POST', `/runs/${runId}/do`, { version: GAME_VERSION, seq: online.seq, action: a },
     );
     if (online.runId !== runId) throw new ApiError(409, 'The run was left');
     online.seq = res.seq;
     replaceRun(run, loadRun(res.run.state));
-    return { result: res.result, ...(res.fight ? { fight: res.fight } : {}) };
+    return { result: res.result, ...(res.fight ? { fight: res.fight } : {}), ...(res.throne ? { throne: res.throne } : {}) };
   } catch (err) {
     if (err instanceof ApiError && err.status === 409 && online.runId === runId) {
       // Out of step (another tab, a lost reply): take the server's copy and carry on from there.
