@@ -26,6 +26,8 @@ export default defineConfig(({ mode }) => {
       __BUILD__: JSON.stringify(playtest ? `Playtest build ${new Date().toISOString().slice(0, 10)}` : web ? `Build ${new Date().toISOString().slice(0, 10)}` : 'Development build'),
       __ONLINE__: JSON.stringify(!playtest),
     },
+    // Only the web build ships extra files: the press kit (itch.io cover and screenshots) and Cloudflare's _headers.
+    publicDir: web ? 'web-public' : false,
     build: {
       target: 'es2022',
       outDir: share ? 'dist-share' : playtest ? 'dist-playtest' : web ? 'dist-web' : 'dist',

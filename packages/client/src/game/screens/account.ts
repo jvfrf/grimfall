@@ -97,7 +97,7 @@ export function onlineHtml(): string {
     const unlock = me.ownsOnline
       ? ''
       : `<div class="acc-box">
-          <p>The online game (real Kings, seasons, Hardcore) is a one-time purchase. Enter your key code:</p>
+          <p>Grimfall Online is in early access: a one-time purchase that unlocks online runs on your account, on any device. Real Kings, seasons and Hardcore are added as they are built, at no extra cost. Enter your key code:</p>
           <div class="acc-row"><input id="acc-key" type="text" placeholder="GRIM-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" /><button class="primary" data-action="acc-redeem">Unlock</button></div>
           ${online.config?.buyUrl ? `<p class="small"><a href="${esc(online.config.buyUrl)}" target="_blank" rel="noopener">Buy Grimfall online on itch.io</a>: your key code comes with it.</p>` : ''}
         </div>`;
