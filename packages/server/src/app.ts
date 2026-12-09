@@ -85,7 +85,7 @@ export function createApp(config: Config, pool: pg.Pool, auth: Auth): Hono<Env> 
   app.get('/api/config', (c) =>
     c.json({
       version: GAME_VERSION,
-      signIn: { guest: true, password: true, magicLink: Boolean(config.email), google: Boolean(config.google), discord: Boolean(config.discord) },
+      signIn: { guest: true, password: true, magicLink: Boolean(config.email), passwordReset: Boolean(config.email), google: Boolean(config.google), discord: Boolean(config.discord) },
       ...(config.buyUrl ? { buyUrl: config.buyUrl } : {}),
     }),
   );

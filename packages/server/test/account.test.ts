@@ -91,3 +91,27 @@ describe('the admin page', () => {
     }
   });
 });
+
+describe('passwords', () => {
+  it('a reset link made in the database lets a locked-out player choose a new password', async () => {
+    const b = new Browser();
+    await b.call('POST', '/api/auth/sign-up/email', { email: 'lost@example.com', password: 'forgotten one', name: 'Lost' });
+    const id = (await b.call('GET', '/api/me')).json.user.id;
+    // What an admin does in the SQL Editor for a player with no reset email: a one-hour reset token.
+    const token = 'test-reset-token-0123456789';
+    await db.pool.query(
+      `INSERT INTO verification (id, identifier, value, "expiresAt", "createdAt", "updatedAt")
+       VALUES (gen_random_uuid()::text, $1, $2, now() + interval '1 hour', now(), now())`,
+      [`reset-password:${token}`, id],
+    );
+    const fresh = new Browser();
+    expect((await fresh.call('POST', '/api/auth/reset-password', { token, newPassword: 'a new password' })).status).toBe(200);
+    // Used once only.
+    expect((await fresh.call('POST', '/api/auth/reset-password', { token, newPassword: 'another one!' })).status).toBe(400);
+    expect((await fresh.call('POST', '/api/auth/sign-in/email', { email: 'lost@example.com', password: 'forgotten one' })).status).toBe(401);
+    expect((await fresh.call('POST', '/api/auth/sign-in/email', { email: 'lost@example.com', password: 'a new password' })).status).toBe(200);
+    // And a signed-in player can change it.
+    expect((await fresh.call('POST', '/api/auth/change-password', { currentPassword: 'a new password', newPassword: 'third password', revokeOtherSessions: true })).status).toBe(200);
+    expect((await new Browser().call('POST', '/api/auth/sign-in/email', { email: 'lost@example.com', password: 'third password' })).status).toBe(200);
+  });
+});

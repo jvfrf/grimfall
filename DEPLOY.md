@@ -144,6 +144,23 @@ day) and a domain of your own to send from, which Resend must verify. A domain
 is the one thing in this guide that costs money, so it is fine to skip: players
 can still sign in with a password, Google or Discord. If you add it, set
 `RESEND_API_KEY` and `EMAIL_FROM` (like `Grimfall <play@yourdomain.com>`).
+With them set, the sign-in screen shows "Forgot your password?", which emails a
+link back to the game to choose a new password.
+
+**A player locked out without email.** Until email is set up, make them a
+one-hour reset link in Supabase's SQL Editor (put in their email and a long
+random token of your own):
+
+```sql
+insert into verification (id, identifier, value, "expiresAt", "createdAt", "updatedAt")
+select gen_random_uuid()::text, 'reset-password:' || 'PUT-A-LONG-RANDOM-TOKEN-HERE', id,
+       now() + interval '1 hour', now(), now()
+from "user" where email = 'player@example.com';
+```
+
+Send them `https://<your site>/?reset=1&token=PUT-A-LONG-RANDOM-TOKEN-HERE`:
+the game asks for a new password, and the link works once. Signed-in players
+can change their password on the online screen ("Change my password").
 
 After changing values on Render, it restarts the server by itself.
 

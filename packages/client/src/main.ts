@@ -11,7 +11,7 @@ import { endHtml, onEndClick } from './game/screens/end';
 import { fightHtml, mountArena, onFightClick } from './game/screens/fight';
 import { onBarClick, openMenu, togglePanel } from './game/screens/hud';
 import { classPickHtml, onMenuClick, titleHtml } from './game/screens/menus';
-import { onOnlineClick, onlineHtml, openOnline, onOnlineChange } from './game/screens/account';
+import { onOnlineClick, onlineHtml, openOnline, onOnlineChange, reset } from './game/screens/account';
 import { online } from './game/online';
 import { modal, toast } from './game/ui';
 import { onLeftPanelClick } from './game/screens/panels';
@@ -137,8 +137,16 @@ if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).grimfall
 
 initInventoryInput();
 render();
+// Back from a password-reset email: choose a new password.
+const params = new URLSearchParams(window.location.search);
+if (__ONLINE__ && params.get('reset') === '1') {
+  reset.token = params.get('token') ?? '';
+  reset.invalid = !reset.token;
+  history.replaceState(null, '', window.location.pathname);
+  void openOnline();
+}
 // Back from a sign-in at Google, Discord or an emailed link: straight to the online screen.
-if (__ONLINE__ && window.location.hash === '#online') {
+else if (__ONLINE__ && window.location.hash === '#online') {
   history.replaceState(null, '', window.location.pathname);
   void openOnline();
 }

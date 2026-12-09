@@ -12,6 +12,9 @@ import {
   type DailyInfo,
   type Me,
   dailyInfo,
+  changePassword,
+  requestPasswordReset,
+  resetPassword,
   currentRun,
   enterRun,
   loadConfig,
@@ -100,10 +103,43 @@ function passwordForm(signUpOnly: boolean): string {
       <button data-action="acc-sign-up">${signUpOnly ? 'Save my account' : 'Create account'}</button>
       ${magic ? '<button data-action="acc-magic">Email me a sign-in link</button>' : ''}
     </div>
+    ${!signUpOnly && online.config?.signIn.passwordReset ? '<p class="small"><a href="#" data-action="acc-forgot">Forgot your password?</a></p>' : ''}
   </div>`;
 }
 
+/** Back from a password-reset email (?reset=1&token=…): choose a new password. */
+export const reset = { token: '', invalid: false };
+
+function resetHtml(): string {
+  if (reset.invalid) {
+    return `<div class="screen title-screen online-screen"><div class="title-block">
+      <h1 class="logo small-logo">GRIMFALL ONLINE</h1>
+      <p class="warn">That reset link has expired or was already used. Ask for a new one from the sign-in screen.</p>
+      <div class="acc-row acc-foot"><button data-action="acc-reset-done">Back</button></div></div></div>`;
+  }
+  return `<div class="screen title-screen online-screen"><div class="title-block">
+    <h1 class="logo small-logo">GRIMFALL ONLINE</h1>
+    <p>Choose a new password for your account.</p>
+    <div class="acc-form">
+      <input id="acc-new-pass" type="password" placeholder="New password (8 or more characters)" autocomplete="new-password" />
+      <input id="acc-new-pass2" type="password" placeholder="The new password again" autocomplete="new-password" />
+      <div class="acc-row"><button class="primary" data-action="acc-reset-save">Set my new password</button></div>
+    </div>
+    <div class="acc-row acc-foot"><button data-action="acc-reset-done">Cancel</button></div>
+  </div></div>`;
+}
+
+function changePasswordHtml(): string {
+  return `<details class="acc-box small"><summary>Change my password</summary>
+    <div class="acc-form">
+      <input id="acc-cur-pass" type="password" placeholder="Current password" autocomplete="current-password" />
+      <input id="acc-chg-pass" type="password" placeholder="New password (8 or more characters)" autocomplete="new-password" />
+      <div class="acc-row"><button data-action="acc-change-pass">Change it</button></div>
+    </div></details>`;
+}
+
 export function onlineHtml(): string {
+  if (reset.token || reset.invalid) return resetHtml();
   if (hall.open) return hallHtml();
   if (boards.open) return boardsHtml();
   if (shop.open) return shopHtml();
@@ -148,7 +184,7 @@ export function onlineHtml(): string {
         ${newsHtml(me.news)}`
       : '';
     const data = `<p class="small muted acc-data">Your data: <a href="#" data-action="acc-export">Download my data</a> · <a href="#" data-action="acc-delete">Delete my account</a>${me.admin ? ' · <a href="#" data-action="acc-admin">Admin</a>' : ''} · account id <span class="selectable">${esc(me.user.id)}</span></p>`;
-    body = `<p>Signed in as ${who}.</p>${play}${unlock}${keep}${data}`;
+    body = `<p>Signed in as ${who}.</p>${play}${unlock}${keep}${me.user.guest || !me.user.email ? '' : changePasswordHtml()}${data}`;
   }
   return `<div class="screen title-screen online-screen">
     <div class="title-block">
@@ -309,6 +345,36 @@ export async function onOnlineClick(target: HTMLElement): Promise<boolean> {
     case 'acc-sign-up':
       if (await attempt(() => signUp(field('acc-name'), field('acc-email'), field('acc-pass')), 'Account saved')) await refresh();
       return true;
+    case 'acc-forgot': {
+      const email = field('acc-email');
+      if (!email) {
+        toast('Type your email first, then click "Forgot your password?"', 'error');
+        return true;
+      }
+      await attempt(() => requestPasswordReset(email), 'If that email has an account, a reset link is on its way');
+      return true;
+    }
+    case 'acc-reset-save': {
+      const a = field('acc-new-pass'), b = field('acc-new-pass2');
+      if (a.length < 8) toast('The password needs 8 or more characters', 'error');
+      else if (a !== b) toast('The two passwords are different', 'error');
+      else if (await attempt(() => resetPassword(reset.token, a), 'Password changed: sign in with it now')) {
+        reset.token = '';
+        await refresh();
+      }
+      return true;
+    }
+    case 'acc-reset-done':
+      reset.token = '';
+      reset.invalid = false;
+      await refresh();
+      return true;
+    case 'acc-change-pass': {
+      const cur = field('acc-cur-pass'), next = field('acc-chg-pass');
+      if (next.length < 8) toast('The new password needs 8 or more characters', 'error');
+      else await attempt(() => changePassword(cur, next), 'Password changed; your other devices are signed out');
+      return true;
+    }
     case 'acc-magic':
       await attempt(() => sendMagicLink(field('acc-email')), 'Check your email for the sign-in link');
       return true;

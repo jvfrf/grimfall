@@ -16,7 +16,7 @@ import { GAME_VERSION, loadRun, onlineFingerprint, type Action, type Build, type
 
 export interface OnlineConfig {
   version: string;
-  signIn: { guest: boolean; password: boolean; magicLink: boolean; google: boolean; discord: boolean };
+  signIn: { guest: boolean; password: boolean; magicLink: boolean; passwordReset?: boolean; google: boolean; discord: boolean };
   buyUrl?: string;
 }
 
@@ -152,6 +152,21 @@ export async function signIn(email: string, password: string): Promise<void> {
 
 export async function sendMagicLink(email: string): Promise<void> {
   await api('POST', '/auth/sign-in/magic-link', { email, callbackURL: returnUrl() });
+}
+
+/** Forgot password: emails a link that brings the player back here (?reset=1&token=…) to choose a new one. */
+export async function requestPasswordReset(email: string): Promise<void> {
+  await api('POST', '/auth/request-password-reset', { email, redirectTo: `${window.location.origin}/?reset=1` });
+}
+
+/** Sets a new password from a reset link's token. */
+export async function resetPassword(token: string, newPassword: string): Promise<void> {
+  await api('POST', '/auth/reset-password', { token, newPassword });
+}
+
+/** A signed-in player changes their password (signing out their other devices). */
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  await api('POST', '/auth/change-password', { currentPassword, newPassword, revokeOtherSessions: true });
 }
 
 /** Google or Discord: the browser leaves for the provider and comes back signed in. */
