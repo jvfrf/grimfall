@@ -16,3 +16,4 @@ packages/server/dist/
 .dev.vars
 .wrangler/
 _to_delete/
+art/audio_raw/
