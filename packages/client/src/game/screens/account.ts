@@ -24,6 +24,7 @@ import {
 } from '../online';
 import { store } from '../store';
 import { confirm, toast } from '../ui';
+import { hall, hallHtml, onHallClick, openHall } from './kinghall';
 
 const view = {
   loading: false,
@@ -76,6 +77,7 @@ function passwordForm(signUpOnly: boolean): string {
 }
 
 export function onlineHtml(): string {
+  if (hall.open) return hallHtml();
   const me = online.me;
   let body: string;
   if (view.loading && !me) {
@@ -107,7 +109,9 @@ export function onlineHtml(): string {
           ${cur ? `<button class="primary big" data-action="acc-continue">Continue online run<span class="small muted">${esc(CLASSES[cur.classId]?.name ?? cur.classId)} · Round ${cur.round} (cycle ${cycleOf(cur.round)}) · Level ${cur.level}</span></button>` : ''}
           <button class="${cur ? '' : 'primary '}big" data-action="acc-new">New online run</button>
         </div>
-        <p class="muted small">${me.stats.runs} online run${me.stats.runs === 1 ? '' : 's'} · ${me.stats.crowns} crown${me.stats.crowns === 1 ? '' : 's'} · best round ${me.stats.bestRound || '–'} · ${me.stats.codex} runeword${me.stats.codex === 1 ? '' : 's'} in your Codex</p>`
+        <p class="muted small">${me.stats.runs} online run${me.stats.runs === 1 ? '' : 's'} · ${me.stats.crowns} crown${me.stats.crowns === 1 ? '' : 's'} · best round ${me.stats.bestRound || '–'} · ${me.stats.codex} runeword${me.stats.codex === 1 ? '' : 's'} in your Codex</p>
+        <p class="small"><span class="gold">${me.stats.ash} Ash</span> · ${me.stats.reigning} King${me.stats.reigning === 1 ? '' : 's'} on the throne · <a href="#" data-action="acc-hall">King hall</a></p>
+        ${newsHtml(me.news)}`
       : '';
     body = `<p>Signed in as ${who}.</p>${play}${unlock}${keep}`;
   }
@@ -121,6 +125,19 @@ export function onlineHtml(): string {
       </div>
     </div>
   </div>`;
+}
+
+/** The login summary (bible §5): "Your King defended 14 times, fell twice, and earned 320 Ash". */
+function newsHtml(news: { defended: number; fell: number; ash: number; dethroned: number } | null): string {
+  if (!news || (!news.defended && !news.fell)) return '';
+  const times = (n: number, one: string, many: string): string => (n === 1 ? one : `${many.replace('#', String(n))}`);
+  const parts = [
+    news.defended ? `defended ${times(news.defended, 'once', '# times')}` : '',
+    news.fell ? `fell ${times(news.fell, 'once', news.fell === 2 ? 'twice' : '# times')}` : '',
+  ].filter(Boolean);
+  const ash = news.ash ? `, and earned <span class="gold">${news.ash} Ash</span>` : '';
+  const lost = news.dethroned ? ` ${news.dethroned === 1 ? 'One King was' : `${news.dethroned} Kings were`} dethroned and retired to your King hall.` : '';
+  return `<div class="acc-box news"><p>While you were away, your Kings ${parts.join(' and ')}${ash}.${lost}</p><button data-action="acc-hall">Open the King hall</button></div>`;
 }
 
 function field(id: string): string {
@@ -141,7 +158,17 @@ async function attempt(fn: () => Promise<unknown>, done?: string): Promise<boole
 
 export async function onOnlineClick(target: HTMLElement): Promise<boolean> {
   const action = target.closest<HTMLElement>('[data-action]')?.dataset.action;
+  if (action === 'hall-back') {
+    // Back from the hall: the news has been seen, so fetch the account afresh.
+    hall.open = false;
+    await refresh();
+    return true;
+  }
+  if (await onHallClick(action, target, () => nav.render())) return true;
   switch (action) {
+    case 'acc-hall':
+      await openHall(() => nav.render());
+      return true;
     case 'acc-back':
       nav.go('title');
       return true;

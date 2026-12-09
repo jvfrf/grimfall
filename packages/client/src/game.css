@@ -735,3 +735,14 @@ select, input { background: url('./ui/stone_dark.png') 0 0 / 256px; border: 1px 
 .scout-gear li { break-inside: avoid; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .scout-skills { color: #bfae8c; margin-bottom: 2px; }
 .scout-pick { margin-top: 6px; width: 100%; }
+
+/* The King hall (online). */
+.hall .hall-list { max-height: 60vh; overflow-y: auto; text-align: left; width: min(640px, 92vw); margin: 0 auto; }
+.hall h3 { margin: 12px 0 6px; }
+.hall-king { border: 1px solid #3a3024; background: rgba(20, 16, 12, 0.75); padding: 8px 10px; margin-bottom: 8px; border-radius: 3px; }
+.hall-king.retired { opacity: 0.75; }
+.hall-events { width: 100%; margin-top: 6px; border-collapse: collapse; }
+.hall-events td { padding: 2px 6px; border-top: 1px solid #2a221a; }
+.hall-events td:last-child { text-align: right; }
+.acc-box.news { border-color: #c9a24a; }
+#replay-host canvas { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; image-rendering: pixelated; }

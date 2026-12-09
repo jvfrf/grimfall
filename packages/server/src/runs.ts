@@ -19,7 +19,7 @@ import {
   parseAction, redactDeep, redactRun, runBuild, saveRun, type Action, type Hints, type RunState, type Team,
 } from '@grimfall/core';
 import type pg from 'pg';
-import { afterFight, beforeFight, nextSkill, prepareThrone, type FightOutcome } from './throne.js';
+import { ASH, afterFight, beforeFight, nextSkill, prepareThrone, type FightOutcome } from './throne.js';
 
 export const MAX_BATCH = 200;
 
@@ -124,7 +124,8 @@ async function storeRun(client: pg.PoolClient, userId: string, runId: string, st
   await recordKnowledge(client, userId, state);
   if (ended) {
     const skill = Number((await client.query('SELECT skill FROM players WHERE user_id = $1', [userId])).rows[0]?.skill ?? 0);
-    await client.query('UPDATE players SET crowns = crowns + $2, best_round = GREATEST(best_round, $3), skill = $4 WHERE user_id = $1', [userId, state.crowns ?? 0, bestRound, nextSkill(skill, bestRound)]);
+    // A finished run pays Ash for how far it got (bible §3).
+    await client.query('UPDATE players SET crowns = crowns + $2, best_round = GREATEST(best_round, $3), skill = $4, ash = ash + $5 WHERE user_id = $1', [userId, state.crowns ?? 0, bestRound, nextSkill(skill, bestRound), bestRound * ASH.perRound]);
     await client.query('DELETE FROM run_actions WHERE run_id = $1', [runId]);
   }
 }
@@ -211,9 +212,11 @@ export async function doAction(pool: pg.Pool, userId: string, runId: string, ver
     // The throne: a build entering round 10 or 11 is saved for others to meet; a King's defense is counted;
     // a win at round 12 crowns. Then the next throne round gets its three candidates.
     const partsBefore = fight ? await beforeFight(client, userId, runId, state) : '';
+    // The challenger exactly as it fought (for a King's defense replay).
+    const buildBefore = fight ? JSON.stringify(runBuild(state)) : '';
     const raw = applyAction(state, action);
     const throne: FightOutcome | undefined = fight && raw && typeof raw === 'object' && 'record' in raw && raw.ok
-      ? await afterFight(client, userId, runId, raw.record, partsBefore)
+      ? await afterFight(client, userId, runId, raw.record, partsBefore, buildBefore)
       : undefined;
     await prepareThrone(client, userId, state);
     const result = redactDeep(raw);

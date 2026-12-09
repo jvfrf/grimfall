@@ -132,3 +132,53 @@ describe('the online throne', () => {
     expect(KING_POOL.king.length).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe('defending the throne', () => {
+  it('pays tribute for a defense held, keeps a replay that plays out the same, and tells the owner', async () => {
+    const { simulateFight, buildFromParts, runBuild, newRun } = await import('@grimfall/core');
+    const a = await owner();
+    const aId = await userId(a);
+    const b = await owner();
+    const bId = await userId(b);
+    // A's King: a real build; B's challenger: a fresh level-1 run's build, which should lose.
+    const kingRun = newRun('0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f', 'reaver');
+    kingRun.level = 12;
+    const kingParts = JSON.stringify({ classId: 'reaver', level: 12, skills: {}, equipped: kingRun.inventory.equipped, charms: [], relics: [] });
+    const challenger = runBuild(newRun('1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e', 'huntress'));
+    const client = await db.pool.connect();
+    let kingId = '';
+    let ashBefore = 0;
+    try {
+      kingId = (await afterFight(client, aId, '00000000-0000-0000-0000-000000000201', { round: 12, opponent: 'K', role: 'king', won: true, durationMs: 1, seed: 1, relicsUsed: [] }, kingParts)).crowned!.id;
+      ashBefore = (await client.query('SELECT ash FROM players WHERE user_id = $1', [aId])).rows[0].ash;
+      expect(ashBefore).toBe(50);
+      await client.query('UPDATE players SET skill = 14 WHERE user_id = $1', [bId]);
+      const seed = 4242;
+      const fight = simulateFight(challenger, buildFromParts(JSON.parse(kingParts), 'K'), seed);
+      const out = await afterFight(client, bId, '00000000-0000-0000-0000-000000000202', { round: 12, opponent: 'King', role: 'king', won: fight.winner === 0, durationMs: fight.durationMs, seed, relicsUsed: [], throneId: kingId }, '{}', JSON.stringify(challenger));
+      expect(out.defense?.held).toBe(fight.winner !== 0);
+    } finally {
+      client.release();
+    }
+    const ashAfter = (await db.pool.query('SELECT ash FROM players WHERE user_id = $1', [aId])).rows[0].ash;
+    const held = (await db.pool.query('SELECT held FROM king_events WHERE king_id = $1', [kingId])).rows[0].held;
+    expect(ashAfter - ashBefore).toBe(held ? 18 : 0);
+
+    // The owner hears about it, sees it in the King hall, and can watch it; nobody else can.
+    const me = (await a.call('GET', '/api/me')).json;
+    expect(me.stats.ash).toBe(ashAfter);
+    expect(me.stats.reigning).toBe(1);
+    expect(me.news).toMatchObject(held ? { defended: 1, fell: 0, ash: 18 } : { defended: 0, fell: 1 });
+    const hall = (await a.call('GET', '/api/kings')).json.kings;
+    expect(hall.length).toBe(1);
+    expect(hall[0].events.length).toBe(1);
+    const eventId = hall[0].events[0].id;
+    const replay = (await a.call('GET', `/api/kings/replay/${eventId}`)).json;
+    const again = simulateFight(JSON.parse(replay.challenger), buildFromParts(JSON.parse(replay.king), replay.kingName), replay.seed);
+    expect(again.winner !== 0).toBe(replay.held);
+    expect((await b.call('GET', `/api/kings/replay/${eventId}`)).status).toBe(404);
+    expect((await a.call('GET', '/api/kings/replay/nope')).status).toBe(404);
+    await a.call('POST', '/api/kings/seen', {});
+    expect((await a.call('GET', '/api/me')).json.news).toMatchObject({ defended: 0, fell: 0, ash: 0 });
+  });
+});

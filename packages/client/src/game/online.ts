@@ -23,7 +23,9 @@ export interface OnlineConfig {
 export interface Me {
   user: { id: string; name: string; email: string | null; guest: boolean };
   ownsOnline: boolean;
-  stats: { runs: number; crowns: number; bestRound: number; codex: number };
+  stats: { runs: number; crowns: number; bestRound: number; codex: number; ash: number; reigning: number };
+  /** What the player's Kings did since they last looked (online owners only). */
+  news: { defended: number; fell: number; ash: number; dethroned: number } | null;
 }
 
 export interface RunView {

@@ -18,6 +18,7 @@ import { onLeftPanelClick } from './game/screens/panels';
 import { onSkillsClick } from './game/screens/skills';
 import { store } from './game/store';
 import { hideTooltip, screenRoot } from './game/ui';
+import { hall, mountReplay } from './game/screens/kinghall';
 
 function screenHtml(): string {
   const run = store.run;
@@ -38,6 +39,7 @@ function render(): void {
   screenRoot.innerHTML = screenHtml();
   screenRoot.querySelectorAll('.panel-body').forEach((el, i) => (el.scrollTop = scrolls[i] ?? 0));
   if (nav.view === 'fight' && nav.fight) void mountArena();
+  if (nav.view === 'online' && hall.replay) void mountReplay(render);
 }
 
 nav.render = render;

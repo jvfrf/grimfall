@@ -21,6 +21,7 @@ import type { Auth } from './auth.js';
 import type { Config } from './config.js';
 import { redeemKey } from './keys.js';
 import { abandonRun, applyActions, currentRun, doAction, startRun } from './runs.js';
+import { defenseReplay, kingHall, markNewsSeen, throneNews } from './throne.js';
 
 interface Env {
   Variables: { userId: string; user: { id: string; name: string; email: string; isAnonymous?: boolean | null } };
@@ -84,11 +85,17 @@ export function createApp(config: Config, pool: pg.Pool, auth: Auth): Hono<Env> 
 
   app.get('/api/me', async (c) => {
     const user = c.get('user');
-    const p = (await pool.query('SELECT owns_online, codex, runs, crowns, best_round FROM players WHERE user_id = $1', [user.id])).rows[0];
+    const p = (await pool.query(
+      `SELECT owns_online, codex, runs, crowns, best_round, ash,
+         (SELECT count(*)::int FROM throne t WHERE t.user_id = players.user_id AND t.status = 'reigning') AS reigning
+       FROM players WHERE user_id = $1`,
+      [user.id],
+    )).rows[0];
     return c.json({
       user: { id: user.id, name: user.name, email: user.isAnonymous ? null : user.email, guest: Boolean(user.isAnonymous) },
       ownsOnline: Boolean(p?.owns_online),
-      stats: { runs: p?.runs ?? 0, crowns: p?.crowns ?? 0, bestRound: p?.best_round ?? 0, codex: JSON.parse(p?.codex ?? '[]').length },
+      stats: { runs: p?.runs ?? 0, crowns: p?.crowns ?? 0, bestRound: p?.best_round ?? 0, codex: JSON.parse(p?.codex ?? '[]').length, ash: p?.ash ?? 0, reigning: p?.reigning ?? 0 },
+      news: p?.owns_online ? await throneNews(pool, user.id) : null,
     });
   });
 
@@ -120,6 +127,19 @@ export function createApp(config: Config, pool: pg.Pool, auth: Auth): Hono<Env> 
     const result = await doAction(pool, c.get('userId'), c.req.param('id'), String(body.version ?? ''), body.seq, body.action);
     if (!result.ok) return c.json({ error: result.reason }, result.status as 400);
     return c.json(result);
+  });
+
+  // The King hall: every King crowned, its record, and replays of its defenses (owner only).
+  app.use('/api/kings', signedIn);
+  app.use('/api/kings/*', signedIn);
+  app.get('/api/kings', async (c) => c.json({ kings: await kingHall(pool, c.get('userId')) }));
+  app.post('/api/kings/seen', async (c) => {
+    await markNewsSeen(pool, c.get('userId'));
+    return c.json({ ok: true });
+  });
+  app.get('/api/kings/replay/:id', async (c) => {
+    const replay = await defenseReplay(pool, c.get('userId'), c.req.param('id'));
+    return replay ? c.json(replay) : c.json({ error: 'No such defense' }, 404);
   });
 
   app.post('/api/runs/:id/abandon', async (c) => c.json({ ok: await abandonRun(pool, c.get('userId'), c.req.param('id')) }));

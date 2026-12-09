@@ -46,7 +46,39 @@ export const THRONE_MIGRATIONS = [
   `CREATE UNIQUE INDEX IF NOT EXISTS throne_once_per_run ON throne (run_id, tier, round) WHERE run_id IS NOT NULL`,
   `ALTER TABLE players ADD COLUMN IF NOT EXISTS skill real NOT NULL DEFAULT 0`,
   `ALTER TABLE players ADD COLUMN IF NOT EXISTS recent_opponents text NOT NULL DEFAULT '[]'`,
+  // Ash: the currency that carries across runs (bible §3), and when the player last saw their Kings' news.
+  `ALTER TABLE players ADD COLUMN IF NOT EXISTS ash integer NOT NULL DEFAULT 0`,
+  `ALTER TABLE players ADD COLUMN IF NOT EXISTS throne_seen_at timestamptz NOT NULL DEFAULT now()`,
+  // Every challenge to a real King: the outcome, the tribute, and what it takes to replay it.
+  `CREATE TABLE IF NOT EXISTS king_events (
+    id bigserial PRIMARY KEY,
+    king_id uuid NOT NULL REFERENCES throne(id) ON DELETE CASCADE,
+    owner_id text NOT NULL,
+    held boolean NOT NULL,
+    ash integer NOT NULL DEFAULT 0,
+    challenger text NOT NULL,
+    challenger_build text NOT NULL,
+    seed bigint NOT NULL,
+    round integer NOT NULL,
+    at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS king_events_owner ON king_events (owner_id, at DESC)`,
+  `CREATE INDEX IF NOT EXISTS king_events_king ON king_events (king_id, at DESC)`,
 ];
+
+/**
+ * Ash payouts (the bible leaves the numbers open; these are a first guess, kept in one place):
+ * a finished run pays 2 per round reached, a crowning 50, and each defense a King holds pays its owner
+ * tribute: 10, plus 2 for every point of the challenger's skill rating above 10 (stronger challengers pay more).
+ */
+export const ASH = { perRound: 2, crown: 50, tributeBase: 10, tributePerSkill: 2 };
+
+export function tribute(challengerSkill: number): number {
+  return ASH.tributeBase + Math.max(0, Math.round((challengerSkill - 10) * ASH.tributePerSkill));
+}
+
+/** Defenses kept per King for its record and replays (the free database is small). */
+const EVENTS_PER_KING = 50;
 
 /** Kings held at once (bible: up to three; a fourth crown retires the weakest, see crown()). */
 export const MAX_KINGS = 3;
@@ -109,7 +141,9 @@ export interface FightOutcome {
 }
 
 /** After a fight: a real King's defense is counted, the opponent is remembered, and a win at round 12 crowns. */
-export async function afterFight(client: pg.PoolClient, userId: string, runId: string, record: FightRecord, partsText: string): Promise<FightOutcome> {
+export async function afterFight(
+  client: pg.PoolClient, userId: string, runId: string, record: FightRecord, partsText: string, challengerBuild = '{}',
+): Promise<FightOutcome> {
   const out: FightOutcome = {};
   const throneId = record.throneId;
   if (throneId && !throneId.startsWith(DEV_PREFIX)) {
@@ -117,7 +151,7 @@ export async function afterFight(client: pg.PoolClient, userId: string, runId: s
     const next = [throneId, ...recent.filter((id) => id !== throneId)].slice(0, RECENT);
     await client.query('UPDATE players SET recent_opponents = $2 WHERE user_id = $1', [userId, JSON.stringify(next)]);
     if (record.role === 'king') {
-      const king = (await client.query("SELECT id, jewels FROM throne WHERE id = $1 AND status = 'reigning' FOR UPDATE", [throneId])).rows[0];
+      const king = (await client.query("SELECT id, jewels, user_id AS owner FROM throne WHERE id = $1 AND status = 'reigning' FOR UPDATE", [throneId])).rows[0];
       if (king) {
         const held = !record.won;
         const jewels = held ? king.jewels : king.jewels - 1;
@@ -126,6 +160,18 @@ export async function afterFight(client: pg.PoolClient, userId: string, runId: s
           `UPDATE throne SET jewels = $2, defenses = defenses + $3, losses = losses + $4, reign = GREATEST(0, reign + $5),
              status = $6, retired_at = CASE WHEN $6 = 'retired' THEN now() ELSE retired_at END WHERE id = $1`,
           [king.id, jewels, held ? 1 : 0, held ? 0 : 1, held ? REIGN_WIN : -REIGN_LOSS, dethroned ? 'retired' : 'reigning'],
+        );
+        // Tribute for a defense held; every challenge is kept for the owner's record and replays.
+        const me = (await client.query('SELECT p.skill, u.name, u."isAnonymous" AS anon FROM players p JOIN "user" u ON u.id = p.user_id WHERE p.user_id = $1', [userId])).rows[0];
+        const ash = held ? tribute(Number(me?.skill ?? 0)) : 0;
+        if (ash) await client.query('UPDATE players SET ash = ash + $2 WHERE user_id = $1', [king.owner, ash]);
+        await client.query(
+          'INSERT INTO king_events (king_id, owner_id, held, ash, challenger, challenger_build, seed, round) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
+          [king.id, king.owner, held, ash, ownerName({ owner: me?.name ?? null, anon: me?.anon ?? null }), challengerBuild, record.seed, record.round],
+        );
+        await client.query(
+          `DELETE FROM king_events WHERE king_id = $1 AND id NOT IN (SELECT id FROM king_events WHERE king_id = $1 ORDER BY at DESC LIMIT ${EVENTS_PER_KING})`,
+          [king.id],
         );
         out.defense = { kingId: king.id, held, jewels, dethroned };
       }
@@ -146,6 +192,7 @@ async function crown(client: pg.PoolClient, userId: string, runId: string, round
     [id, userId, runId, round, parts.classId, buildTitle(parts), partsText, skill, START_JEWELS, START_REIGN],
   );
   if (!inserted.rowCount) return { id: '' };
+  await client.query('UPDATE players SET ash = ash + $2 WHERE user_id = $1', [userId, ASH.crown]);
   const reigning = (await client.query(
     "SELECT id FROM throne WHERE user_id = $1 AND status = 'reigning' AND id <> $2 ORDER BY jewels ASC, reign ASC, created_at ASC",
     [userId, id],
@@ -193,4 +240,73 @@ export async function prepareThrone(client: pg.PoolClient | pg.Pool, userId: str
   }
   ref.candidates = candidates;
   return true;
+}
+
+// ---------- the player's side: news, the King hall, replays ----------
+
+export interface ThroneNews {
+  defended: number;
+  fell: number;
+  ash: number;
+  dethroned: number;
+}
+
+/** What the player's Kings did since they last looked (the login summary). */
+export async function throneNews(pool: pg.Pool, userId: string): Promise<ThroneNews> {
+  const row = (await pool.query(
+    `SELECT count(*) FILTER (WHERE e.held)::int AS defended, count(*) FILTER (WHERE NOT e.held)::int AS fell, coalesce(sum(e.ash), 0)::int AS ash,
+       (SELECT count(*)::int FROM throne t WHERE t.user_id = $1 AND t.status = 'retired' AND t.retired_at > p.throne_seen_at AND t.losses >= 3) AS dethroned
+     FROM players p LEFT JOIN king_events e ON e.owner_id = p.user_id AND e.at > p.throne_seen_at
+     WHERE p.user_id = $1 GROUP BY p.throne_seen_at`,
+    [userId],
+  )).rows[0];
+  return { defended: row?.defended ?? 0, fell: row?.fell ?? 0, ash: row?.ash ?? 0, dethroned: row?.dethroned ?? 0 };
+}
+
+export async function markNewsSeen(pool: pg.Pool, userId: string): Promise<void> {
+  await pool.query('UPDATE players SET throne_seen_at = now() WHERE user_id = $1', [userId]);
+}
+
+export interface HallKing {
+  id: string;
+  name: string;
+  classId: string;
+  round: number;
+  status: 'reigning' | 'retired';
+  jewels: number;
+  reign: number;
+  defenses: number;
+  losses: number;
+  crownedAt: string;
+  retiredAt: string | null;
+  events: { id: string; held: boolean; ash: number; challenger: string; at: string }[];
+}
+
+/** Every King the player crowned, reigning first, with its latest challenges. */
+export async function kingHall(pool: pg.Pool, userId: string): Promise<HallKing[]> {
+  const kings = (await pool.query(
+    `SELECT id, name, class_id, round, status, jewels, reign, defenses, losses, created_at, retired_at FROM throne
+     WHERE user_id = $1 AND tier = 'king' ORDER BY status = 'reigning' DESC, created_at DESC LIMIT 60`,
+    [userId],
+  )).rows;
+  const events = (await pool.query(
+    `SELECT id, king_id, held, ash, challenger, at FROM king_events WHERE owner_id = $1 ORDER BY at DESC LIMIT 300`,
+    [userId],
+  )).rows;
+  return kings.map((k) => ({
+    id: k.id, name: k.name, classId: k.class_id, round: k.round, status: k.status, jewels: k.jewels ?? 0, reign: k.reign ?? 0,
+    defenses: k.defenses, losses: k.losses, crownedAt: new Date(k.created_at).toISOString(), retiredAt: k.retired_at ? new Date(k.retired_at).toISOString() : null,
+    events: events.filter((e) => e.king_id === k.id).slice(0, 12).map((e) => ({ id: String(e.id), held: e.held, ash: e.ash, challenger: e.challenger, at: new Date(e.at).toISOString() })),
+  }));
+}
+
+/** What a replay of one defense needs: both builds and the fight's seed. Only the King's owner may watch it. */
+export async function defenseReplay(pool: pg.Pool, userId: string, eventId: string): Promise<{ king: string; kingName: string; challenger: string; challengerName: string; seed: number; round: number; held: boolean } | null> {
+  if (!/^\d{1,18}$/.test(eventId)) return null;
+  const row = (await pool.query(
+    `SELECT e.challenger_build, e.challenger, e.seed, e.round, e.held, t.parts, t.name FROM king_events e JOIN throne t ON t.id = e.king_id
+     WHERE e.id = $1 AND e.owner_id = $2`,
+    [eventId, userId],
+  )).rows[0];
+  return row ? { king: row.parts, kingName: row.name, challenger: row.challenger_build, challengerName: row.challenger, seed: Number(row.seed), round: row.round, held: row.held } : null;
 }
