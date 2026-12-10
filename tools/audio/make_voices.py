@@ -7,6 +7,7 @@
 # It skips files that already exist: delete a bad one and run it again.
 import os
 import random
+import sys
 import re
 import time
 
@@ -27,10 +28,12 @@ output_dir = r"C:\Users\EZ\Desktop\MealzOnWheelz\Grimfall\packages\client\src\au
 #           Same voice every line; the acting comes only from the words.
 MODE = "design"
 
-# Only make these voices (e.g. ["reaver", "narrator"]); empty = all
+# Only make these voices (e.g. ["reaver", "narrator"]); empty = all.
+# Or name them when you run it:  venv\Scripts\python make_voices.py reaver narrator
 ONLY = []
 
 skip_existing = True
+use_fp32 = False
 
 # Who each voice is
 voices = {
@@ -383,7 +386,15 @@ if not torch.cuda.is_available():
 gpu = torch.cuda.get_device_properties(0)
 print(f"Using GPU: {gpu.name}, {gpu.total_memory / 1e9:.1f} GB")
 device = "cuda:0"
-dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+# bfloat16 needs an RTX 30-series or newer; older cards (like the RTX 20-series) use float16.
+# If lines come out silent or broken, set use_fp32 = True (slower, needs more memory).
+if use_fp32:
+    dtype = torch.float32
+elif torch.cuda.get_device_capability(0)[0] >= 8:
+    dtype = torch.bfloat16
+else:
+    dtype = torch.float16
+print(f"Number format: {str(dtype).replace('torch.', '')}")
 can_ogg = "OGG" in sf.available_formats()
 
 
@@ -443,6 +454,10 @@ def tidy(wav, sr):
     return (0.89 * x / np.abs(x).max()).astype(np.float32)
 
 
+ONLY = ONLY + [w.lower() for w in sys.argv[1:]]
+unknown = [w for w in ONLY if w not in voices]
+if unknown:
+    raise SystemExit(f"Unknown voice(s): {', '.join(unknown)}. Choose from: {', '.join(voices)}")
 todo = [l for l in lines
         if (not ONLY or l[1] in ONLY)
         and not (skip_existing and already_made(os.path.join(output_dir, *l[0].split("/"))))]
