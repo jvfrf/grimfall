@@ -79,6 +79,23 @@ const lastVariant = new Map<string, string>();
 let playing = 0;
 const MAX_SFX = 14;
 let voiceBusyUntil = 0;
+/** The voice line playing now, so a new line can cut it off. */
+let voiceNow: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
+let voiceTicket = 0;
+
+/** Stops the voice line that's playing (a quick fade, no click). */
+export function stopVoice(): void {
+  if (!ctx || !voiceNow) return;
+  const { src, gain } = voiceNow;
+  gain.gain.setTargetAtTime(0, ctx.currentTime, 0.02);
+  try {
+    src.stop(ctx.currentTime + 0.12);
+  } catch {
+    /* already stopped */
+  }
+  voiceNow = null;
+  voiceBusyUntil = 0;
+}
 
 function now(): number {
   return performance.now();
@@ -153,6 +170,8 @@ export interface PlayOptions {
   volume?: number;
   /** Ignore the cue's chance (it must play). */
   always?: boolean;
+  /** Voices only: cut off the line that's playing and say this one (the last thing clicked wins). */
+  interrupt?: boolean;
 }
 
 /** Plays a cue once. Silent when the cue has no files, audio hasn't started, or it's on cooldown. */
@@ -164,18 +183,21 @@ export function play(name: string, opts: PlayOptions = {}): void {
   const t = now();
   if (def.cooldownMs && t - (lastPlayed.get(name) ?? -1e9) < def.cooldownMs) return;
   if (!opts.always && def.chance !== undefined && Math.random() > def.chance) return;
+  if (def.bus === 'voice' && opts.interrupt) stopVoice();
   if (def.bus === 'voice' && t < voiceBusyUntil) return;
   if ((def.bus === 'sfx' || def.bus === 'ui') && playing >= MAX_SFX) return;
   const url = pick(cue);
   if (!url) return;
   lastPlayed.set(name, t);
   if (def.bus === 'voice') voiceBusyUntil = t + 4000; // until we know how long the line is
+  const ticket = def.bus === 'voice' ? ++voiceTicket : 0;
   if (def.bus === 'sfx' || def.bus === 'ui') playing++;
   void load(url).then((buffer) => {
     if (!buffer || !ctx) {
       if (def.bus === 'sfx' || def.bus === 'ui') playing--;
       return;
     }
+    if (def.bus === 'voice' && ticket !== voiceTicket) return; // a newer line was asked for while this one loaded
     const src = ctx.createBufferSource();
     src.buffer = buffer;
     if (def.pitch) src.playbackRate.value = 1 + (Math.random() * 2 - 1) * def.pitch;
@@ -184,8 +206,12 @@ export function play(name: string, opts: PlayOptions = {}): void {
     src.connect(gain).connect(buses[def.bus]);
     src.onended = () => {
       if (def.bus === 'sfx' || def.bus === 'ui') playing--;
+      if (voiceNow?.src === src) voiceNow = null;
     };
-    if (def.bus === 'voice') voiceBusyUntil = now() + buffer.duration * 1000 + 250;
+    if (def.bus === 'voice') {
+      voiceBusyUntil = now() + buffer.duration * 1000 + 250;
+      voiceNow = { src, gain };
+    }
     src.start();
   });
 }

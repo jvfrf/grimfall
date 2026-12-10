@@ -25,35 +25,47 @@ function bestRarity(loot: unknown): Rarity | undefined {
 const WEAPON_SLOTS = new Set(['mainHand', 'offHand']);
 const JEWEL_SLOTS = new Set(['ring1', 'ring2', 'amulet', 'charm']);
 
-/** The equip sound for a piece of armour, by what it's made of: data/audio.json equipMaterials. */
-function armorSound(item?: { name?: string; baseId?: string; base?: string }): string {
+type Worn = { name?: string; baseId?: string; base?: string } | undefined;
+
+/** What a piece of armour is made of: data/audio.json equipMaterials, matched on its base's name (the
+ * picture you see is the base's), then its own name. */
+function materialOf(item: Worn): string {
   const mats = AUDIO.equipMaterials;
   const baseName = BASES[item?.baseId ?? item?.base ?? '']?.name ?? '';
-  let material = mats.default;
-  outer: for (const text of [item?.name ?? '', baseName]) {
+  for (const text of [baseName, item?.name ?? '']) {
     const t = text.toLowerCase();
-    for (const [mat, words] of mats.order) {
-      if (words.some((w) => t.includes(w))) {
-        material = mat;
-        break outer;
-      }
-    }
+    for (const [mat, words] of mats.order) if (words.some((w) => t.includes(w))) return mat;
   }
-  const cue = `ui.equip.${material}`;
-  return hasSound(cue) ? cue : 'ui.equip.armor';
+  return mats.default;
+}
+
+/** The sound of putting on or taking off what's in a slot: weapons, rings, other jewellery, armour by material. */
+function gearSound(slot: string, item: Worn): string {
+  const first = (...cues: string[]): string => cues.find((c) => hasSound(c)) ?? cues[cues.length - 1] ?? '';
+  if (WEAPON_SLOTS.has(slot)) return 'ui.equip.weapon';
+  if (slot === 'ring1' || slot === 'ring2') return first('ui.equip.ring', 'ui.equip.jewel');
+  if (JEWEL_SLOTS.has(slot)) return 'ui.equip.jewel';
+  return first(`ui.equip.${materialOf(item)}`, 'ui.equip.armor');
 }
 
 /** Captured before an action, for sounds that depend on what was there (the chest's sparkle). */
-export function beforeAction(run: RunState, a: Action): { sparkle?: number } {
+export function beforeAction(run: RunState, a: Action): Before {
   if (a.t === 'open') return { sparkle: run.chests[a.index]?.sparkle };
+  if (a.t === 'unequip') return { worn: (run.inventory.equipped as Record<string, Worn>)[a.slot] };
   return {};
 }
 
+interface Before {
+  sparkle?: number;
+  /** What was in the slot being emptied. */
+  worn?: Worn;
+}
+
 /** The sound of an action the player took, once it is done. */
-export function actionSound(run: RunState, a: Action, result: unknown, before: { sparkle?: number } = {}): void {
-  const r = result as { ok?: boolean; reason?: string; loot?: unknown; item?: { rarity?: Rarity }; gear?: { rarity?: Rarity } } | undefined;
+export function actionSound(run: RunState, a: Action, result: unknown, before: Before = {}): void {
+  const r = result as { ok?: boolean; success?: boolean; reason?: string; loot?: unknown; item?: { rarity?: Rarity }; gear?: { rarity?: Rarity } } | undefined;
   if (r && r.ok === false) {
-    if ((a.t === 'buy' || a.t === 'gamble' || a.t === 'gambleRune' || a.t === 'buyback') && /gold/i.test(r.reason ?? '')) play('voice.merchant.poor');
+    if ((a.t === 'buy' || a.t === 'gamble' || a.t === 'gambleRune' || a.t === 'buyback') && /gold/i.test(r.reason ?? '')) play('voice.merchant.poor', { interrupt: true });
     else play('ui.error');
     return;
   }
@@ -63,12 +75,11 @@ export function actionSound(run: RunState, a: Action, result: unknown, before: {
       return;
     case 'equip': {
       const slot = a.slot ?? Object.entries(run.inventory.equipped).find(([, g]) => g?.uid === a.uid)?.[0] ?? '';
-      const worn = (run.inventory.equipped as Record<string, { name?: string; baseId?: string; base?: string } | undefined>)[slot];
-      play(WEAPON_SLOTS.has(slot) ? 'ui.equip.weapon' : JEWEL_SLOTS.has(slot) ? 'ui.equip.jewel' : armorSound(worn));
+      play(gearSound(slot, (run.inventory.equipped as Record<string, Worn>)[slot]));
       return;
     }
     case 'unequip':
-      play('ui.pickup');
+      play(gearSound(a.slot, before.worn));
       return;
     case 'relics':
       play('ui.equip.jewel');
@@ -84,7 +95,8 @@ export function actionSound(run: RunState, a: Action, result: unknown, before: {
       play('socket.rune');
       return;
     case 'scroll':
-      play('scroll.use');
+      // an Empower that fails tears the scroll
+      play(r?.success === false && hasSound('scroll.torn') ? 'scroll.torn' : 'scroll.use');
       return;
     case 'open': {
       play(`chest.open.${before.sparkle ?? 0}`);
@@ -95,19 +107,19 @@ export function actionSound(run: RunState, a: Action, result: unknown, before: {
     case 'buy':
     case 'buyback':
       play('merchant.buy');
-      play('voice.merchant.buy');
+      play('voice.merchant.buy', { interrupt: true });
       return;
     case 'sell':
       play('merchant.sell');
-      play('voice.merchant.sell');
+      play('voice.merchant.sell', { interrupt: true });
       return;
     case 'identify':
       play('identify');
-      play('voice.seer.identify');
+      play('voice.seer.identify', { interrupt: true });
       return;
     case 'absorb':
       play('altar.absorb');
-      play('voice.seer.absorb');
+      play('voice.seer.absorb', { interrupt: true });
       return;
     case 'gamble':
     case 'gambleRune': {
@@ -195,9 +207,9 @@ export function afterRender(): void {
   }
   if (now.left !== was.left && now.left) {
     play('ui.open');
-    if (now.left === 'merchant') play('voice.merchant.greet');
-    if (now.left === 'gambler') play('voice.gambler.greet');
-    if (now.left === 'seer') play('voice.seer.greet');
+    if (now.left === 'merchant') play('voice.merchant.greet', { interrupt: true });
+    if (now.left === 'gambler') play('voice.gambler.greet', { interrupt: true });
+    if (now.left === 'seer') play('voice.seer.greet', { interrupt: true });
   } else if (!now.left && was.left) play('ui.close');
 }
 

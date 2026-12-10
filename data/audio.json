@@ -178,6 +178,12 @@
       "volume": 0.6,
       "pitch": 0.05
     },
+    "ui.equip.ring": {
+      "bus": "ui",
+      "volume": 0.6,
+      "pitch": 0.05,
+      "what": "Equip or take off a ring: a single small triangle ding, like Diablo II."
+    },
     "ui.discard": {
       "bus": "ui",
       "what": "Throw an item away: thud into the dirt.",
@@ -271,8 +277,13 @@
     },
     "scroll.use": {
       "bus": "sfx",
-      "what": "Reading a scroll: parchment unrolled and a magic flare.",
+      "what": "A scroll is used and the Empower takes: a scroll unrolled.",
       "volume": 0.8
+    },
+    "scroll.torn": {
+      "bus": "sfx",
+      "volume": 0.8,
+      "what": "An Empower fails: the scroll is torn."
     },
     "socket.rune": {
       "bus": "sfx",
@@ -1843,7 +1854,7 @@
     }
   },
   "equipMaterials": {
-    "_doc": "Which equip sound armour plays (helm, chest, gloves, boots, belt): the first material whose word is in the item's name, else in its base's name, else 'default'. Each plays ui.equip.<material>, or ui.equip.armor if that has no files.",
+    "_doc": "Which equip sound armour plays (helm, chest, gloves, boots, belt), putting on and taking off: the first material whose word is in its base's name (the picture shown is the base's), else in its own name, else 'default'. Each plays ui.equip.<material>, or ui.equip.armor if that has no files.",
     "order": [
       [
         "bone",
