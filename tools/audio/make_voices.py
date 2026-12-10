@@ -54,7 +54,7 @@ voices = {
     "pale_regent": "The undead regent of the throne road. Regal, icy, contemptuous; a whisper that fills a hall.",
     "herald": "The Herald of the throne: an old, grand voice announcing who sits on the throne; ceremonial, ominous. (One actor for all throne lines.)",
     "merchant": "The merchant: a stout, cheerful trader, male, 50s, too happy given where he is. Warm, quick, always selling.",
-    "gambler": "The gambler: a sly hooded figure, female, 40s. Purring, teasing, delighted by risk.",
+    "gambler": "The gambler: a hulking hooded troll of a man, 50s. Deep, gruff, raspy and gravelly, with a sly, wheezing chuckle; slow, greedy and amused by risk.",
     "seer": "The Seer: a blind old woman, ancient, calm, knowing. Speaks slowly, as if seeing far away.",
     "narrator": "The narrator: a deep, weathered voice, the storyteller of Grimfall. Slow, grave, a little sorrowful. Like a tale told by a dying fire.",
 }
@@ -337,12 +337,12 @@ lines = [
     ("voice/merchant/poor_2", "merchant", "Credit? In this place? Ha!", "amused, mildly mocking"),
 
     # --- gambler ---
-    ("voice/gambler/greet_1", "gambler", "Feeling lucky?", "sly, teasing and playful"),
-    ("voice/gambler/greet_2", "gambler", "What's inside? Only one way to know.", "sly, teasing and playful"),
-    ("voice/gambler/greet_3", "gambler", "Every box a mystery, darling.", "sly, teasing and playful"),
-    ("voice/gambler/win_1", "gambler", "Oh, the dice love you today.", "delighted and playful"),
-    ("voice/gambler/win_2", "gambler", "Now that is a prize.", "delighted and playful"),
-    ("voice/gambler/lose_1", "gambler", "Fortune is fickle, darling.", "mock sympathy, teasing"),
+    ("voice/gambler/greet_1", "gambler", "Feeling lucky?", "sly and greedy, a gruff low chuckle"),
+    ("voice/gambler/greet_2", "gambler", "What's inside? Only one way to know.", "sly and greedy, a gruff low chuckle"),
+    ("voice/gambler/greet_3", "gambler", "Every box a mystery, friend.", "sly and greedy, a gruff low chuckle"),
+    ("voice/gambler/win_1", "gambler", "Oh, the dice love you today.", "gruffly delighted"),
+    ("voice/gambler/win_2", "gambler", "Now that is a prize.", "gruffly delighted"),
+    ("voice/gambler/lose_1", "gambler", "Fortune is fickle, friend.", "mock sympathy, teasing"),
     ("voice/gambler/lose_2", "gambler", "Better luck next time.", "mock sympathy, teasing"),
 
     # --- seer ---
@@ -454,13 +454,14 @@ def tidy(wav, sr):
     return (0.89 * x / np.abs(x).max()).astype(np.float32)
 
 
-ONLY = ONLY + [w.lower() for w in sys.argv[1:]]
+FORCE = "--force" in sys.argv
+ONLY = ONLY + [w.lower() for w in sys.argv[1:] if not w.startswith("--")]
 unknown = [w for w in ONLY if w not in voices]
 if unknown:
     raise SystemExit(f"Unknown voice(s): {', '.join(unknown)}. Choose from: {', '.join(voices)}")
 todo = [l for l in lines
         if (not ONLY or l[1] in ONLY)
-        and not (skip_existing and already_made(os.path.join(output_dir, *l[0].split("/"))))]
+        and not (skip_existing and not FORCE and already_made(os.path.join(output_dir, *l[0].split("/"))))]
 print(f"{len(todo)} lines to make")
 
 design = load("Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign") if todo else None
