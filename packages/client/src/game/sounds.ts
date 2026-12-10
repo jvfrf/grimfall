@@ -3,8 +3,8 @@
  * equip, open a chest…), what changed in the run (a level, gold, a runeword, a crown), which panel
  * opened (the merchant greets you), and the music for the screen. Cues and files: data/audio.json.
  */
-import type { Action, RunState } from '@grimfall/core';
-import { ambience, music, play } from '../audio';
+import { BASES, type Action, type RunState } from '@grimfall/core';
+import { AUDIO, ambience, hasSound, music, play } from '../audio';
 import { nav } from './nav';
 import { store } from './store';
 
@@ -24,6 +24,24 @@ function bestRarity(loot: unknown): Rarity | undefined {
 
 const WEAPON_SLOTS = new Set(['mainHand', 'offHand']);
 const JEWEL_SLOTS = new Set(['ring1', 'ring2', 'amulet', 'charm']);
+
+/** The equip sound for a piece of armour, by what it's made of: data/audio.json equipMaterials. */
+function armorSound(item?: { name?: string; baseId?: string; base?: string }): string {
+  const mats = AUDIO.equipMaterials;
+  const baseName = BASES[item?.baseId ?? item?.base ?? '']?.name ?? '';
+  let material = mats.default;
+  outer: for (const text of [item?.name ?? '', baseName]) {
+    const t = text.toLowerCase();
+    for (const [mat, words] of mats.order) {
+      if (words.some((w) => t.includes(w))) {
+        material = mat;
+        break outer;
+      }
+    }
+  }
+  const cue = `ui.equip.${material}`;
+  return hasSound(cue) ? cue : 'ui.equip.armor';
+}
 
 /** Captured before an action, for sounds that depend on what was there (the chest's sparkle). */
 export function beforeAction(run: RunState, a: Action): { sparkle?: number } {
@@ -45,7 +63,8 @@ export function actionSound(run: RunState, a: Action, result: unknown, before: {
       return;
     case 'equip': {
       const slot = a.slot ?? Object.entries(run.inventory.equipped).find(([, g]) => g?.uid === a.uid)?.[0] ?? '';
-      play(WEAPON_SLOTS.has(slot) ? 'ui.equip.weapon' : JEWEL_SLOTS.has(slot) ? 'ui.equip.jewel' : 'ui.equip.armor');
+      const worn = (run.inventory.equipped as Record<string, { name?: string; baseId?: string; base?: string } | undefined>)[slot];
+      play(WEAPON_SLOTS.has(slot) ? 'ui.equip.weapon' : JEWEL_SLOTS.has(slot) ? 'ui.equip.jewel' : armorSound(worn));
       return;
     }
     case 'unequip':

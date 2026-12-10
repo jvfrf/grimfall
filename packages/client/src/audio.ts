@@ -27,6 +27,8 @@ interface CueDef {
 interface AudioData {
   defaultWeapon: Record<string, string>;
   monsterSwing: Record<string, string>;
+  /** Armour equip sounds by material, matched on the item's name then its base's (see sounds.ts). */
+  equipMaterials: { order: [string, string[]][]; default: string };
   cues: Record<string, CueDef>;
 }
 
