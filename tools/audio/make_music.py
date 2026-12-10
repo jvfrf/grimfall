@@ -167,29 +167,91 @@ def make_loop(x, sr, cut, blend=3.0):
     out[:n] = x[:n] * np.sin(t) + x[cut:cut + n] * np.cos(t)
     return out
 
-# ---------------------------------------------------------------- loudness
+# ---------------------------------------------------------------- loudness (rumble cut, levelled as heard)
+
+# Loudness each kind of sound is levelled to (dB, as heard: lows under ~100 Hz count less), first match wins.
+TARGETS = [("voice/", -19), ("music/", -20), ("ambience/", -28), ("stinger/", -19), ("ui/", -25), ("", -21)]
+# Rumble cut: everything below this is removed first (Stable Audio adds sub-bass you can't hear but that eats loudness).
+HIGHPASS = [("music/", 30), ("ambience/", 30), ("voice/", 70), ("", 55)]
+# Longest a sound may run (seconds); longer ones fade out at the cap. First match wins.
+CAPS = [("monster/", {"death": 1.8, "attack": 1.2, "hurt": 0.9}), ("death/", 2.0), ("hit/", 1.0), ("swing/", 1.0),
+        ("dot/", 1.0), ("dodge", 0.6), ("block", 0.8), ("immune", 0.8), ("cancel", 0.8), ("ui/", 1.2), ("heal", 1.8)]
+MAX_BOOST = 24  # dB: a sound that needs more than this is mostly rumble or noise, so it's left quieter and reported
+
+
+def _first(table, name):
+    return next(v for p, v in table if name.startswith(p))
+
+
+def _filter(x, sr, gain_fn):
+    X = np.fft.rfft(x, axis=0)
+    f = np.fft.rfftfreq(x.shape[0], 1 / sr)
+    g = gain_fn(np.maximum(f, 1e-3))
+    return np.fft.irfft(X * g[:, None], n=x.shape[0], axis=0).astype(np.float32)
+
+
+def highpass(x, sr, hz, order=4):
+    return _filter(x, sr, lambda f: 1 / np.sqrt(1 + (hz / f) ** (2 * order)))
+
+
+def lowpass(x, sr, hz):
+    x = x if x.ndim > 1 else x[:, None]
+    return _filter(x, sr, lambda f: 1 / np.sqrt(1 + (f / hz) ** 8))
+
+
+def heard(x, sr):
+    """A copy weighted roughly like hearing: lows rolled off below ~100 Hz, a small lift above 2 kHz."""
+    return _filter(x, sr, lambda f: (1 / np.sqrt(1 + (100 / f) ** 4)) * (1 + 0.6 / (1 + (2000 / f) ** 2)))
+
+
 def loudness(x, sr):
-    m = x.mean(1) if x.ndim > 1 else x
+    m = heard(x, sr).mean(1)
     n, h = int(sr * 0.4), int(sr * 0.1)
     if len(m) < n:
         m = np.pad(m, (0, n - len(m)))
     ms = (np.lib.stride_tricks.sliding_window_view(m, n)[::h] ** 2).mean(1) + 1e-12
     db = 10 * np.log10(ms)
-    return 10 * np.log10(ms[db > db.max() - 20].mean())
+    return float(10 * np.log10(ms[db > db.max() - 20].mean()))
 
 
+def cap_for(name):
+    for p, c in CAPS:
+        if name.startswith(p):
+            if isinstance(c, dict):
+                return c.get(name.rsplit("/", 1)[-1].rsplit("_", 1)[0])
+            return c
+    return None
 
-def level_music(x, sr, target=-20.0):
-    x = x * 10 ** ((target - loudness(x, sr)) / 20)
-    peak = np.abs(x).max()
-    if peak > 0.89:
+
+def level(x, sr, name):
+    """Cut rumble, cap the length, level to how loud it sounds, keep peaks under -1 dB.
+    Returns (audio, boost in dB); a boost at MAX_BOOST means the sound has little you can hear."""
+    x = np.asarray(x, dtype=np.float32)
+    if x.ndim == 1:
+        x = x[:, None]
+    x = x - x.mean(0)
+    x = highpass(x, sr, _first(HIGHPASS, name))
+    cap = cap_for(name)
+    if cap and len(x) > cap * sr:
+        x = x[: int(cap * sr)].copy()
+        f = min(len(x), int(min(0.3, cap * 0.3) * sr))
+        x[-f:] *= (0.5 + 0.5 * np.cos(np.linspace(0, np.pi, f)))[:, None]
+    if np.abs(x).max() < 1e-6:
+        return x, MAX_BOOST
+    boost = min(MAX_BOOST, _first(TARGETS, name) - loudness(x, sr))
+    x = x * 10 ** (boost / 20)
+    if np.abs(x).max() > 0.89:
         t = 0.6
         a = np.abs(x)
         over = a > t
         a[over] = t + (1 - t) * np.tanh((a[over] - t) / (1 - t))
         x = np.sign(x) * a
         x *= min(1.0, 0.89 / np.abs(x).max())
-    return x.astype(np.float32)
+    return x.astype(np.float32), float(boost)
+
+
+def level_music(x, sr):
+    return level(x, sr, "music/x")[0]
 
 
 def save(path_base, audio, sr):

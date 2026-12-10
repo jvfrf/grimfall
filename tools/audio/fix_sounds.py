@@ -7,8 +7,11 @@
 #    low soft interface clicks, gothic fight music) and makes the new armour sounds.
 # 2. Finds any other sound with a sustained high-pitched ring and remakes it darker.
 # 3. Takes the harsh top end off the coin sounds.
-# 4. Levels the loudness of every sound in the game, voices included, and fades out
-#    sounds that run too long (a monster's death cry stops at 1.8 s).
+# 4. Levels the loudness of every sound in the game, voices included, as it's heard (the
+#    sub-bass rumble Stable Audio adds is cut first), and fades out sounds that run too long
+#    (a monster's death cry stops at 1.8 s).
+# Round two (this version): remakes the takes that came out as nothing but rumble, and
+# re-levels everything with the new method. What round one did is not redone.
 #
 # Files are overwritten in place. fix_log.txt remembers what's done, so running it
 # again only does what's left. To remake one sound again, delete its file and
@@ -29,10 +32,12 @@ LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fix_log.txt")
 SFX_STYLE = ", sound effect, isolated, close mic, dry, clean, high quality"
 MUSIC_STYLE = ", instrumental, high quality, stereo, mastered"
 NO_RING = ", high pitched, ringing, chimes, bells, tinkling, sparkle, shimmer, glass, whistle, shrill, piercing, tinny, coins, jingle"
-SFX_NEGATIVE = "music, melody, speech, talking, words, low quality, distorted, noise, hiss, clipping" + NO_RING
+NO_RUMBLE = ", sub-bass rumble, low frequency hum, drone, earthquake, thunder, muddy"
+SFX_NEGATIVE = "music, melody, speech, talking, words, low quality, distorted, noise, hiss, clipping" + NO_RING + NO_RUMBLE
 MUSIC_NEGATIVE = ("vocals, lyrics, singing words, low quality, distorted, noise, clipping, abrupt ending, upbeat, happy, "
                   "heroic, epic trailer, bright, major key, pop, rock, electronic, synth, dubstep")
-DARKER = ", low and deep, muted, dull, warm, no ringing, no chimes"
+DARKER = ", warm, muted, soft, dull, clear midrange, no ringing, no chimes"
+CLEARER = ", clear and present, warm midrange, close, no rumble"
 
 # (sound, versions, seconds, new prompt, low-pass Hz or None). "sound" is the file name without _1, _2...
 CORRECTIONS = [
@@ -82,7 +87,30 @@ CORRECTIONS = [
     ("relic", 2, 2, "Deep ancient stone drum struck once, resonant and low", 5000),
     ("cancel", 3, 1, "Spell snuffed out, a low sharp magical whoosh cut short", 5000),
     # --- Music: the fight tracks, darker and gothic like the rest ---
+    # (the music is remade by make_music.py)
     ("music/fight", 2, 47, "Dark gothic dungeon battle music in the style of Diablo, heavy slow tribal drums, low droning cello, distorted dark strings, ominous low male choir, 95 BPM, minor key, grim and menacing", None),
+]
+
+# Round two: these came out as almost pure rumble (under 3% of their sound above 100 Hz) in round one,
+# so they're asked for a warm, clear midrange instead of "deep" and "low".
+ROUND2 = [
+    ("altar/absorb", 2, 3, "Dark magic drawn into an altar, a muffled whoosh sucking inward and a soft thump, warm midrange, clearly audible", 5000),
+    ("barrier", 2, 2, "Magical ward forming around a warrior, a soft whooshing swell with a warm hum, clearly audible", 5000),
+    ("loot/rare", 3, 2, "Item dropping onto stone with a soft warm magical whoosh, muffled, dark fantasy", 5000),
+    ("loot/unique", 3, 3, "Heavy item dropping onto stone, a solid thud followed by a short warm dark choir note, dark fantasy", 5000),
+    ("loot/set", 3, 2.5, "Item dropping onto stone with a soft mystical breathy swell, dark fantasy", 5000),
+    ("status/stun", 2, 2, "Dazed after a heavy blow, a muffled thump and a short woozy warble, warm and soft", 3500),
+    ("absorb", 3, 1, "Magical ward absorbing a blow, a muffled thump with a soft warm whoosh", 4000),
+    ("immune", 3, 1, "Blow glancing off thick armour, a dull muffled thud and scrape", 4000),
+    ("cancel", 3, 1, "Spell snuffed out like a candle, a short soft whoosh cut off", 5000),
+    ("chest/open/2", 2, 3, "Wooden treasure chest creaking open with a soft warm magical whoosh", 6000),
+    ("chest/open/3", 2, 3.5, "Heavy iron-bound chest lid creaking open, then a warm magical swell", 6000),
+    ("hit/holy", 4, 1.5, "Holy magic striking, a warm soft burst of light, a muffled whoomp with a breathy swell", 5000),
+    ("ui/equip/weapon", 3, 1.5, "Sword lifted and gripped, a leather grip creak and a soft dull metal scrape, close", 4500),
+    ("ui/pickup", 3, 1, "Picking up a leather pouch, a soft leather and cloth rustle, close", 4000),
+    ("ui/error", 3, 1, "Single dull wooden knock on a table, short, close", 2500),
+    ("ui/equip/cloth", 3, 1.5, "Wool cloak thrown over the shoulders, a soft cloth rustle and flap, close", 4000),
+    ("skill/learn", 2, 2.5, "Old tome page turned, then a soft warm magical breath swelling, dark fantasy", 5000),
 ]
 
 # Leave these as they are but take off the harsh top end (coins should still sound like coins).
@@ -520,67 +548,94 @@ def ringing(x, sr):
     return secs, float((S[:, f > 3000].sum(1) / tot)[loud].mean())
 
 
-# Loudness each kind of sound is levelled to (dB, average over its loud part), first match wins.
+def audible(x, sr):
+    """Share of the energy above 100 Hz: under 3% means the take is just rumble."""
+    m = x.mean(1) - x.mean()
+    S = np.abs(np.fft.rfft(m)) ** 2
+    f = np.fft.rfftfreq(len(m), 1 / sr)
+    return float(S[f >= 100].sum() / (S.sum() + 1e-12))
+
+
+
+# Loudness each kind of sound is levelled to (dB, as heard: lows under ~100 Hz count less), first match wins.
 TARGETS = [("voice/", -19), ("music/", -20), ("ambience/", -28), ("stinger/", -19), ("ui/", -25), ("", -21)]
+# Rumble cut: everything below this is removed first (Stable Audio adds sub-bass you can't hear but that eats loudness).
+HIGHPASS = [("music/", 30), ("ambience/", 30), ("voice/", 70), ("", 55)]
 # Longest a sound may run (seconds); longer ones fade out at the cap. First match wins.
 CAPS = [("monster/", {"death": 1.8, "attack": 1.2, "hurt": 0.9}), ("death/", 2.0), ("hit/", 1.0), ("swing/", 1.0),
         ("dot/", 1.0), ("dodge", 0.6), ("block", 0.8), ("immune", 0.8), ("cancel", 0.8), ("ui/", 1.2), ("heal", 1.8)]
+MAX_BOOST = 24  # dB: a sound that needs more than this is mostly rumble or noise, so it's left quieter and reported
+
+
+def _first(table, name):
+    return next(v for p, v in table if name.startswith(p))
+
+
+def _filter(x, sr, gain_fn):
+    X = np.fft.rfft(x, axis=0)
+    f = np.fft.rfftfreq(x.shape[0], 1 / sr)
+    g = gain_fn(np.maximum(f, 1e-3))
+    return np.fft.irfft(X * g[:, None], n=x.shape[0], axis=0).astype(np.float32)
+
+
+def highpass(x, sr, hz, order=4):
+    return _filter(x, sr, lambda f: 1 / np.sqrt(1 + (hz / f) ** (2 * order)))
+
+
+def lowpass(x, sr, hz):
+    x = x if x.ndim > 1 else x[:, None]
+    return _filter(x, sr, lambda f: 1 / np.sqrt(1 + (f / hz) ** 8))
+
+
+def heard(x, sr):
+    """A copy weighted roughly like hearing: lows rolled off below ~100 Hz, a small lift above 2 kHz."""
+    return _filter(x, sr, lambda f: (1 / np.sqrt(1 + (100 / f) ** 4)) * (1 + 0.6 / (1 + (2000 / f) ** 2)))
 
 
 def loudness(x, sr):
-    m = x.mean(1) if x.ndim > 1 else x
+    m = heard(x, sr).mean(1)
     n, h = int(sr * 0.4), int(sr * 0.1)
     if len(m) < n:
         m = np.pad(m, (0, n - len(m)))
     ms = (np.lib.stride_tricks.sliding_window_view(m, n)[::h] ** 2).mean(1) + 1e-12
     db = 10 * np.log10(ms)
-    return 10 * np.log10(ms[db > db.max() - 20].mean())
-
-
-def target_for(name):
-    return next(t for p, t in TARGETS if name.startswith(p))
+    return float(10 * np.log10(ms[db > db.max() - 20].mean()))
 
 
 def cap_for(name):
     for p, c in CAPS:
         if name.startswith(p):
             if isinstance(c, dict):
-                kind = name.rsplit("/", 1)[-1].rsplit("_", 1)[0]
-                return c.get(kind)
+                return c.get(name.rsplit("/", 1)[-1].rsplit("_", 1)[0])
             return c
     return None
 
 
-def lowpass(x, sr, hz):
-    """Zero-phase low-pass (a smooth 4th-order roll-off above hz)."""
-    X = np.fft.rfft(x, axis=0)
-    f = np.fft.rfftfreq(x.shape[0], 1 / sr)
-    g = 1 / np.sqrt(1 + (f / hz) ** 8)
-    return np.fft.irfft(X * (g[:, None] if X.ndim > 1 else g), n=x.shape[0], axis=0).astype(np.float32)
-
-
 def level(x, sr, name):
-    """Cap the length, level the loudness, keep peaks under -1 dB. x is (samples, channels)."""
+    """Cut rumble, cap the length, level to how loud it sounds, keep peaks under -1 dB.
+    Returns (audio, boost in dB); a boost at MAX_BOOST means the sound has little you can hear."""
     x = np.asarray(x, dtype=np.float32)
     if x.ndim == 1:
         x = x[:, None]
+    x = x - x.mean(0)
+    x = highpass(x, sr, _first(HIGHPASS, name))
     cap = cap_for(name)
     if cap and len(x) > cap * sr:
         x = x[: int(cap * sr)].copy()
         f = min(len(x), int(min(0.3, cap * 0.3) * sr))
         x[-f:] *= (0.5 + 0.5 * np.cos(np.linspace(0, np.pi, f)))[:, None]
-    if np.abs(x).max() < 1e-5:
-        return x
-    x = x * 10 ** ((target_for(name) - loudness(x, sr)) / 20)
-    peak = np.abs(x).max()
-    if peak > 0.89:  # soft-limit the loud peaks instead of turning the whole sound down
+    if np.abs(x).max() < 1e-6:
+        return x, MAX_BOOST
+    boost = min(MAX_BOOST, _first(TARGETS, name) - loudness(x, sr))
+    x = x * 10 ** (boost / 20)
+    if np.abs(x).max() > 0.89:
         t = 0.6
         a = np.abs(x)
         over = a > t
         a[over] = t + (1 - t) * np.tanh((a[over] - t) / (1 - t))
         x = np.sign(x) * a
         x *= min(1.0, 0.89 / np.abs(x).max())
-    return x.astype(np.float32)
+    return x.astype(np.float32), float(boost)
 
 
 # ---------------------------------------------------------------- files
@@ -680,18 +735,30 @@ for sound, versions, seconds, prompt, lp in CORRECTIONS:
         if "remake " + name not in done:
             jobs.append((name, seconds, prompt, lp, "new prompt"))
 
-print("Scanning for high-pitched ringing...")
+for sound, versions, seconds, prompt, lp in ROUND2:
+    covered.add(sound)
+    for n in range(1, versions + 1):
+        name = f"{sound}_{n}"
+        if "remake2 " + name not in done:
+            jobs = [j for j in jobs if j[0] != name]
+            jobs.append((name, seconds, prompt, lp, "round two: was rumble"))
+
+print("Scanning for high-pitched ringing and rumble-only takes...")
 for name in all_sounds():
     sound = name.rsplit("_", 1)[0]
-    if sound in covered or name.startswith(NOT_SCANNED) or any(sound == s for s, _ in FILTER_ONLY):
+    if sound in covered or name.startswith(("voice/", "music/", "ambience/")) or any(sound == s for s, _ in FILTER_ONLY):
         continue
-    if "remake " + name in done or name not in ORIGINAL:
+    if name not in ORIGINAL:
         continue
     x, sr = read(find(name))
-    secs, _ = ringing(x, sr)
-    if secs > RING_SECONDS:
+    if "remake2 " + name not in done and audible(x, sr) < 0.03:
         seconds, prompt = ORIGINAL[name]
-        jobs.append((name, seconds, prompt + DARKER, 6000, f"rings for {secs:.1f}s"))
+        jobs.append((name, seconds, prompt + CLEARER, None, "only rumble"))
+    elif "remake " + name not in done and not name.startswith(NOT_SCANNED):
+        secs, _ = ringing(x, sr)
+        if secs > RING_SECONDS:
+            seconds, prompt = ORIGINAL[name]
+            jobs.append((name, seconds, prompt + DARKER, 6000, f"rings for {secs:.1f}s"))
 
 filters = [(n, hz) for s, hz in FILTER_ONLY for n in all_sounds() if n.rsplit("_", 1)[0] == s and "filter " + n not in done]
 
@@ -737,29 +804,30 @@ if jobs:
         x = make_loop(x, sr) if is_loop else trim(x, sr)
         if lp:
             x = lowpass(x, sr, lp)
-        x = level(x, sr, name)
+        x, _ = level(x, sr, name)
         path = save(name, x, sr)
         log("remake " + name)
-        log("level " + name)
+        log("remake2 " + name)
+        log("level2 " + name)
         print(f"  saved {os.path.basename(path)}, {len(x) / sr:.1f}s, made in {time.time() - started:.0f}s")
 
 # ---------------------------------------------------------------- soften
 for name, hz in filters:
     x, sr = read(find(name))
-    save(name, level(lowpass(x, sr, hz), sr, name), sr)
+    save(name, level(lowpass(x, sr, hz), sr, name)[0], sr)
     log("filter " + name)
-    log("level " + name)
+    log("level2 " + name)
     print(f"Softened {name}")
 
 # ---------------------------------------------------------------- level everything
 done = load_log()
-todo = [n for n in all_sounds() if "level " + n not in done]
+todo = [n for n in all_sounds() if "level2 " + n not in done]
 print(f"\nLevelling the loudness of {len(todo)} sounds...")
 for i, name in enumerate(todo, 1):
     path = find(name)
     x, sr = read(path)
-    save(name, level(x, sr, name), sr)
-    log("level " + name)
+    save(name, level(x, sr, name)[0], sr)
+    log("level2 " + name)
     if i % 50 == 0 or i == len(todo):
         print(f"  {i}/{len(todo)}")
 
