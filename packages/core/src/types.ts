@@ -212,6 +212,8 @@ export interface Build {
   undead?: boolean;
   /** A hero's skin (online cosmetic, data/skins.json): which sprites show them. Fights ignore it. */
   skin?: string;
+  /** A hero's armour dye (online cosmetic, data/shop.json): a colour filter on their sprites. Fights ignore it. */
+  dye?: string;
 }
 
 export type EventKind =

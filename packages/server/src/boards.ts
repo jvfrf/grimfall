@@ -6,7 +6,7 @@
 import { CLASSES, type BuildParts } from '@grimfall/core';
 import type pg from 'pg';
 import { currentSeason, displayName } from './throne.js';
-import { titleSql } from './seasons.js';
+import { bannerSql, shownBanner, titleSql } from './seasons.js';
 
 export const BOARDS = ['round', 'crowns', 'reign', 'rating'] as const;
 export type Board = (typeof BOARDS)[number];
@@ -21,6 +21,8 @@ export interface BoardEntry {
   value: number;
   /** What opens the build: a run or a King. */
   open?: { kind: 'run' | 'king'; id: string };
+  /** The player's banner (Ash shop cosmetic), if they fly one and show their name. */
+  banner?: string;
 }
 
 export interface BoardQuery {
@@ -38,7 +40,7 @@ export function parseBoardQuery(board: string, classId: string | undefined, hard
   return { board: board as Board, ...(classId ? { classId } : {}), hardcore: hardcore === '1' || hardcore === 'true', ...(s ? { season: s } : {}) };
 }
 
-const NAME_COLS = `u.name AS owner, u."isAnonymous" AS anon, p.anonymous AS hidden, ${titleSql('p')}`;
+const NAME_COLS = `u.name AS owner, u."isAnonymous" AS anon, p.anonymous AS hidden, ${titleSql('p')}, ${bannerSql('p')}`;
 
 export async function board(pool: pg.Pool, q: BoardQuery): Promise<{ season: number; entries: BoardEntry[] }> {
   const season = q.season ?? (await currentSeason(pool));
@@ -62,7 +64,7 @@ export async function board(pool: pg.Pool, q: BoardQuery): Promise<{ season: num
          ) best ORDER BY value DESC, updated_at ASC LIMIT ${SIZE}`,
         args,
       )).rows;
-      return { season, entries: rows.map((r, i) => ({ rank: i + 1, name: displayName(r as never), classId: String(r.class_id), value: Number(r.value), open: { kind: 'run', id: String(r.id) } })) };
+      return { season, entries: rows.map((r, i) => ({ rank: i + 1, name: displayName(r as never), ...(shownBanner(r) ? { banner: shownBanner(r) } : {}), classId: String(r.class_id), value: Number(r.value), open: { kind: 'run', id: String(r.id) } })) };
     }
     case 'crowns': {
       // Kings crowned this season, per player; the build shown is their latest King.
@@ -71,13 +73,14 @@ export async function board(pool: pg.Pool, q: BoardQuery): Promise<{ season: num
         `SELECT t.user_id, count(*)::int AS value, (array_agg(t.id ORDER BY t.created_at DESC))[1] AS latest,
            (array_agg(t.class_id ORDER BY t.created_at DESC))[1] AS class_id, (array_agg(t.name ORDER BY t.created_at DESC))[1] AS build,
            min(u.name) AS owner, bool_or(u."isAnonymous") AS anon, bool_or(p.anonymous) AS hidden,
-           (SELECT pt.name FROM player_titles pt JOIN players pp ON pp.user_id = pt.user_id AND pt.title_id = pp.title WHERE pt.user_id = t.user_id) AS title
+           (SELECT pt.name FROM player_titles pt JOIN players pp ON pp.user_id = pt.user_id AND pt.title_id = pp.title WHERE pt.user_id = t.user_id) AS title,
+           min(p.cosmetics::jsonb ->> 'banner') AS banner
          FROM throne t JOIN "user" u ON u.id = t.user_id JOIN players p ON p.user_id = t.user_id
          WHERE t.tier = 'king' AND t.season = $1 AND t.hardcore = $2${where}
          GROUP BY t.user_id ORDER BY value DESC, min(t.created_at) ASC LIMIT ${SIZE}`,
         args,
       )).rows;
-      return { season, entries: rows.map((r, i) => ({ rank: i + 1, name: displayName(r as never), build: String(r.build), classId: String(r.class_id), value: Number(r.value), open: { kind: 'king', id: String(r.latest) } })) };
+      return { season, entries: rows.map((r, i) => ({ rank: i + 1, name: displayName(r as never), ...(shownBanner(r) ? { banner: shownBanner(r) } : {}), build: String(r.build), classId: String(r.class_id), value: Number(r.value), open: { kind: 'king', id: String(r.latest) } })) };
     }
     case 'reign':
     case 'rating': {
@@ -93,7 +96,7 @@ export async function board(pool: pg.Pool, q: BoardQuery): Promise<{ season: num
          ORDER BY value DESC, t.created_at ASC LIMIT ${SIZE}`,
         args,
       )).rows;
-      return { season, entries: rows.map((r, i) => ({ rank: i + 1, name: displayName(r as never), build: String(r.build), classId: String(r.class_id), value: Number(r.value), open: { kind: 'king', id: String(r.id) } })) };
+      return { season, entries: rows.map((r, i) => ({ rank: i + 1, name: displayName(r as never), ...(shownBanner(r) ? { banner: shownBanner(r) } : {}), build: String(r.build), classId: String(r.class_id), value: Number(r.value), open: { kind: 'king', id: String(r.id) } })) };
     }
   }
 }

@@ -108,12 +108,47 @@ export interface ShopTitle {
 
 export const SHOP_TITLES = shopJson.titles as Record<string, ShopTitle>;
 
+/** A colour filter (CSS and Pixi alike): sepia 0-1, hue in degrees, saturate/brightness/contrast as multipliers. */
+export interface ColourFilter {
+  sepia?: number;
+  hue?: number;
+  saturate?: number;
+  brightness?: number;
+  contrast?: number;
+}
+
+/** A cosmetic in the Ash shop (data/shop.json), worn one per kind. */
+export interface Cosmetic {
+  kind: 'dye' | 'fire' | 'chest' | 'banner';
+  name: string;
+  price: number;
+  needs?: 'crown' | 'hardcoreCrown';
+  text: string;
+  /** dye, fire */
+  filter?: ColourFilter;
+  /** chest: wood top and bottom, iron bands, lock, rim */
+  colors?: { top: string; bottom: string; band: string; lock: string; rim: string };
+  /** banner: field and charge colours, and the charge */
+  banner?: { field: string; charge: string; sign: string };
+}
+
+export const COSMETICS = (shopJson as unknown as { cosmetics: Record<string, Cosmetic> }).cosmetics;
+export const COSMETIC_KINDS = ['dye', 'fire', 'chest', 'banner'] as const;
+
 /** A skin (data/skins.json): a class's whole look, sold for Ash once rendered (forSale). */
 export interface Skin {
   name: string;
   class: string;
   price: number;
+  needs?: 'crown' | 'hardcoreCrown';
   forSale: boolean;
+  /** what it looks like (written into its re-render prompts) */
+  look?: string;
+  light?: string;
+  medium?: string;
+  heavy?: string;
+  weapon?: string;
+  palette?: string[];
 }
 
 export const SKINS = Object.fromEntries(Object.entries(skinsJson).filter(([id]) => !id.startsWith('_'))) as unknown as Record<string, Skin>;

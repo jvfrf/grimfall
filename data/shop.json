@@ -1,14 +1,339 @@
 {
-  "_doc": "The Ash shop (bible §3): cosmetics only, bought with Ash earned in play. Titles show beside your name on the leaderboards and to challengers. needs: 'crown' (crowned once online) or 'hardcoreCrown' (crowned once in Hardcore).",
-  "titles": {
-    "the_ashen": { "name": "the Ashen", "price": 60 },
-    "grave_walker": { "name": "Grave-walker", "price": 120 },
-    "of_the_drowned": { "name": "of the Drowned", "price": 120 },
-    "rat_catcher": { "name": "Rat-catcher", "price": 200 },
-    "bone_collector": { "name": "Bone-collector", "price": 300 },
-    "pyre_born": { "name": "Pyre-born", "price": 400 },
-    "kingslayer": { "name": "Kingslayer", "price": 250, "needs": "crown" },
-    "uncrowned_tyrant": { "name": "the Uncrowned Tyrant", "price": 600, "needs": "crown" },
-    "one_soul": { "name": "of One Soul", "price": 500, "needs": "hardcoreCrown" }
+ "_doc": "The Ash shop (bible §3): cosmetics only, bought with Ash earned in play. needs: 'crown' (crowned once online) or 'hardcoreCrown' (crowned once in Hardcore). Titles show beside your name on the leaderboards and to challengers. Cosmetics are worn one per kind: 'dye' recolours your hero (in camp, in fights, and on your Kings; a colour filter: sepia 0-1, hue in degrees, saturate and brightness as multipliers, contrast); 'fire' recolours the camp fire (same filter); 'chest' repaints the chests (wood top and bottom, iron bands, lock, rim, as colours); 'banner' is a heraldic banner beside your name on the leaderboards and on your Kings (field and charge colours, and a charge: crown, skull, sword, flame, moon, eye, tower).",
+ "titles": {
+  "the_ashen": {
+   "name": "the Ashen",
+   "price": 60
+  },
+  "grave_walker": {
+   "name": "Grave-walker",
+   "price": 120
+  },
+  "of_the_drowned": {
+   "name": "of the Drowned",
+   "price": 120
+  },
+  "rat_catcher": {
+   "name": "Rat-catcher",
+   "price": 200
+  },
+  "bone_collector": {
+   "name": "Bone-collector",
+   "price": 300
+  },
+  "pyre_born": {
+   "name": "Pyre-born",
+   "price": 400
+  },
+  "kingslayer": {
+   "name": "Kingslayer",
+   "price": 250,
+   "needs": "crown"
+  },
+  "uncrowned_tyrant": {
+   "name": "the Uncrowned Tyrant",
+   "price": 600,
+   "needs": "crown"
+  },
+  "one_soul": {
+   "name": "of One Soul",
+   "price": 500,
+   "needs": "hardcoreCrown"
   }
+ },
+ "cosmetics": {
+  "dye_crimson": {
+   "kind": "dye",
+   "name": "Crimson dye",
+   "price": 150,
+   "text": "Armour stained a deep blood red.",
+   "filter": {
+    "sepia": 0.45,
+    "hue": -25,
+    "saturate": 1.7,
+    "brightness": 0.95
+   }
+  },
+  "dye_verdigris": {
+   "kind": "dye",
+   "name": "Verdigris dye",
+   "price": 150,
+   "text": "The green-blue of old copper.",
+   "filter": {
+    "sepia": 0.35,
+    "hue": 120,
+    "saturate": 1.2,
+    "brightness": 1.0
+   }
+  },
+  "dye_royal": {
+   "kind": "dye",
+   "name": "Royal violet dye",
+   "price": 200,
+   "text": "A rich, regal purple.",
+   "filter": {
+    "sepia": 0.35,
+    "hue": 235,
+    "saturate": 1.35,
+    "brightness": 0.95
+   }
+  },
+  "dye_gilded": {
+   "kind": "dye",
+   "name": "Gilded dye",
+   "price": 250,
+   "text": "Gold leaf over everything.",
+   "filter": {
+    "sepia": 0.7,
+    "hue": -8,
+    "saturate": 1.6,
+    "brightness": 1.12
+   }
+  },
+  "dye_ashen": {
+   "kind": "dye",
+   "name": "Ashen dye",
+   "price": 150,
+   "text": "Drained to the grey of cold ash.",
+   "filter": {
+    "saturate": 0.15,
+    "brightness": 0.97,
+    "contrast": 1.05
+   }
+  },
+  "dye_shadow": {
+   "kind": "dye",
+   "name": "Shadow dye",
+   "price": 200,
+   "text": "Near-black, as if cut from the night.",
+   "filter": {
+    "saturate": 0.5,
+    "brightness": 0.62,
+    "contrast": 1.25
+   }
+  },
+  "dye_frost": {
+   "kind": "dye",
+   "name": "Frost dye",
+   "price": 200,
+   "text": "Pale, cold and blue-white.",
+   "filter": {
+    "sepia": 0.25,
+    "hue": 175,
+    "saturate": 0.7,
+    "brightness": 1.15
+   }
+  },
+  "dye_bloodmoon": {
+   "kind": "dye",
+   "name": "Bloodmoon dye",
+   "price": 400,
+   "needs": "hardcoreCrown",
+   "text": "A Hardcore crown's mark: smouldering red-black.",
+   "filter": {
+    "sepia": 0.55,
+    "hue": -32,
+    "saturate": 2.1,
+    "brightness": 0.8,
+    "contrast": 1.15
+   }
+  },
+  "fire_soul": {
+   "kind": "fire",
+   "name": "Soulfire",
+   "price": 100,
+   "text": "The camp fire burns a ghostly blue.",
+   "filter": {
+    "hue": 195,
+    "saturate": 1.3
+   }
+  },
+  "fire_witch": {
+   "kind": "fire",
+   "name": "Witchfire",
+   "price": 100,
+   "text": "Sickly green flames.",
+   "filter": {
+    "hue": 85,
+    "saturate": 1.2
+   }
+  },
+  "fire_void": {
+   "kind": "fire",
+   "name": "Voidfire",
+   "price": 150,
+   "text": "Violet flames from somewhere else.",
+   "filter": {
+    "hue": 245,
+    "saturate": 1.4
+   }
+  },
+  "fire_bone": {
+   "kind": "fire",
+   "name": "Bonefire",
+   "price": 150,
+   "text": "A pale, cold white fire.",
+   "filter": {
+    "saturate": 0.15,
+    "brightness": 1.3
+   }
+  },
+  "fire_kings": {
+   "kind": "fire",
+   "name": "The King's pyre",
+   "price": 300,
+   "needs": "crown",
+   "text": "A crowned King's gold-white blaze.",
+   "filter": {
+    "sepia": 0.4,
+    "hue": -10,
+    "saturate": 1.6,
+    "brightness": 1.25
+   }
+  },
+  "chest_bonewood": {
+   "kind": "chest",
+   "name": "Bonewood chests",
+   "price": 200,
+   "text": "Pale bleached wood bound in bone.",
+   "colors": {
+    "top": "#cbbf9f",
+    "bottom": "#7d7258",
+    "band": "#e6dcc0",
+    "lock": "#6b5f48",
+    "rim": "#2a2418"
+   }
+  },
+  "chest_obsidian": {
+   "kind": "chest",
+   "name": "Obsidian chests",
+   "price": 200,
+   "text": "Black glassy stone with silver bands.",
+   "colors": {
+    "top": "#2a2a32",
+    "bottom": "#0e0e12",
+    "band": "#8e94a0",
+    "lock": "#c0c6d0",
+    "rim": "#050507"
+   }
+  },
+  "chest_bloodwood": {
+   "kind": "chest",
+   "name": "Bloodwood chests",
+   "price": 200,
+   "text": "Dark red wood with black iron.",
+   "colors": {
+    "top": "#6e1c18",
+    "bottom": "#30090a",
+    "band": "#2a2222",
+    "lock": "#8a6a3a",
+    "rim": "#140404"
+   }
+  },
+  "chest_gilded": {
+   "kind": "chest",
+   "name": "Gilded chests",
+   "price": 350,
+   "text": "Polished oak under gold leaf.",
+   "colors": {
+    "top": "#7a5126",
+    "bottom": "#3f2712",
+    "band": "#d6a83a",
+    "lock": "#f0c850",
+    "rim": "#2a1808"
+   }
+  },
+  "chest_reliquary": {
+   "kind": "chest",
+   "name": "Reliquary chests",
+   "price": 500,
+   "needs": "crown",
+   "text": "Ivory and gold, fit for a King's hoard.",
+   "colors": {
+    "top": "#e8e0cc",
+    "bottom": "#a89c80",
+    "band": "#c99a2e",
+    "lock": "#f2d27a",
+    "rim": "#3a2e18"
+   }
+  },
+  "banner_crown": {
+   "kind": "banner",
+   "name": "Banner of the Crown",
+   "price": 120,
+   "text": "A gold crown on deep red.",
+   "banner": {
+    "field": "#6e1414",
+    "charge": "#d6a83a",
+    "sign": "crown"
+   }
+  },
+  "banner_skull": {
+   "kind": "banner",
+   "name": "Banner of the Skull",
+   "price": 120,
+   "text": "A bone skull on black.",
+   "banner": {
+    "field": "#141414",
+    "charge": "#e6dfcf",
+    "sign": "skull"
+   }
+  },
+  "banner_sword": {
+   "kind": "banner",
+   "name": "Banner of the Sword",
+   "price": 120,
+   "text": "A silver sword on royal blue.",
+   "banner": {
+    "field": "#1d2f6b",
+    "charge": "#c8ccd4",
+    "sign": "sword"
+   }
+  },
+  "banner_flame": {
+   "kind": "banner",
+   "name": "Banner of the Flame",
+   "price": 150,
+   "text": "An orange flame on soot black.",
+   "banner": {
+    "field": "#1a1410",
+    "charge": "#e0702a",
+    "sign": "flame"
+   }
+  },
+  "banner_moon": {
+   "kind": "banner",
+   "name": "Banner of the Moon",
+   "price": 150,
+   "text": "A silver moon on midnight.",
+   "banner": {
+    "field": "#1a2340",
+    "charge": "#e0e6f0",
+    "sign": "moon"
+   }
+  },
+  "banner_eye": {
+   "kind": "banner",
+   "name": "Banner of the Eye",
+   "price": 200,
+   "text": "A watching eye, silver on purple.",
+   "banner": {
+    "field": "#4a1e5a",
+    "charge": "#d0d4da",
+    "sign": "eye"
+   }
+  },
+  "banner_tower": {
+   "kind": "banner",
+   "name": "Banner of the Black Tower",
+   "price": 400,
+   "needs": "hardcoreCrown",
+   "text": "A Hardcore crown's black tower on blood red.",
+   "banner": {
+    "field": "#5e0f14",
+    "charge": "#0f0f12",
+    "sign": "tower"
+   }
+  }
+ }
 }

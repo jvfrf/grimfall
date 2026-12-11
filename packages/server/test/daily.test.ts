@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEV_PREFIX, currentOpponent, loadRun, needsPick, saveRun, type RunState } from '@grimfall/core';
 import { today } from '../src/daily.js';
+import { ASH } from '../src/throne.js';
 import { Browser, OnlineRun, db, owner } from './helpers.js';
 
 async function userId(b: Browser): Promise<string> {
@@ -74,7 +75,7 @@ describe('the Daily Run', () => {
     expect((await db.pool.query('SELECT count(*)::int AS n FROM throne WHERE user_id = $1', [id])).rows[0].n).toBe(0);
     const best = Math.max(...run.state.history.map((h) => h.round));
     const p = (await db.pool.query('SELECT ash, renown_xp, skill, best_round, runs FROM players WHERE user_id = $1', [id])).rows[0];
-    expect(p).toEqual({ ash: best * 2 + (run.state.crowns ?? 0) * 50, renown_xp: 0, skill: 7, best_round: 0, runs: 0 });
+    expect(p).toEqual({ ash: best * ASH.perRound + (run.state.crowns ?? 0) * ASH.crown, renown_xp: 0, skill: 7, best_round: 0, runs: 0 });
 
     // The day's board shows it; the season's round board doesn't.
     const board = (await a.call('GET', '/api/boards/daily')).json;

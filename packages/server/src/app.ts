@@ -21,6 +21,8 @@
  *   POST /api/shop/wear               { id | null } wears an owned title, or none
  *   POST /api/shop/buy-skin           { id } buys a skin with Ash (and wears it for its class)
  *   POST /api/shop/wear-skin          { classId, id | null } wears an owned skin, or the class's own look
+ *   POST /api/shop/buy-cosmetic       { id } buys a dye, camp fire, chest look or banner with Ash (and wears it)
+ *   POST /api/shop/wear-cosmetic      { kind, id | null } wears an owned cosmetic of that kind, or none
  *   GET  /api/me/export               a copy of everything kept about the player (JSON)
  *   POST /api/me/delete               { confirm: 'DELETE' } deletes the account and all its data
  *   *    /api/admin/*                 the admin page (ADMIN_USER_IDS or players.admin): stats, flags, find, rename, ash, retire, season
@@ -37,7 +39,7 @@ import { board, boardBuild, parseBoardQuery } from './boards.js';
 import { dailyBoard, dailyInfo, startDaily } from './daily.js';
 import { deleteAccount, exportAccount } from './account.js';
 import { adminFind, adminFlags, adminGiveAsh, isAdmin, adminNewSeason, adminRename, adminRetireKing, adminStats, type AdminResult } from './admin.js';
-import { buySkin, buyTitle, rolloverIfDue, wearSkin, seasonInfo, shopView, wearTitle } from './seasons.js';
+import { buyCosmetic, buySkin, buyTitle, rolloverIfDue, wearCosmetic, wearSkin, seasonInfo, shopView, wearTitle } from './seasons.js';
 import { RENOWN, defenseReplay, fortuneOf, hasCrowned, kingHall, markNewsSeen, renownLevel, throneNews } from './throne.js';
 
 /** Renown as the profile shows it: level, progress to the next, and the Fortune it gives. */
@@ -216,7 +218,7 @@ export function createApp(config: Config, pool: pg.Pool, auth: Auth): Hono<Env> 
     return c.json(await seasonInfo(pool));
   });
 
-  // The Ash shop: cosmetic titles only.
+  // The Ash shop: titles, skins and other cosmetics (looks only).
   app.get('/api/shop', async (c) => c.json(await shopView(pool, c.get('userId'))));
   app.post('/api/shop/buy', async (c) => {
     const body = await c.req.json().catch(() => ({}));
@@ -237,6 +239,16 @@ export function createApp(config: Config, pool: pg.Pool, auth: Auth): Hono<Env> 
   app.post('/api/shop/wear-skin', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     const result = await wearSkin(pool, c.get('userId'), String(body.classId ?? ''), typeof body.id === 'string' ? body.id : null);
+    return result.ok ? c.json({ ok: true }) : c.json({ error: result.reason }, result.status as 400);
+  });
+  app.post('/api/shop/buy-cosmetic', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const result = await buyCosmetic(pool, c.get('userId'), String(body.id ?? ''));
+    return result.ok ? c.json({ ok: true }) : c.json({ error: result.reason }, result.status as 400);
+  });
+  app.post('/api/shop/wear-cosmetic', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const result = await wearCosmetic(pool, c.get('userId'), String(body.kind ?? ''), typeof body.id === 'string' ? body.id : null);
     return result.ok ? c.json({ ok: true }) : c.json({ error: result.reason }, result.status as 400);
   });
 

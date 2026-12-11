@@ -19,7 +19,7 @@ import {
   type FightRecord, type RunState, type ThroneCandidate, type ThroneTier,
 } from '@grimfall/core';
 import type pg from 'pg';
-import { titleSql } from './seasons.js';
+import { bannerSql, shownBanner, titleSql } from './seasons.js';
 
 export const THRONE_MIGRATIONS = [
   `CREATE TABLE IF NOT EXISTS throne (
@@ -112,12 +112,13 @@ export async function hasCrowned(client: pg.PoolClient | pg.Pool, userId: string
 }
 
 /**
- * Ash payouts (the bible leaves the numbers open; these are a first guess, kept in one place):
- * a finished run pays 2 per round reached, a crowning 50, and each defense a King holds pays its owner
- * tribute: 10, plus 2 for every point of the challenger's skill rating above 10 (stronger challengers pay more).
- * Hardcore runs and crownings pay twice as much.
+ * Ash payouts (the bible leaves the numbers open; kept in one place): a finished run pays 3 per round
+ * reached, a crowning 75, and each defense a King holds pays its owner tribute: 10, plus 2 for every point
+ * of the challenger's skill rating above 10 (stronger challengers pay more). Hardcore runs and crownings pay
+ * twice as much. Against the shop (2026-12-11): a typical run (round 6-8) earns about 20, so a 300-Ash
+ * starter skin is about 13 runs and a 600-Ash prestige skin about 25, plus the crown it needs.
  */
-export const ASH = { perRound: 2, crown: 50, tributeBase: 10, tributePerSkill: 2, hardcore: 2 };
+export const ASH = { perRound: 3, crown: 75, tributeBase: 10, tributePerSkill: 2, hardcore: 2 };
 
 export function tribute(challengerSkill: number): number {
   return ASH.tributeBase + Math.max(0, Math.round((challengerSkill - 10) * ASH.tributePerSkill));
@@ -282,14 +283,14 @@ export async function prepareThrone(client: pg.PoolClient | pg.Pool, userId: str
   const recent = JSON.parse(player?.recent_opponents ?? '[]') as string[];
   const king = tier === 'king';
   const rows = (await client.query(
-    `SELECT t.id, t.tier, t.round, t.name, t.parts, t.jewels, t.reign, t.defenses, p.renown_xp, u.name AS owner, u."isAnonymous" AS anon, p.anonymous AS hidden, ${titleSql('p')}
+    `SELECT t.id, t.tier, t.round, t.name, t.parts, t.jewels, t.reign, t.defenses, p.renown_xp, u.name AS owner, u."isAnonymous" AS anon, p.anonymous AS hidden, ${titleSql('p')}, ${bannerSql('p')}
      FROM throne t JOIN "user" u ON u.id = t.user_id JOIN players p ON p.user_id = t.user_id
      WHERE t.tier = $1 AND t.round = $2 AND t.status = $3 AND t.user_id <> $4 AND NOT (t.id::text = ANY($5::text[])) AND t.hardcore = $7 AND t.season = $8
      ORDER BY ${king ? 'abs(t.reign - $6)' : 'abs(t.skill - $6)'} ASC, random() LIMIT 3`,
     [tier, ref.round, king ? 'reigning' : 'snapshot', userId, recent, king ? reignTarget(skill) : skill, !!state.hardcore, await currentSeason(client)],
   )).rows;
   const candidates: ThroneCandidate[] = rows.map((r) => ({
-    id: r.id, owner: ownerName(r), name: r.name, tier, round: r.round, parts: JSON.parse(r.parts), renown: renownLevel(r.renown_xp),
+    id: r.id, owner: ownerName(r), ...(shownBanner(r) ? { banner: shownBanner(r) } : {}), name: r.name, tier, round: r.round, parts: JSON.parse(r.parts), renown: renownLevel(r.renown_xp),
     ...(king ? { jewels: r.jewels, reign: r.reign, defenses: r.defenses } : {}),
   }));
   // Too few players at this stage yet: the dev-made Kings fill in.

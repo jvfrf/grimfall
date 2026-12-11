@@ -11,7 +11,7 @@
  * shows beside the player's name on the leaderboards and to challengers.
  */
 import { randomInt } from 'node:crypto';
-import { CLASSES, SHOP_TITLES, SKINS, TWISTS } from '@grimfall/core';
+import { CLASSES, COSMETICS, COSMETIC_KINDS, SHOP_TITLES, SKINS, TWISTS } from '@grimfall/core';
 import type pg from 'pg';
 import { hasCrowned } from './throne.js';
 
@@ -41,6 +41,14 @@ export const SEASON_MIGRATIONS = [
     PRIMARY KEY (user_id, skin_id)
   )`,
   `ALTER TABLE players ADD COLUMN IF NOT EXISTS skins text NOT NULL DEFAULT '{}'`,
+  // Other cosmetics owned (dyes, camp fires, chest looks, banners), and the one worn of each kind ({ kind: id }).
+  `CREATE TABLE IF NOT EXISTS player_cosmetics (
+    user_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+    cosmetic_id text NOT NULL,
+    at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, cosmetic_id)
+  )`,
+  `ALTER TABLE players ADD COLUMN IF NOT EXISTS cosmetics text NOT NULL DEFAULT '{}'`,
   // Admins can also be named in the database (players.admin), besides ADMIN_USER_IDS.
   `ALTER TABLE players ADD COLUMN IF NOT EXISTS admin boolean NOT NULL DEFAULT false`,
 ];
@@ -139,8 +147,10 @@ export interface ShopView {
   ash: number;
   worn: string | null;
   titles: { id: string; name: string; price: number | null; owned: boolean; locked: string | null }[];
-  /** Skins on sale (and any owned), with the one worn for each class. */
-  skins: { id: string; name: string; classId: string; price: number; owned: boolean; worn: boolean }[];
+  /** Every skin: on sale, owned, or coming soon (not rendered yet), with the one worn for each class. */
+  skins: { id: string; name: string; classId: string; price: number; owned: boolean; worn: boolean; forSale: boolean; locked: string | null; look: string | null; palette: string[] }[];
+  /** Dyes, camp fires, chest looks and banners, with what each looks like for the client to show. */
+  cosmetics: { id: string; kind: string; name: string; text: string; price: number; owned: boolean; worn: boolean; locked: string | null; filter?: object; colors?: object; banner?: object }[];
 }
 
 async function hasHardcoreCrown(client: pg.Pool | pg.PoolClient, userId: string): Promise<boolean> {
@@ -154,7 +164,7 @@ async function lockReason(client: pg.Pool | pg.PoolClient, userId: string, needs
 }
 
 export async function shopView(pool: pg.Pool, userId: string): Promise<ShopView> {
-  const player = (await pool.query('SELECT ash, title, skins FROM players WHERE user_id = $1', [userId])).rows[0];
+  const player = (await pool.query('SELECT ash, title, skins, cosmetics FROM players WHERE user_id = $1', [userId])).rows[0];
   const owned = (await pool.query('SELECT title_id, name FROM player_titles WHERE user_id = $1 ORDER BY at', [userId])).rows as { title_id: string; name: string }[];
   const ownedIds = new Set(owned.map((o) => o.title_id));
   const titles: ShopView['titles'] = [];
@@ -165,10 +175,26 @@ export async function shopView(pool: pg.Pool, userId: string): Promise<ShopView>
   for (const o of owned) if (!SHOP_TITLES[o.title_id]) titles.push({ id: o.title_id, name: o.name, price: null, owned: true, locked: null });
   const ownedSkins = new Set(((await pool.query('SELECT skin_id FROM player_skins WHERE user_id = $1', [userId])).rows as { skin_id: string }[]).map((r) => r.skin_id));
   const wornSkins = JSON.parse(player?.skins ?? '{}') as Record<string, string>;
-  const skins = Object.entries(SKINS)
-    .filter(([id, k]) => k.forSale || ownedSkins.has(id))
-    .map(([id, k]) => ({ id, name: k.name, classId: k.class, price: k.price, owned: ownedSkins.has(id), worn: wornSkins[k.class] === id }));
-  return { ash: Number(player?.ash ?? 0), worn: player?.title ?? null, titles, skins };
+  const skins: ShopView['skins'] = [];
+  for (const [id, k] of Object.entries(SKINS)) {
+    const owned = ownedSkins.has(id);
+    skins.push({
+      id, name: k.name, classId: k.class, price: k.price, owned, worn: wornSkins[k.class] === id, forSale: !!k.forSale,
+      locked: owned ? null : await lockReason(pool, userId, k.needs), look: k.look ?? null, palette: k.palette ?? [],
+    });
+  }
+  const ownedCos = new Set(((await pool.query('SELECT cosmetic_id FROM player_cosmetics WHERE user_id = $1', [userId])).rows as { cosmetic_id: string }[]).map((r) => r.cosmetic_id));
+  const wornCos = JSON.parse(player?.cosmetics ?? '{}') as Record<string, string>;
+  const cosmetics: ShopView['cosmetics'] = [];
+  for (const [id, c] of Object.entries(COSMETICS)) {
+    const owned = ownedCos.has(id);
+    cosmetics.push({
+      id, kind: c.kind, name: c.name, text: c.text, price: c.price, owned, worn: wornCos[c.kind] === id,
+      locked: owned ? null : await lockReason(pool, userId, c.needs),
+      ...(c.filter ? { filter: c.filter } : {}), ...(c.colors ? { colors: c.colors } : {}), ...(c.banner ? { banner: c.banner } : {}),
+    });
+  }
+  return { ash: Number(player?.ash ?? 0), worn: player?.title ?? null, titles, skins, cosmetics };
 }
 
 /** The skin a player wears for a class (one they own), for a new run. */
@@ -192,6 +218,8 @@ export async function buySkin(pool: pg.Pool, userId: string, skinId: string): Pr
     };
     if (!player?.owns_online) return await fail(403, 'The online game needs a key code');
     if ((await client.query('SELECT 1 FROM player_skins WHERE user_id = $1 AND skin_id = $2', [userId, skinId])).rowCount) return await fail(409, 'You already have it');
+    const locked = await lockReason(client, userId, k.needs);
+    if (locked) return await fail(403, locked);
     if (Number(player.ash) < k.price) return await fail(402, 'Not enough Ash');
     // Bought means worn, for its class, from the next run.
     const worn = { ...(JSON.parse(player.skins ?? '{}') as Record<string, string>), [k.class]: skinId };
@@ -268,3 +296,71 @@ export function titleSql(p: string): string {
   return `(SELECT pt.name FROM player_titles pt WHERE pt.user_id = ${p}.user_id AND pt.title_id = ${p}.title) AS title`;
 }
 
+
+/** Buys a cosmetic (dye, camp fire, chest look, banner) with Ash, and wears it. */
+export async function buyCosmetic(pool: pg.Pool, userId: string, cosmeticId: string): Promise<ShopResult> {
+  const c = COSMETICS[cosmeticId];
+  if (!c) return { ok: false, status: 400, reason: 'No such thing in the shop' };
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const player = (await client.query('SELECT owns_online, ash, cosmetics FROM players WHERE user_id = $1 FOR UPDATE', [userId])).rows[0];
+    const fail = async (status: number, reason: string): Promise<ShopResult> => {
+      await client.query('ROLLBACK');
+      return { ok: false, status, reason };
+    };
+    if (!player?.owns_online) return await fail(403, 'The online game needs a key code');
+    if ((await client.query('SELECT 1 FROM player_cosmetics WHERE user_id = $1 AND cosmetic_id = $2', [userId, cosmeticId])).rowCount) return await fail(409, 'You already have it');
+    const locked = await lockReason(client, userId, c.needs);
+    if (locked) return await fail(403, locked);
+    if (Number(player.ash) < c.price) return await fail(402, 'Not enough Ash');
+    const worn = { ...(JSON.parse(player.cosmetics ?? '{}') as Record<string, string>), [c.kind]: cosmeticId };
+    await client.query('UPDATE players SET ash = ash - $2, cosmetics = $3 WHERE user_id = $1', [userId, c.price, JSON.stringify(worn)]);
+    await client.query('INSERT INTO player_cosmetics (user_id, cosmetic_id) VALUES ($1, $2)', [userId, cosmeticId]);
+    await client.query('COMMIT');
+    return { ok: true };
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+/** Wears an owned cosmetic of a kind, or none of that kind (id null). */
+export async function wearCosmetic(pool: pg.Pool, userId: string, kind: string, cosmeticId: string | null): Promise<ShopResult> {
+  if (!(COSMETIC_KINDS as readonly string[]).includes(kind)) return { ok: false, status: 400, reason: 'No such kind of look' };
+  if (cosmeticId !== null) {
+    if (COSMETICS[cosmeticId]?.kind !== kind) return { ok: false, status: 400, reason: 'That is not one of those' };
+    if (!(await pool.query('SELECT 1 FROM player_cosmetics WHERE user_id = $1 AND cosmetic_id = $2', [userId, cosmeticId])).rowCount) {
+      return { ok: false, status: 400, reason: 'You don\'t have that' };
+    }
+  }
+  const row = (await pool.query('SELECT cosmetics FROM players WHERE user_id = $1', [userId])).rows[0];
+  const worn = JSON.parse(row?.cosmetics ?? '{}') as Record<string, string>;
+  if (cosmeticId) worn[kind] = cosmeticId;
+  else delete worn[kind];
+  await pool.query('UPDATE players SET cosmetics = $2 WHERE user_id = $1', [userId, JSON.stringify(worn)]);
+  return { ok: true };
+}
+
+/** The cosmetics a player wears, by kind (only ones they own and that still exist). */
+export async function wornCosmetics(client: pg.Pool | pg.PoolClient, userId: string): Promise<Record<string, string>> {
+  const row = (await client.query('SELECT cosmetics FROM players WHERE user_id = $1', [userId])).rows[0];
+  const worn = JSON.parse(row?.cosmetics ?? '{}') as Record<string, string>;
+  const ids = Object.values(worn).filter((id) => COSMETICS[id]);
+  if (!ids.length) return {};
+  const owned = new Set(((await client.query('SELECT cosmetic_id FROM player_cosmetics WHERE user_id = $1 AND cosmetic_id = ANY($2)', [userId, ids])).rows as { cosmetic_id: string }[]).map((r) => r.cosmetic_id));
+  return Object.fromEntries(Object.entries(worn).filter(([kind, id]) => owned.has(id) && COSMETICS[id]?.kind === kind));
+}
+
+/** SQL for a player's worn banner id (a \`banner\` column), beside titleSql. */
+export function bannerSql(p: string): string {
+  return `(${p}.cosmetics::jsonb ->> 'banner') AS banner`;
+}
+
+/** A banner to show for a row: only a real banner, and never for a player who hides their name. */
+export function shownBanner(row: { banner?: unknown; anon?: unknown; hidden?: unknown }): string | undefined {
+  const id = typeof row.banner === 'string' ? row.banner : '';
+  return !row.anon && !row.hidden && COSMETICS[id]?.kind === 'banner' ? id : undefined;
+}

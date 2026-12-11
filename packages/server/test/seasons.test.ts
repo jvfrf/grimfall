@@ -79,12 +79,12 @@ describe('the Ash shop', () => {
 });
 
 describe('skins in the Ash shop', () => {
-  it('sells only skins marked for sale, wears a bought one for its class, and new runs and Kings show it', async () => {
+  it('shows unreleased skins as coming soon, sells only those marked for sale, wears a bought one for its class, and new runs and Kings show it', async () => {
     const { SKINS, partsOf } = await import('@grimfall/core');
     const a = await owner();
     const id = await userId(a);
     await db.pool.query('UPDATE players SET ash = 1000 WHERE user_id = $1', [id]);
-    expect((await a.call('GET', '/api/shop')).json.skins.some((k: { id: string }) => k.id === 'skin_000')).toBe(false);
+    expect((await a.call('GET', '/api/shop')).json.skins.find((k: { id: string }) => k.id === 'skin_000')).toMatchObject({ forSale: false, owned: false, look: SKINS.skin_000!.look });
     expect((await a.call('POST', '/api/shop/buy-skin', { id: 'skin_000' })).status).toBe(400);
 
     SKINS.skin_000!.forSale = true;
@@ -111,5 +111,47 @@ describe('skins in the Ash shop', () => {
     } finally {
       SKINS.skin_000!.forSale = false;
     }
+  });
+});
+
+describe('cosmetics in the Ash shop', () => {
+  it('sells dyes, fires, chest looks and banners, wears one per kind, and dyes reach runs and Kings', async () => {
+    const { COSMETICS, partsOf } = await import('@grimfall/core');
+    const a = await owner();
+    const id = await userId(a);
+    await db.pool.query('UPDATE players SET ash = 1000 WHERE user_id = $1', [id]);
+    const listed = (await a.call('GET', '/api/shop')).json.cosmetics as { id: string; kind: string; locked: string | null; filter?: object }[];
+    expect(listed.length).toBe(Object.keys(COSMETICS).length);
+    expect(listed.find((c) => c.id === 'dye_crimson')).toMatchObject({ kind: 'dye', owned: false, worn: false, locked: null, filter: COSMETICS.dye_crimson!.filter });
+    expect(listed.find((c) => c.id === 'dye_bloodmoon')!.locked).toBe('Needs a Hardcore crown');
+    expect((await a.call('POST', '/api/shop/buy-cosmetic', { id: 'dye_bloodmoon' })).status).toBe(403);
+    expect((await a.call('POST', '/api/shop/buy-cosmetic', { id: 'nope' })).status).toBe(400);
+
+    expect((await a.call('POST', '/api/shop/buy-cosmetic', { id: 'dye_crimson' })).status).toBe(200);
+    expect((await a.call('POST', '/api/shop/buy-cosmetic', { id: 'dye_crimson' })).status).toBe(409);
+    expect((await a.call('POST', '/api/shop/buy-cosmetic', { id: 'banner_skull' })).status).toBe(200);
+    const shop = (await a.call('GET', '/api/shop')).json;
+    expect(shop.ash).toBe(1000 - COSMETICS.dye_crimson!.price - COSMETICS.banner_skull!.price);
+    expect(shop.cosmetics.find((c: { id: string }) => c.id === 'dye_crimson')).toMatchObject({ owned: true, worn: true });
+
+    // A new run wears the dye, and so does the build a King is made from.
+    const run = loadRun((await a.call('POST', '/api/runs', { classId: 'templar', replace: true })).json.run.state);
+    expect(run.dye).toBe('dye_crimson');
+    expect(partsOf(run).dye).toBe('dye_crimson');
+
+    // One per kind; not across kinds; not one you don't own; and none at all.
+    expect((await a.call('POST', '/api/shop/wear-cosmetic', { kind: 'fire', id: 'dye_crimson' })).status).toBe(400);
+    expect((await a.call('POST', '/api/shop/wear-cosmetic', { kind: 'dye', id: 'dye_gilded' })).status).toBe(400);
+    expect((await a.call('POST', '/api/shop/wear-cosmetic', { kind: 'hat', id: null })).status).toBe(400);
+    expect((await a.call('POST', '/api/shop/wear-cosmetic', { kind: 'dye', id: null })).status).toBe(200);
+    expect(loadRun((await a.call('POST', '/api/runs', { classId: 'templar', replace: true })).json.run.state).dye).toBeUndefined();
+
+    // The banner flies beside the name on the boards, but not for a player who hides their name.
+    await db.pool.query(`UPDATE "user" SET name = 'Corvin', "isAnonymous" = false WHERE id = $1`, [id]);
+    const best = (await a.call('POST', '/api/runs', { classId: 'reaver', replace: true })).json.run;
+    await db.pool.query('UPDATE runs SET best_round = 999 WHERE id = $1', [best.id]);
+    expect((await a.call('GET', '/api/boards/round')).json.entries[0]).toMatchObject({ name: 'Corvin', banner: 'banner_skull' });
+    await db.pool.query('UPDATE players SET anonymous = true WHERE user_id = $1', [id]);
+    expect((await a.call('GET', '/api/boards/round')).json.entries[0].banner).toBeUndefined();
   });
 });

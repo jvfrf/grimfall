@@ -3,6 +3,7 @@
  * filling in), never your own, relics hidden, Kings crowned, defenses counted, jewels shattered.
  */
 import { describe, expect, it } from 'vitest';
+import { ASH } from '../src/throne.js';
 import { DEV_PREFIX, GAME_VERSION, KING_POOL, currentOpponent, needsPick as needsPickHere, loadRun, saveRun, type FightRecord, type RunState } from '@grimfall/core';
 import { MAX_KINGS, afterFight, nextSkill, START_JEWELS } from '../src/throne.js';
 import { Browser, OnlineRun, db, owner } from './helpers.js';
@@ -151,7 +152,7 @@ describe('defending the throne', () => {
     try {
       kingId = (await afterFight(client, aId, '00000000-0000-0000-0000-000000000201', { round: 12, opponent: 'K', role: 'king', won: true, durationMs: 1, seed: 1, relicsUsed: [] }, kingParts)).crowned!.id;
       ashBefore = (await client.query('SELECT ash FROM players WHERE user_id = $1', [aId])).rows[0].ash;
-      expect(ashBefore).toBe(50);
+      expect(ashBefore).toBe(ASH.crown);
       await client.query('UPDATE players SET skill = 14 WHERE user_id = $1', [bId]);
       const seed = 4242;
       const fight = simulateFight(challenger, buildFromParts(JSON.parse(kingParts), 'K'), seed);
