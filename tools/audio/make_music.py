@@ -8,7 +8,8 @@
 # For each track it makes several takes, measures how close each one sounds to the
 # reference (how dark, how sparse, how much drum), finds the best point to loop it,
 # keeps the two best, and replaces music\<track>_1.ogg and _2.ogg in the game.
-# The old files are copied to music_backup\ first.
+# The old files are copied to music_backup\ first. Muffled takes (almost nothing above
+# 800 Hz) are thrown out, and it keeps trying until it has two good ones.
 #
 # The reference is only these few measurements of the Diablo II "Rogue Encampment" track
 # (energy by pitch range, drum share, notes per second): no part of the recording is used.
@@ -30,9 +31,11 @@ use_fp16 = True
 # share that is drums/hits; notes (onsets) per second. Dark, low, almost no drums, about 1.4 notes a second.
 REFERENCE = {"bands": [0.3429, 0.3769, 0.1884, 0.0575, 0.0311, 0.0031], "perc": 0.0984, "onsets": 1.4223}
 
-STYLE = (", dark fantasy RPG soundtrack, late 1990s gothic, sparse and atmospheric, long hall reverb, "
-         "deep warm low end, slow, instrumental, steady, continuous, no ending")
-NEGATIVE = ("vocals, singing, lyrics, bright, happy, major key, upbeat, fast, busy, cluttered, electronic, synth lead, "
+STYLE = (", dark fantasy RPG soundtrack, late 1990s gothic, sparse and atmospheric, hall reverb, "
+         "clear and detailed, crisp acoustic guitar strings, natural full frequency range, slow, instrumental, "
+         "steady, continuous, no ending")
+NEGATIVE = ("vocals, singing, lyrics, happy, major key, upbeat, fast, busy, cluttered, electronic, synth lead, "
+            "muffled, muddy, underwater, low-pass, boomy, sub-bass rumble, "
             "EDM, dubstep, pop, rock, heroic trailer, orchestral hits, fade out, ending, silence, low quality, distorted, clipping")
 NO_DRUMS = ", drums, percussion, drum kit"
 SOFT_DRUMS = ", drum kit, snare, hi-hat, cymbals, fast drums, busy percussion"
@@ -275,7 +278,7 @@ def save(path_base, audio, sr):
 # ---------------------------------------------------------------- run
 ap = argparse.ArgumentParser()
 ap.add_argument("tracks", nargs="*", help="title camp fight boss throne (default: all)")
-ap.add_argument("--candidates", type=int, default=4, help="takes to try per track (more = better pick, slower)")
+ap.add_argument("--candidates", type=int, default=4, help="takes to try per track (more = better pick, slower); muffled takes don't count")
 args = ap.parse_args()
 names = [t[0] for t in TRACKS]
 bad = [t for t in args.tracks if t not in names]
@@ -299,7 +302,9 @@ backup = os.path.join(HERE, "music_backup", time.strftime("%Y-%m-%d_%H%M"))
 for track, prompt, drums_ok in todo:
     print(f"\n=== {track}: {args.candidates} takes ===")
     takes = []
-    for c in range(1, args.candidates + 1):
+    c = 0
+    while c < args.candidates * 3 and (c < args.candidates or len(takes) < KEEP):  # keep trying if muffled takes leave too few
+        c += 1
         started = time.time()
         audio = pipe(
             prompt + STYLE,
@@ -315,6 +320,10 @@ for track, prompt, drums_ok in todo:
             print(f"  take {c}: broken or silent, skipped (set use_fp16 = False if this keeps happening)")
             continue
         s = style(x, sr)
+        treble = s["bands"][3] + s["bands"][4] + s["bands"][5]
+        if treble < 0.02:
+            print(f"  take {c}: muffled (only {100 * treble:.1f}% of its sound above 800 Hz; the reference has about 9%), skipped")
+            continue
         dist = distance(s, REFERENCE, drums_ok)
         cut, match = find_loop(x, sr)
         score = dist + 1.5 * (1 - match)

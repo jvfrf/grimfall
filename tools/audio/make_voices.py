@@ -340,8 +340,8 @@ lines = [
     ("voice/gambler/greet_1", "gambler", "Feeling lucky?", "sly and greedy, a gruff low chuckle"),
     ("voice/gambler/greet_2", "gambler", "What's inside? Only one way to know.", "sly and greedy, a gruff low chuckle"),
     ("voice/gambler/greet_3", "gambler", "Every box a mystery, friend.", "sly and greedy, a gruff low chuckle"),
-    ("voice/gambler/win_1", "gambler", "Oh, the dice love you today.", "gruffly delighted"),
-    ("voice/gambler/win_2", "gambler", "Now that is a prize.", "gruffly delighted"),
+    ("voice/gambler/win_1", "gambler", "Oh, the dice love you today.", "a low, gruff growl of satisfaction"),
+    ("voice/gambler/win_2", "gambler", "Now that is a prize.", "a low, gruff growl of satisfaction"),
     ("voice/gambler/lose_1", "gambler", "Fortune is fickle, friend.", "mock sympathy, teasing"),
     ("voice/gambler/lose_2", "gambler", "Better luck next time.", "mock sympathy, teasing"),
 
@@ -439,6 +439,31 @@ def seed_for(who=None):
     np.random.seed(s)
 
 
+# Deep voices: a take whose typical pitch is above this (Hz) is tried again.
+MAX_PITCH = {"gambler": 190}
+
+
+def pitch_of(wav, sr):
+    """Typical pitch of a voice line (median of autocorrelation estimates over its loud parts)."""
+    x = np.asarray(wav, dtype=np.float32).squeeze()
+    if x.ndim > 1:
+        x = x.mean(axis=0) if x.shape[0] < x.shape[-1] else x.mean(axis=1)
+    n = 2048
+    if len(x) < n:
+        return 0.0
+    frames = np.lib.stride_tricks.sliding_window_view(x, n)[::512]
+    loud = frames[np.sqrt((frames ** 2).mean(1)) > 0.2 * np.sqrt((frames ** 2).mean(1)).max()]
+    found = []
+    lo, hi = int(sr / 400), int(sr / 60)
+    for w in loud:
+        w = w - w.mean()
+        ac = np.correlate(w, w, "full")[n - 1:]
+        k = lo + int(np.argmax(ac[lo:hi]))
+        if ac[k] > 0.3 * ac[0]:
+            found.append(sr / k)
+    return float(np.median(found)) if found else 0.0
+
+
 def tidy(wav, sr):
     """Trim silence at both ends, fade the end, peak at -1 dB."""
     x = np.asarray(wav, dtype=np.float32).squeeze()
@@ -492,9 +517,13 @@ for i, (name, who, text, how) in enumerate(todo, 1):
             seed_for()
             wavs, sr = design.generate_voice_design(text=text, language="English", instruct=instruct)
             secs = len(np.asarray(wavs[0]).squeeze()) / sr
-            if secs <= limit:
+            pitch = pitch_of(wavs[0], sr)
+            if secs > limit:
+                print(f"  take ran {secs:.1f}s (expected under {limit:.1f}s), trying again")
+            elif who in MAX_PITCH and pitch > MAX_PITCH[who]:
+                print(f"  take came out too high ({pitch:.0f} Hz, this voice stays under {MAX_PITCH[who]} Hz), trying again")
+            else:
                 break
-            print(f"  take ran {secs:.1f}s (expected under {limit:.1f}s), trying again")
 
     raw = np.asarray(wavs[0], dtype=np.float32)
     if raw.size == 0 or not np.isfinite(raw).all() or np.abs(raw).max() < 1e-4:
