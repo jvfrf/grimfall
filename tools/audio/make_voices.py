@@ -431,8 +431,9 @@ def load(name):
     return Qwen3TTSModel.from_pretrained(name, device_map=device, dtype=dtype, attn_implementation="sdpa")
 
 
-def seed_for(who):
-    s = sum(ord(c) * (i + 1) for i, c in enumerate(who)) % (2**31)
+def seed_for(who=None):
+    """The same seed for the same voice (clone mode), or a fresh one each call (who=None)."""
+    s = sum(ord(c) * (i + 1) for i, c in enumerate(who)) % (2**31) if who else int.from_bytes(os.urandom(4), "little") % (2**31)
     torch.manual_seed(s)
     random.seed(s)
     np.random.seed(s)
@@ -471,7 +472,8 @@ prompts = {}
 for i, (name, who, text, how) in enumerate(todo, 1):
     base = os.path.join(output_dir, *name.split("/"))
     print(f"\n[{i}/{len(todo)}] {name}  {who}: {text}")
-    seed_for(who + name if MODE == "design" else who)
+    if MODE == "clone":
+        seed_for(who)  # the same designed voice each run
     started = time.time()
 
     if MODE == "clone":
@@ -483,8 +485,16 @@ for i, (name, who, text, how) in enumerate(todo, 1):
             prompts[who] = clone.create_voice_clone_prompt(ref_audio=(ref[0], sr), ref_text=ref_text)
         wavs, sr = clone.generate_voice_clone(text=text, language="English", voice_clone_prompt=prompts[who])
     else:
+        # a fresh seed each try, so a remake isn't the same take again; up to 3 tries if a line runs far too long
         instruct = f"{voices[who]} Delivery: {how}."
-        wavs, sr = design.generate_voice_design(text=text, language="English", instruct=instruct)
+        limit = 1.5 + 2.2 * (len(text) / 12 + text.count("...") * 0.6)
+        for attempt in range(3):
+            seed_for()
+            wavs, sr = design.generate_voice_design(text=text, language="English", instruct=instruct)
+            secs = len(np.asarray(wavs[0]).squeeze()) / sr
+            if secs <= limit:
+                break
+            print(f"  take ran {secs:.1f}s (expected under {limit:.1f}s), trying again")
 
     raw = np.asarray(wavs[0], dtype=np.float32)
     if raw.size == 0 or not np.isfinite(raw).all() or np.abs(raw).max() < 1e-4:
