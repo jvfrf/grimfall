@@ -1,6 +1,6 @@
 Re-render this sprite sheet of 93 animation frames of one character for a dark-fantasy action RPG in the style of
 Diablo II (1999/2000): painterly, gritty, low-key lighting from the upper left, muted earthy colours with small glowing
-accents. The character: the Pyromancer, a female fire sorceress, in ember-red robes with gold pauldrons, a high collar and a gold crown, holding a straight sword in his right hand. Give this character a new look, "Emberveil Pyromancer": new colours, materials and armour details, but the same build, silhouette, weapon and poses, so it still reads as the same class.
+accents. The character: the Pyromancer, a female fire sorceress, holding a straight sword in his right hand. Re-skin this character as "Emberveil Pyromancer": charcoal-black robes with smouldering ember-orange trim, a hem that glows like coals and a black lace veil. In this armour: charcoal robes with blackened iron pauldrons, a high collar and a black iron crown. The sword in this skin's colours and materials. Main colours: #1e1b1b, #e0702a, #8a2a12, #ffb15a. Change only colours, materials, trims and glows: keep the same build, silhouette, weapon shape and poses as the input, so it still reads as the same class.
 
 Every square holds one frame of the same character, from the same camera, in animation order:
 Rows 1–3: facing up-right, away from the viewer: idle (8), attack (9), hit (4), death (10), left to right.

@@ -1,0 +1,16 @@
+Re-render this sprite sheet of 96 animation frames of one character for a dark-fantasy action RPG in the style of
+Diablo II (1999/2000): painterly, gritty, low-key lighting from the upper left, muted earthy colours with small glowing
+accents. The character: the Reaver, a hulking male barbarian warrior with a shaved head and a braided beard, scarred bare arms, holding a flanged iron mace in the right hand. Re-skin this character as "Frostmarch Reaver": a warrior of the frozen north: pale grey fur and frost-rimed steel, white-bleached beard braids bound with iron rings. In this armour: a white wolf-fur mantle over a grey leather kilt. The mace in this skin's colours and materials. Main colours: #c9d1d6, #6b7680, #e8ecef, #6fb7e0. Change only colours, materials, trims and glows: keep the same build, silhouette, weapon shape and poses as the input, so it still reads as the same class.
+
+Every square holds one frame of the same character, from the same camera, in animation order:
+Rows 1–3: facing up-right, away from the viewer: idle (8), attack (10), hit (4), death (10), left to right.
+Rows 4–6: facing down-left, towards the viewer: idle (8), attack (10), hit (4), death (10), left to right.
+Rows 7–9: facing the viewer: idle (8), attack (10), hit (4), death (10), left to right.
+Keep the exact layout: one figure per square, the same pose, size and place as in the input (the feet on the same
+spot in every square), clear gaps between squares, on the same plain pure-black background. Keep the character
+identical in every frame (same armour, colours and weapon). No ground, no shadows, no text, no frames, no borders.
+skin_006_reaver_light_mace_guide.png outlines each square: green idle, red attack, yellow hit, grey death.
+
+Save the result as a PNG (or JPEG) in art/character-sheet/skin_006_reaver_light_mace/incoming/, then:
+npm run characters:import -- --set=skin_006_reaver_light_mace
+(if the background came back blotchy rather than flat and specks remain, add --tolerance=40)

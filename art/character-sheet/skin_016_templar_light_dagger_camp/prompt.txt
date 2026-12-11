@@ -1,0 +1,14 @@
+Re-render this sprite sheet of 8 animation frames of one character for a dark-fantasy action RPG in the style of
+Diablo II (1999/2000): painterly, gritty, low-key lighting from the upper left, muted earthy colours with small glowing
+accents. The character: the Templar, a male holy warrior, holding a dagger in his right hand; standing idle at the camp fire, seen from the front. Re-skin this character as "Pyre Crusader": burnished bronze armour etched with flames and a burnt-orange tabard bearing a black flame. In this armour: a burnt-orange tabard with a black flame. The dagger in this skin's colours and materials. Main colours: #8a5a24, #b8501a, #1a1410, #ffa040. Change only colours, materials, trims and glows: keep the same build, silhouette, weapon shape and poses as the input, so it still reads as the same class.
+
+Every square holds one frame of the same character, from the same camera, in animation order:
+Rows 1–2: facing the viewer: idle (8), left to right.
+Keep the exact layout: one figure per square, the same pose, size and place as in the input (the feet on the same
+spot in every square), clear gaps between squares, on the same plain pure-black background. Keep the character
+identical in every frame (same armour, colours and weapon). No ground, no shadows, no text, no frames, no borders.
+skin_016_templar_light_dagger_camp_guide.png outlines each square: green idle, red attack, yellow hit, grey death.
+
+Save the result as a PNG (or JPEG) in art/character-sheet/skin_016_templar_light_dagger_camp/incoming/, then:
+npm run characters:import -- --set=skin_016_templar_light_dagger_camp
+(if the background came back blotchy rather than flat and specks remain, add --tolerance=40)

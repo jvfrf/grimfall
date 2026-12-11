@@ -38,6 +38,8 @@
     "skins:new": "node tools/skins/new-skin.mjs",
     "skins:add": "node tools/skins/add-skins.mjs",
     "skins:status": "node tools/skins/add-skins.mjs --status",
+    "skins:export": "node tools/skins/export-skins.mjs",
+    "skins:import": "node tools/skins/import-skins.mjs",
     "keys:mint": "npm run keys:mint -w @grimfall/server --"
   }
 }

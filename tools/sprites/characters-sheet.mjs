@@ -144,7 +144,21 @@ function describe(name) {
   const k = skinOf(name);
   if (k) {
     const skin = SKINS[k.skin];
-    return `${describe(k.base)}. Give this character a new look, "${skin?.name ?? k.skin}": new colours, materials and armour details, but the same build, silhouette, weapon and poses, so it still reads as the same class`;
+    const camp = k.base.endsWith('_camp');
+    const [cls, tier, ...rest] = (camp ? k.base.slice(0, -5) : k.base).split('_');
+    const c = WHO.classes[cls];
+    if (!skin?.look || !c || !['light', 'medium', 'heavy'].includes(tier)) {
+      return `${describe(k.base)}. Give this character a new look, "${skin?.name ?? k.skin}": new colours, materials and armour details, but the same build, silhouette, weapon and poses, so it still reads as the same class`;
+    }
+    // data/skins.json: the skin's look, this armour tier's, and the weapon's
+    const weapon = rest.join('_');
+    const hold = weapon ? WHO.weapons[weapon] ?? `holding a ${weapon.replace('_', ' ')}` : c.default;
+    const palette = skin.palette?.length ? ` Main colours: ${skin.palette.join(', ')}.` : '';
+    return (
+      `${c.base}, ${hold}${camp ? `; ${WHO.camp}` : ''}. ` +
+      `Re-skin this character as "${skin.name}": ${skin.look}. In this armour: ${skin[tier] ?? c[tier]}. ${weapon ? `The ${weapon.replace('_', ' ')} in this skin's colours and materials.` : skin.weapon ? `Weapon: ${skin.weapon}.` : ''}${palette} ` +
+      'Change only colours, materials, trims and glows: keep the same build, silhouette, weapon shape and poses as the input, so it still reads as the same class'
+    );
   }
   const camp = name.endsWith('_camp');
   const core = camp ? name.slice(0, -5) : name;

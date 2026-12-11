@@ -1,39 +1,315 @@
 {
-  "_doc": "Skins (Ash shop). One entry per skin: name (shown in the shop), class, price (Ash), forSale (true once its sprites are rendered and imported). Edit names, prices and forSale by hand; new entries are added by tools/skins/new-skin.mjs.",
+  "_doc": "Skins (Ash shop). One entry per skin: name (shown in the shop), class, price (Ash), needs (optional: 'crown' = crowned once online, 'hardcoreCrown' = crowned once in Hardcore), forSale (true once its sprites are rendered and imported), and its look: 'look' for every sheet, 'light' / 'medium' / 'heavy' for each armour tier, 'weapon'; these are written into the re-render prompts. Edit any of it by hand; npm run skins:export rewrites the prompts.",
   "skin_000": {
     "name": "Bloodforged Reaver",
     "class": "reaver",
     "price": 300,
-    "forSale": false
+    "forSale": false,
+    "look": "war-painted in dried blood: blackened iron and oxblood-red lacquer with dull bronze rivets, red handprints of war paint across his chest and face, crimson cords tied in his braided beard",
+    "light": "furs dyed a dark oxblood red over a black leather kilt",
+    "medium": "blackened studded leather with oxblood panels and a horned black-iron helm",
+    "heavy": "blackened plate lacquered oxblood red, bronze-rimmed spiked pauldrons and a horned great helm with red-tipped horns",
+    "weapon": "the axe blade dark and blood-rusted, the haft wrapped in red cord",
+    "palette": [
+      "#1b1612",
+      "#5a1414",
+      "#8a6a3a",
+      "#a01818"
+    ]
   },
   "skin_001": {
     "name": "Wildwood Huntress",
     "class": "huntress",
     "price": 300,
-    "forSale": false
+    "forSale": false,
+    "look": "a forest ranger: moss-green and bark-brown leathers, armour plates like bark, an antler circlet and feathers in her braid",
+    "light": "moss-green leathers and a leaf-patterned cloak, brown hair",
+    "medium": "a green hooded leather with bark plates and small antlers on the hood",
+    "heavy": "dark wood-and-bark scale armour with an antlered winged helm",
+    "weapon": "the longbow wrapped in green vines with leaf fletching on the arrows",
+    "palette": [
+      "#3f5a2a",
+      "#5c4126",
+      "#8f9a5a",
+      "#c8b27a"
+    ]
   },
   "skin_002": {
     "name": "Emberveil Pyromancer",
     "class": "pyromancer",
     "price": 300,
-    "forSale": false
+    "forSale": false,
+    "look": "charcoal-black robes with smouldering ember-orange trim, a hem that glows like coals and a black lace veil",
+    "light": "charcoal robes with ember-orange trim",
+    "medium": "charcoal robes with a corset and a smouldering mantle",
+    "heavy": "charcoal robes with blackened iron pauldrons, a high collar and a black iron crown",
+    "weapon": "the staff's crystal and the orb burning a deep orange",
+    "palette": [
+      "#1e1b1b",
+      "#e0702a",
+      "#8a2a12",
+      "#ffb15a"
+    ]
   },
   "skin_003": {
     "name": "Bone-white Gravecaller",
     "class": "gravecaller",
     "price": 300,
-    "forSale": false
+    "forSale": false,
+    "look": "everything bleached: ivory bone armour, white-grey robes, chalk-pale skin, and a cold pale-blue glow instead of green in his eyes, wand and skull",
+    "light": "bleached grey-white rags",
+    "medium": "a white hood with ivory bone ribs",
+    "heavy": "polished ivory ribcage armour, skull pauldrons and an ivory horned crown",
+    "weapon": "an ivory wand and a bleached skull, both glowing pale blue",
+    "palette": [
+      "#e6dfcf",
+      "#b8b2a6",
+      "#8a8478",
+      "#a8d8ff"
+    ]
   },
   "skin_004": {
     "name": "Gilded Templar",
     "class": "templar",
     "price": 300,
-    "forSale": false
+    "forSale": false,
+    "look": "gleaming gold leaf over white enamel, a gold sunburst in place of the crimson cross",
+    "light": "a white tabard with a gold sunburst",
+    "medium": "gilded mail and a gilded helm under the sunburst tabard",
+    "heavy": "white-and-gold plate heavy with gold leaf, a sunburst crest and a white cape",
+    "weapon": "a gold-flanged mace and a gold-rimmed shield bearing the sunburst",
+    "palette": [
+      "#f2ede2",
+      "#c99a2e",
+      "#8a6a20",
+      "#fff2c0"
+    ]
   },
   "skin_005": {
     "name": "Nightshroud Shadowblade",
     "class": "shadowblade",
     "price": 300,
-    "forSale": false
+    "forSale": false,
+    "look": "matte black with a deep violet sash and violet-lined hood, faint violet smoke curling at her feet",
+    "light": "black wraps with a violet sash",
+    "medium": "black leather lined with violet and a black mask",
+    "heavy": "black-iron plate with violet trim and a horned mask",
+    "weapon": "smoked dark-steel katars",
+    "palette": [
+      "#0f0f12",
+      "#3c1a5a",
+      "#5a5a66",
+      "#a070d0"
+    ]
+  },
+  "skin_006": {
+    "name": "Frostmarch Reaver",
+    "class": "reaver",
+    "price": 400,
+    "forSale": false,
+    "look": "a warrior of the frozen north: pale grey fur and frost-rimed steel, white-bleached beard braids bound with iron rings",
+    "light": "a white wolf-fur mantle over a grey leather kilt",
+    "medium": "grey studded leather trimmed with white fur and a frosted iron helm with curled horns",
+    "heavy": "frost-rimed steel plate, a white fur cloak over the shoulders and a horned helm with icicle-like spikes",
+    "weapon": "faint ice-blue runes glowing along the axe blade",
+    "palette": [
+      "#c9d1d6",
+      "#6b7680",
+      "#e8ecef",
+      "#6fb7e0"
+    ]
+  },
+  "skin_007": {
+    "name": "Moonveil Huntress",
+    "class": "huntress",
+    "price": 400,
+    "forSale": false,
+    "look": "a night archer: midnight-blue leathers with silver filigree and pale silver-white hair",
+    "light": "midnight-blue leathers, silver-white hair",
+    "medium": "a dark blue hooded leather with silver studs",
+    "heavy": "blue-black scale mail with silver edges and a silver winged helm",
+    "weapon": "a silver longbow with a softly glowing pale-blue string",
+    "palette": [
+      "#1a2340",
+      "#8d9ab0",
+      "#e0e6f0",
+      "#9fd4ff"
+    ]
+  },
+  "skin_008": {
+    "name": "Azure Flame",
+    "class": "pyromancer",
+    "price": 400,
+    "forSale": false,
+    "look": "deep sapphire robes stitched with gold sigils, pale blond hair, blue-white fire",
+    "light": "sapphire robes",
+    "medium": "sapphire robes with a gold-stitched corset and mantle",
+    "heavy": "sapphire robes with gold pauldrons, a high collar and a gold crown",
+    "weapon": "the staff's crystal and the orb burning with blue-white fire",
+    "palette": [
+      "#1d2f6b",
+      "#c9a447",
+      "#6fb2ff",
+      "#e8f4ff"
+    ]
+  },
+  "skin_009": {
+    "name": "Plaguebearer",
+    "class": "gravecaller",
+    "price": 400,
+    "forSale": false,
+    "look": "rotting green-brown robes, rusted iron fittings, bandaged hands, a sickly yellow-green glow with drifting spores",
+    "light": "stained green-brown rags",
+    "medium": "a mouldy green hood with rusted iron ribs",
+    "heavy": "rusted iron-and-bone armour hung with rotted cloth and a horned crown of rusted iron",
+    "weapon": "a rust-pitted wand and a mossy skull glowing yellow-green",
+    "palette": [
+      "#4a4a2a",
+      "#6b5a2e",
+      "#9fbf3a",
+      "#3a2f22"
+    ]
+  },
+  "skin_010": {
+    "name": "Obsidian Inquisitor",
+    "class": "templar",
+    "price": 400,
+    "forSale": false,
+    "look": "black-lacquered armour with silver trim and a deep purple tabard bearing a silver eye",
+    "light": "a purple tabard with a silver eye over black clothes",
+    "medium": "blackened mail and a black helm under the purple tabard",
+    "heavy": "black-lacquered plate with silver trim, a spiked crest and a purple cape",
+    "weapon": "an iron mace and a black shield bearing the silver eye",
+    "palette": [
+      "#141418",
+      "#4a1e5a",
+      "#a8acb4",
+      "#2a2a30"
+    ]
+  },
+  "skin_011": {
+    "name": "Venomfang",
+    "class": "shadowblade",
+    "price": 400,
+    "forSale": false,
+    "look": "dark green and black leathers with bone-yellow trims and a fanged mask",
+    "light": "dark green wraps with bone-yellow bindings",
+    "medium": "green-black leather with a fanged mask",
+    "heavy": "dark green iron plate with bone-yellow edges and a horned fanged mask",
+    "weapon": "katars dripping bright green venom",
+    "palette": [
+      "#1e2a1a",
+      "#3a5a2a",
+      "#d8c87a",
+      "#7aff3a"
+    ]
+  },
+  "skin_012": {
+    "name": "Ashen Warlord",
+    "class": "reaver",
+    "price": 600,
+    "needs": "hardcoreCrown",
+    "forSale": false,
+    "look": "a Hardcore legend: charred black armour cracked with faintly glowing ember seams, ash-grey paint over his skin, smoke-dark leathers",
+    "light": "soot-black furs with ember-burnt edges",
+    "medium": "charred black leather with glowing ember cracks",
+    "heavy": "charred black plate with molten ember seams and a blackened horned helm",
+    "weapon": "the axe edge glowing a dull forge-orange",
+    "palette": [
+      "#141414",
+      "#3a3530",
+      "#c4561c",
+      "#ff8a2a"
+    ]
+  },
+  "skin_013": {
+    "name": "Bloodmoon Stalker",
+    "class": "huntress",
+    "price": 600,
+    "needs": "crown",
+    "forSale": false,
+    "look": "a hunter of men: crimson leathers and black fur, red war paint across the eyes, black hair",
+    "light": "crimson leathers, black hair",
+    "medium": "a dark red hooded leather with a black fur collar",
+    "heavy": "black scale mail edged in crimson with a bone-winged helm",
+    "weapon": "a bow carved from pale bone, strung with black sinew",
+    "palette": [
+      "#6e1010",
+      "#1a1414",
+      "#d9d0bd",
+      "#b01c1c"
+    ]
+  },
+  "skin_014": {
+    "name": "Cinder Prophet",
+    "class": "pyromancer",
+    "price": 600,
+    "needs": "crown",
+    "forSale": false,
+    "look": "tattered ash-grey robes dusted with soot, her eyes burning orange",
+    "light": "ash-grey rags",
+    "medium": "tattered grey robes with a hood",
+    "heavy": "grey robes with charred bone pauldrons and a crown of blackened spikes",
+    "weapon": "the staff crowned with a charred skull, the orb a ball of black smoke and embers",
+    "palette": [
+      "#6b6660",
+      "#2a2724",
+      "#ff7a1a",
+      "#3c1a0c"
+    ]
+  },
+  "skin_015": {
+    "name": "Crimson Ossuary",
+    "class": "gravecaller",
+    "price": 600,
+    "needs": "hardcoreCrown",
+    "forSale": false,
+    "look": "deep blood-red robes trimmed with dark old bone, and a blood-red glow in his eyes",
+    "light": "dark red rags",
+    "medium": "a crimson hood with dark bone ribs",
+    "heavy": "dark red-black bone ribcage armour with skull pauldrons and a crimson-glowing crown",
+    "weapon": "a dark bone wand and a skull glowing blood-red",
+    "palette": [
+      "#5e0f14",
+      "#2a1214",
+      "#b5a088",
+      "#ff3030"
+    ]
+  },
+  "skin_016": {
+    "name": "Pyre Crusader",
+    "class": "templar",
+    "price": 600,
+    "needs": "crown",
+    "forSale": false,
+    "look": "burnished bronze armour etched with flames and a burnt-orange tabard bearing a black flame",
+    "light": "a burnt-orange tabard with a black flame",
+    "medium": "bronze mail and a bronze helm under the tabard",
+    "heavy": "bronze plate etched with flames, a flame-shaped crest and a scorched cape",
+    "weapon": "a mace whose head glows like a forge, and a bronze shield bearing the black flame",
+    "palette": [
+      "#8a5a24",
+      "#b8501a",
+      "#1a1410",
+      "#ffa040"
+    ]
+  },
+  "skin_017": {
+    "name": "Ashen Ghost",
+    "class": "shadowblade",
+    "price": 600,
+    "needs": "hardcoreCrown",
+    "forSale": false,
+    "look": "pale ash-grey wraps and a white porcelain mask, frayed grey cloth trailing behind her like smoke",
+    "light": "pale grey wraps and hood",
+    "medium": "grey leather with a white porcelain mask",
+    "heavy": "pale steel plate with a white horned mask and trailing grey cloth",
+    "weapon": "pale silver katars",
+    "palette": [
+      "#b8b6b0",
+      "#e8e6e0",
+      "#7a7a7e",
+      "#d0d4da"
+    ]
   }
 }

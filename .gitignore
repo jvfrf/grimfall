@@ -17,3 +17,6 @@ packages/server/dist/
 .wrangler/
 _to_delete/
 art/audio_raw/
+art/skins/
+art/character-sheet/skin_*/*.png
+art/character-sheet/skin_*/incoming/

@@ -1,6 +1,6 @@
 Re-render this sprite sheet of 8 animation frames of one character for a dark-fantasy action RPG in the style of
 Diablo II (1999/2000): painterly, gritty, low-key lighting from the upper left, muted earthy colours with small glowing
-accents. The character: the Gravecaller, a gaunt pale male necromancer with glowing green eyes, in a bone ribcage armour with skull pauldrons and a horned bone crown, holding a flanged iron mace in the right hand; standing idle at the camp fire, seen from the front. Give this character a new look, "Bone-white Gravecaller": new colours, materials and armour details, but the same build, silhouette, weapon and poses, so it still reads as the same class.
+accents. The character: the Gravecaller, a gaunt pale male necromancer with glowing green eyes, holding a flanged iron mace in the right hand; standing idle at the camp fire, seen from the front. Re-skin this character as "Bone-white Gravecaller": everything bleached: ivory bone armour, white-grey robes, chalk-pale skin, and a cold pale-blue glow instead of green in his eyes, wand and skull. In this armour: polished ivory ribcage armour, skull pauldrons and an ivory horned crown. The mace in this skin's colours and materials. Main colours: #e6dfcf, #b8b2a6, #8a8478, #a8d8ff. Change only colours, materials, trims and glows: keep the same build, silhouette, weapon shape and poses as the input, so it still reads as the same class.
 
 Every square holds one frame of the same character, from the same camera, in animation order:
 Rows 1–2: facing the viewer: idle (8), left to right.
