@@ -3,7 +3,8 @@
  * Discord), unlock the online game with a key code, and start or continue an
  * online run. The free offline game never needs any of it.
  */
-import { CLASSES, cycleOf, loadRun } from '@grimfall/core';
+import { CLASSES, COSMETICS, SKINS, cycleOf, loadRun, type RunState } from '@grimfall/core';
+import { bannerSvg, cosmeticCss } from '../../cosmetics';
 import { esc } from '../format';
 import { nav } from '../nav';
 import {
@@ -33,7 +34,7 @@ import { store } from '../store';
 import { confirm, toast } from '../ui';
 import { hall, hallHtml, onHallClick, openHall } from './kinghall';
 import { boards, boardsHtml, onBoardsAction, openBoards } from './boards';
-import { onShopAction, openShop, shop, shopHtml } from './shop';
+import { accent, figure, lookPreview, onShopAction, openShop, shop, shopHtml } from './shop';
 import { admin, adminHtml, onAdminAction, openAdmin } from './admin';
 
 /** The terms and privacy policy, served with the web build. */
@@ -54,12 +55,6 @@ interface SeasonInfo {
 }
 
 /** The season, its end, and its twist (bible §3). */
-function seasonHtml(s: SeasonInfo | null): string {
-  if (!s) return '';
-  const ends = new Date(s.endsAt).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
-  return `<p class="small season-line"><b>Season ${s.number}</b> · ends ${esc(ends)}${s.twist ? ` · <span class="gold">${esc(s.twist.name)}</span>: ${esc(s.twist.text)}` : ''}</p>`;
-}
-
 /** Opens the online screen and fetches who is signed in. */
 export async function openOnline(): Promise<void> {
   nav.go('online');
@@ -202,21 +197,9 @@ export function onlineHtml(): string {
           ${online.config?.buyUrl ? `<p class="small"><a href="${esc(online.config.buyUrl)}" target="_blank" rel="noopener">Buy Grimfall online on itch.io</a>: your key code comes with it.</p>` : ''}
         </div>`;
     const cur = view.current ? loadRun(view.current.state) : null;
-    const play = me.ownsOnline
-      ? `<div class="menu">
-          ${cur ? `<button class="primary big" data-action="acc-continue">Continue online run<span class="small muted">${esc(CLASSES[cur.classId]?.name ?? cur.classId)} · Round ${cur.round} (cycle ${cycleOf(cur.round)}) · Level ${cur.level}</span></button>` : ''}
-          <button class="${cur ? '' : 'primary '}big" data-action="acc-new">New online run</button>
-        </div>
-        <p class="muted small">${me.stats.runs} online run${me.stats.runs === 1 ? '' : 's'} · ${me.stats.crowns} crown${me.stats.crowns === 1 ? '' : 's'} · best round ${me.stats.bestRound || '–'} · ${me.stats.codex} runeword${me.stats.codex === 1 ? '' : 's'} in your Codex</p>
-        ${seasonHtml(view.season)}
-        ${dailyHtml(view.daily)}
-        ${renownHtml(me)}
-        <p class="small"><span class="gold">${me.stats.ash} Ash</span> · ${me.stats.reigning} King${me.stats.reigning === 1 ? '' : 's'} on the throne · <a href="#" data-action="acc-hall">King hall</a> · <a href="#" data-action="acc-boards">Leaderboards</a> · <a href="#" data-action="acc-shop">Ash shop</a></p>
-        <label class="small muted"><input type="checkbox" data-action="acc-anon" ${me.anonymous ? 'checked' : ''} /> Appear as "Anonymous King" to other players</label>
-        ${newsHtml(me.news)}`
-      : '';
-    const data = `<p class="small muted acc-data">Your data: <a href="#" data-action="acc-export">Download my data</a> · <a href="#" data-action="acc-delete">Delete my account</a>${me.admin ? ' · <a href="#" data-action="acc-admin">Admin</a>' : ''} · account id <span class="selectable">${esc(me.user.id)}</span></p>`;
-    body = `<p>Signed in as ${who}.</p>${play}${unlock}${keep}${me.user.guest || !me.user.email ? '' : changePasswordHtml()}${data}`;
+    if (me.ownsOnline) return dashboardHtml(me, cur, keep);
+    const data = dataLinks(me);
+    body = `<p>Signed in as ${who}.</p>${unlock}${keep}${me.user.guest || !me.user.email ? '' : changePasswordHtml()}${data}`;
   }
   return `<div class="screen title-screen online-screen">
     <div class="title-block">
@@ -231,36 +214,138 @@ export function onlineHtml(): string {
   </div>`;
 }
 
-/** The Daily Run (bible §3): once a day, beside the main run. */
-function dailyHtml(d: DailyInfo | null): string {
+function dataLinks(me: Me): string {
+  return `<p class="small muted acc-data">Your data: <a href="#" data-action="acc-export">Download my data</a> · <a href="#" data-action="acc-delete">Delete my account</a>${me.admin ? ' · <a href="#" data-action="acc-admin">Admin</a>' : ''} · account id <span class="selectable">${esc(me.user.id)}</span></p>`;
+}
+
+const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
+
+/**
+ * The online screen for players who own online: a header (who you are, Renown, Ash), then three
+ * columns: the road (your run and the Daily Run), the throne (your Kings, the season, leaderboards),
+ * and the Ash shop; the account's own settings fold into the footer.
+ */
+function dashboardHtml(me: Me, cur: RunState | null, keep: string): string {
+  const name = esc(me.user.name || (me.user.guest ? 'Guest' : me.user.email || 'You'));
+  const title = me.title ? (/^of\b/i.test(me.title) ? ` ${esc(me.title)}` : `, ${esc(me.title)}`) : '';
+  const r = me.renown;
+  const renown = r
+    ? `<div class="dash-renown"><div><b>Renown ${r.level}</b> <span class="muted small">${r.xp}/${r.next}</span></div><span class="renown-bar"><span style="width:${Math.round((r.xp / r.next) * 100)}%"></span></span>
+        <div class="muted small">${r.fortune ? `Fortune: sparkling chests ${Math.round(r.fortune * 100)}% likelier` : 'Fortune starts at Renown 5'}</div></div>`
+    : '';
+  const header = `<header class="dash-top">
+      <h1 class="logo small-logo">GRIMFALL ONLINE</h1>
+      <div class="dash-who"><div class="dash-name">${bannerSvg(me.cosmetics?.banner, 20)}${name}<span class="gold">${title}</span></div>
+        <div class="muted small">${me.user.guest ? 'Guest account' : me.anonymous ? 'Shown to others as "Anonymous King"' : 'Signed in'}</div></div>
+      ${renown}
+      <button class="ash-purse" data-action="acc-shop" title="Ash: earned online, spent in the Ash shop"><span class="ash-mark"></span><b>${me.stats.ash}</b><span class="small">Ash</span></button>
+    </header>`;
+
+  const tile = (n: number | string, label: string): string => `<div class="dash-stat"><b>${n}</b><span>${label}</span></div>`;
+  const play = `<section class="dash-card dash-play">
+      <h3>The road</h3>
+      <div class="dash-buttons">
+        ${cur ? `<button class="primary big" data-action="acc-continue">Continue online run<span class="small muted">${esc(CLASSES[cur.classId]?.name ?? cur.classId)} · Round ${cur.round} (cycle ${cycleOf(cur.round)}) · Level ${cur.level}${cur.hardcore ? ' · Hardcore' : ''}</span></button>` : ''}
+        <button class="${cur ? '' : 'primary '}big" data-action="acc-new">New online run${me.hardcoreOpen ? '<span class="small muted">Normal or Hardcore</span>' : ''}</button>
+      </div>
+      ${campStage(me, cur)}
+      <div class="dash-stats">${tile(me.stats.runs, 'runs')}${tile(me.stats.crowns, me.stats.crowns === 1 ? 'crown' : 'crowns')}${tile(me.stats.bestRound || '–', 'best round')}${tile(me.stats.codex, 'runewords')}</div>
+      ${dailyCard(view.daily)}
+    </section>`;
+
+  const news = me.news && (me.news.defended || me.news.fell) ? `<div class="dash-news">${newsText(me.news)}</div>` : '';
+  const throne = `<section class="dash-card dash-throne ${news ? 'has-news' : ''}">
+      <h3>Your Kings</h3>
+      <div class="dash-big"><b>${me.stats.reigning}</b> ${me.stats.reigning === 1 ? 'King' : 'Kings'} on the throne</div>
+      ${news || `<p class="muted small">${me.stats.reigning ? 'They defend it while you\'re away, and pay you tribute in Ash each time they hold.' : 'Crown a King in an online run and it defends the throne while you\'re away.'}</p>`}
+      <div class="dash-row"><button data-action="acc-hall">King hall</button>
+      <label class="small muted"><input type="checkbox" data-action="acc-anon" ${me.anonymous ? 'checked' : ''} /> Play as "Anonymous King"</label></div>
+    </section>`;
+
+  const s = view.season;
+  const days = s ? Math.max(0, Math.ceil((new Date(s.endsAt).getTime() - Date.now()) / 86400000)) : 0;
+  const ends = s ? new Date(s.endsAt).toLocaleDateString(undefined, { day: 'numeric', month: 'long' }) : '';
+  const boardBtn = (board: string, label: string): string => `<button class="mini" data-action="acc-boards" data-board="${board}">${label}</button>`;
+  const season = `<section class="dash-card dash-season">
+      <h3>${s ? `Season ${s.number}` : 'The season'}</h3>
+      ${s ? `<p class="small">${plural(days, 'day')} left · ends ${esc(ends)}</p>${s.twist ? `<p class="small"><span class="gold">${esc(s.twist.name)}</span>: ${esc(s.twist.text)}</p>` : ''}` : '<p class="muted small">Season news is out of reach right now.</p>'}
+      <div class="dash-sub">Leaderboards</div>
+      <div class="dash-boards">${boardBtn('round', 'Furthest round')}${boardBtn('crowns', 'Most crowns')}${boardBtn('reign', 'Longest reign')}${boardBtn('rating', 'Reign rating')}</div>
+    </section>`;
+
+  const store = `<section class="dash-card dash-shop">
+      <h3>The Ash shop</h3>
+      <div class="dash-shop-figs">${shopFigures()}</div>
+      <div class="dash-looks">${['banner_crown', 'chest_gilded', 'fire_witch', 'banner_moon'].filter((id) => COSMETICS[id]).map((id) => `<span>${lookPreview({ id, kind: COSMETICS[id]!.kind as 'dye' })}</span>`).join('')}</div>
+      <p class="small">${plural(Object.keys(SKINS).length, 'skin')}, armour dyes, camp fires, chests, banners and titles. Looks only.</p>
+      ${wornLooks(me)}
+      <div class="dash-buttons"><button class="primary" data-action="acc-shop">Open the shop</button></div>
+      <p class="muted small dash-earn">Earn Ash: 3 per round a run reaches · 75 per crown · tribute from your Kings · Hardcore pays double</p>
+    </section>`;
+
+  const account = `<details class="dash-account"><summary>Account</summary><div class="dash-account-panel">
+      ${me.user.guest ? '' : `<p class="small">Signed in as ${esc(me.user.name || me.user.email || 'you')}.</p>`}
+      ${me.user.guest || !me.user.email ? '' : changePasswordHtml()}
+      ${dataLinks(me)}
+    </div></details>`;
+
+  return `<div class="screen online-screen dash">
+    ${header}
+    ${keep ? `<details class="dash-keep"><summary><span class="warn small">A guest account lives only in this browser: clearing its data loses it.</span><span class="button">Save my account</span></summary>
+      <div class="dash-keep-panel"><p class="small">Save it with a login to keep everything, on any device:</p>${socialButtons()}${passwordForm(true)}</div></details>` : ''}
+    <div class="dash-grid">${play}${throne}${season}${store}</div>
+    <footer class="dash-foot">
+      ${account}
+      <span class="small muted">By playing online you agree to the <a href="${LEGAL}terms.html" target="_blank" rel="noopener">Terms of Use</a> · <a href="${LEGAL}privacy.html" target="_blank" rel="noopener">Privacy Policy</a></span>
+      <span class="dash-foot-buttons"><button data-action="acc-back">Back</button><button data-action="acc-sign-out">Sign out</button></span>
+    </footer>
+  </div>`;
+}
+
+/** Your hero by the camp fire, in the dye and fire you wear (the class of your run, or the Reaver). */
+function campStage(me: Me, cur: RunState | null): string {
+  const classId = cur?.classId ?? 'reaver';
+  const dye = cosmeticCss(me.cosmetics?.dye);
+  const fire = cosmeticCss(me.cosmetics?.fire);
+  return `<div class="dash-camp">
+      <span class="store-fire big-ish" style="filter:${fire || 'none'}"><span class="fire-glow"></span><span class="flame f1"></span><span class="flame f2"></span><span class="flame f3"></span><span class="logs"></span></span>
+      ${figure(`${classId}_medium_camp`, 1.7, dye)}
+    </div>`;
+}
+
+/** Three skins as they'll look (dark shapes in their colours until their art is in). */
+function shopFigures(): string {
+  const picks = ['skin_012', 'skin_008', 'skin_017'].map((id) => [id, SKINS[id]] as const).filter(([, k]) => k);
+  return picks
+    .map(([id, k]) => figure(`${id}_${k!.class}_medium_camp`, 0.85) || figure(`${k!.class}_medium_camp`, 0.85, `brightness(0) drop-shadow(0 0 3px ${accent(k!.palette ?? [])})`))
+    .join('');
+}
+
+/** What they wear from the shop, small. */
+function wornLooks(me: Me): string {
+  const worn = Object.values(me.cosmetics ?? {}).filter((id) => COSMETICS[id]);
+  if (!worn.length) return '';
+  return `<p class="small muted">Wearing: ${worn.map((id) => `<span class="bone">${esc(COSMETICS[id]!.name)}</span>`).join(', ')}</p>`;
+}
+
+/** The Daily Run inside the road card. */
+function dailyCard(d: DailyInfo | null): string {
   if (!d) return '';
   const board = '<a href="#" data-action="acc-daily-board">Today\'s board</a>';
+  let inner: string;
   if (d.run) {
     const r = loadRun(d.run.state);
-    return `<div class="acc-box daily"><b class="gold">Daily Run</b> <button data-action="acc-daily-continue">Continue: ${esc(CLASSES[r.classId]?.name ?? r.classId)}, round ${r.round}</button> ${board}</div>`;
+    inner = `<p class="small">Today's run is under way: ${esc(CLASSES[r.classId]?.name ?? r.classId)}, round ${r.round}.</p><div class="dash-row"><button data-action="acc-daily-continue">Continue the Daily Run</button>${board}</div>`;
+  } else if (d.result) {
+    inner = `<p class="small">Today: ${esc(CLASSES[d.result.classId]?.name ?? d.result.classId)}, reached round ${d.result.round}. The next one starts at midnight UTC.</p><div class="dash-row">${board}</div>`;
+  } else {
+    inner = `<p class="small muted">One try a day on the same seed as everyone. It earns Ash and leaves your run alone.</p><div class="dash-row"><button data-action="acc-daily">Play today's Daily Run</button>${board}</div>`;
   }
-  if (d.result) {
-    return `<div class="acc-box daily"><b class="gold">Daily Run</b> <span class="small">Today: ${esc(CLASSES[d.result.classId]?.name ?? d.result.classId)}, reached round ${d.result.round}. The next one starts at midnight UTC.</span> ${board}</div>`;
-  }
-  return `<div class="acc-box daily"><b class="gold">Daily Run</b> <span class="small muted">One try today, on the same seed as everyone else; it earns Ash and doesn't touch your run in progress.</span>
-    <button data-action="acc-daily">Play today's Daily Run</button> ${board}</div>`;
+  return `<div class="dash-daily"><div class="dash-sub">Daily Run</div>${inner}</div>`;
 }
 
-/** Renown (bible §3): the account level, its bar, and the Fortune it gives. */
-function renownHtml(me: Me): string {
-  const r = me.renown;
-  if (!r) return '';
-  const pct = Math.round((r.xp / r.next) * 100);
-  const fortune = r.fortune
-    ? `Fortune: sparkling chests ${Math.round(r.fortune * 100)}% likelier`
-    : 'Fortune starts at Renown 5';
-  return `<div class="renown"><b>Renown ${r.level}</b> <span class="renown-bar"><span style="width:${pct}%"></span></span>
-    <span class="muted small">${r.xp}/${r.next} · ${fortune}</span></div>`;
-}
-
-/** The login summary (bible §5): "Your King defended 14 times, fell twice, and earned 320 Ash". */
-function newsHtml(news: { defended: number; fell: number; ash: number; dethroned: number } | null): string {
-  if (!news || (!news.defended && !news.fell)) return '';
+/** The login summary (bible §5), as a sentence. */
+function newsText(news: { defended: number; fell: number; ash: number; dethroned: number }): string {
   const times = (n: number, one: string, many: string): string => (n === 1 ? one : `${many.replace('#', String(n))}`);
   const parts = [
     news.defended ? `defended ${times(news.defended, 'once', '# times')}` : '',
@@ -268,7 +353,7 @@ function newsHtml(news: { defended: number; fell: number; ash: number; dethroned
   ].filter(Boolean);
   const ash = news.ash ? `, and earned <span class="gold">${news.ash} Ash</span>` : '';
   const lost = news.dethroned ? ` ${news.dethroned === 1 ? 'One King was' : `${news.dethroned} Kings were`} dethroned and retired to your King hall.` : '';
-  return `<div class="acc-box news"><p>While you were away, your Kings ${parts.join(' and ')}${ash}.${lost}</p><button data-action="acc-hall">Open the King hall</button></div>`;
+  return `While you were away, your Kings ${parts.join(' and ')}${ash}.${lost}`;
 }
 
 function field(id: string): string {
@@ -350,10 +435,10 @@ export async function onOnlineClick(target: HTMLElement): Promise<boolean> {
       return true;
     }
     case 'acc-shop':
-      await openShop(() => nav.render());
+      await openShop(() => nav.render(), (target.closest<HTMLElement>('[data-tab]')?.dataset.tab as 'skins' | 'looks' | 'titles' | undefined));
       return true;
     case 'acc-boards':
-      await openBoards(() => nav.render());
+      await openBoards(() => nav.render(), target.closest<HTMLElement>('[data-board]')?.dataset.board as Parameters<typeof openBoards>[1]);
       return true;
     case 'acc-hall':
       await openHall(() => nav.render());

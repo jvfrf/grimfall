@@ -3,12 +3,15 @@
  * skills, a King's crown; relics hidden unless shown.
  */
 import { BASES, CLASSES, EQUIP_SLOTS, RELICS, SKILL_TREES, type BuildParts } from '@grimfall/core';
+import { bannerSvg } from '../cosmetics';
 import { esc, lootClass } from './format';
 import { heroPortrait, portraitHtml } from './portraits';
 
 export interface BuildCardOptions {
   name: string;
   owner: string;
+  /** The owner's banner (Ash shop cosmetic id), shown before their name. */
+  banner?: string;
   /** Relic ids it is known to carry (shown); the rest stay hidden. */
   relics?: string[];
   crown?: { jewels: number; reign: number; defenses: number };
@@ -37,7 +40,7 @@ export function buildCardHtml(p: BuildParts, o: BuildCardOptions): string {
     : '';
   return `<div class="scout-card ${o.picked ? 'picked' : ''}">
     <div class="scout-head">${portraitHtml(heroPortrait(p.classId, look))}
-      <div><div class="nf-name">${esc(o.name)}</div>
+      <div><div class="nf-name">${bannerSvg(o.banner, 16)}${esc(o.name)}</div>
       <div class="muted small">${esc(CLASSES[p.classId]?.name ?? p.classId)} · level ${p.level} · ${esc(o.owner)}</div>${crown}</div></div>
     <ul class="scout-gear small">${gear.join('') || '<li class="muted">No gear</li>'}</ul>
     <div class="small scout-skills">${skills.join(' · ') || '<span class="muted">No skills</span>'}</div>

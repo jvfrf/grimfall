@@ -11,6 +11,7 @@ import { AnimatedSprite, Application, Container, Graphics, Sprite, Text } from '
 import { heroSheets, weaponLook } from './looks';
 import { play as playSound, swingCue } from './audio';
 import { loadSkin, loadSprites, skinIsLoaded, type Art, type Facing, type SpriteSheet } from './sprites';
+import { dyeFilter } from './cosmetics';
 
 export const ARENA_WIDTH = 640;
 export const ARENA_HEIGHT = 360;
@@ -344,11 +345,15 @@ export class Arena {
       // Units on the same side start their idle out of step.
       anim.gotoAndPlay(unit % anim.totalFrames);
       sprite = { anim, sheet, facing: look, current: 'idle' };
+      // an armour dye (Ash shop): a colour filter over the figure (and its shield), never its shadow or bar
+      const dye = build && !monsterId(build) ? dyeFilter(build.dye) : null;
+      if (dye) anim.filters = dye;
       const layerSheet = build && this.layerFor(build, sheet);
       if (layerSheet) {
         const over = new Sprite();
         over.anchor.set(sheet.anchor.x, sheet.anchor.y);
         sprite.layer = { sprite: over, sheet: layerSheet };
+        if (dye) over.filters = dyeFilter(build.dye);
         const s = sprite;
         anim.onFrameChange = () => this.syncLayer(s);
         this.syncLayer(s);

@@ -39,7 +39,7 @@ import { board, boardBuild, parseBoardQuery } from './boards.js';
 import { dailyBoard, dailyInfo, startDaily } from './daily.js';
 import { deleteAccount, exportAccount } from './account.js';
 import { adminFind, adminFlags, adminGiveAsh, isAdmin, adminNewSeason, adminRename, adminRetireKing, adminStats, type AdminResult } from './admin.js';
-import { buyCosmetic, buySkin, buyTitle, rolloverIfDue, wearCosmetic, wearSkin, seasonInfo, shopView, wearTitle } from './seasons.js';
+import { buyCosmetic, buySkin, buyTitle, rolloverIfDue, wearCosmetic, wearSkin, seasonInfo, shopView, wearTitle, wornCosmetics } from './seasons.js';
 import { RENOWN, defenseReplay, fortuneOf, hasCrowned, kingHall, markNewsSeen, renownLevel, throneNews } from './throne.js';
 
 /** Renown as the profile shows it: level, progress to the next, and the Fortune it gives. */
@@ -123,7 +123,8 @@ export function createApp(config: Config, pool: pg.Pool, auth: Auth): Hono<Env> 
     const user = c.get('user');
     const p = (await pool.query(
       `SELECT owns_online, codex, runs, crowns, best_round, ash, anonymous, renown_xp,
-         (SELECT count(*)::int FROM throne t WHERE t.user_id = players.user_id AND t.status = 'reigning') AS reigning
+         (SELECT count(*)::int FROM throne t WHERE t.user_id = players.user_id AND t.status = 'reigning') AS reigning,
+         (SELECT pt.name FROM player_titles pt WHERE pt.user_id = players.user_id AND pt.title_id = players.title) AS title_name
        FROM players WHERE user_id = $1`,
       [user.id],
     )).rows[0];
@@ -135,6 +136,9 @@ export function createApp(config: Config, pool: pg.Pool, auth: Auth): Hono<Env> 
       renown: renownView(p?.renown_xp ?? 0),
       anonymous: Boolean(p?.anonymous),
       news: p?.owns_online ? await throneNews(pool, user.id) : null,
+      // what they wear from the Ash shop: { dye, fire, chest, banner } (the client shows the fire, chests and banner)
+      cosmetics: p?.owns_online ? await wornCosmetics(pool, user.id) : {},
+      title: p?.title_name ?? null,
       ...((await isAdmin(pool, config.admins, user.id)) ? { admin: true } : {}),
     });
   });

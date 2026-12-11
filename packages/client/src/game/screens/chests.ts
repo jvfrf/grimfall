@@ -11,6 +11,8 @@ import { store } from '../store';
 import { report } from '../ui';
 import { panelsHtml } from './camp';
 import { mapTextHtml } from './hud';
+import { chestStyle } from '../../cosmetics';
+import { online } from '../online';
 
 /** Sparkle particles per sparkle level. */
 const PARTICLES = [0, 4, 9, 16, 26];
@@ -92,7 +94,7 @@ export function chestsHtml(run: RunState): string {
   }
   return `<div class="screen chests-screen">
     <div class="scene town dim"><div class="tent t1"></div><div class="tent t2"></div><div class="tent t3"></div><div class="palisade"></div></div>
-    <div class="chest-stage">${middle}</div>
+    <div class="chest-stage" style="${chestStyle(online.me?.cosmetics?.chest)}">${middle}</div>
     ${mapTextHtml(run)}
     ${panelsHtml(run)}
   </div>`;

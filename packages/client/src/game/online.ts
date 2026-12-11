@@ -33,6 +33,10 @@ export interface Me {
   renown: { level: number; xp: number; next: number; fortune: number };
   /** The admin page is open to this account. */
   admin?: true;
+  /** What they wear from the Ash shop, one per kind: { dye, fire, chest, banner } (cosmetic ids). */
+  cosmetics?: Record<string, string>;
+  /** The worn title's name ("the Ashen"), if any. */
+  title?: string | null;
 }
 
 export interface RunView {

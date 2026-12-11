@@ -15,6 +15,8 @@ import { store } from '../store';
 import { barHtml, mapTextHtml } from './hud';
 import { leftPanelHtml, onLeftPanelClick } from './panels';
 import { skillsHtml } from './skills';
+import { cosmeticCss } from '../../cosmetics';
+import { online } from '../online';
 
 interface Npc {
   id: LeftPanel;
@@ -59,11 +61,19 @@ function campSprite(name: string, fps = 6): string {
 /** The player's camp figure: their armour tier and weapon, as in the arena (shields are left off in camp). */
 function playerSprite(run: RunState): string {
   const worn = Object.entries(run.inventory.equipped).map(([slot, it]) => ({ slot, baseId: it?.baseId }));
+  // an armour dye (Ash shop) recolours the figure the same way it does in fights
+  const dye = cosmeticCss(run.dye);
   for (const name of [...heroSheets(run.classId, worn, '_camp', run.skin).body, 'reaver_light_camp']) {
     const html = campSprite(name, 6);
-    if (html) return html;
+    if (html) return dye ? html.replace('style="', `style="filter:${dye};`) : html;
   }
   return '';
+}
+
+/** The camp fire's colour: a fire bought in the Ash shop (online accounts that wear one). */
+function campFireStyle(): string {
+  const css = cosmeticCss(online.me?.cosmetics?.fire);
+  return css ? `filter:${css}` : '';
 }
 
 function sceneHtml(run: RunState): string {
@@ -83,7 +93,7 @@ function sceneHtml(run: RunState): string {
     // the rendered camp: palisade, waypoint, tents, the wagon, the Gambler's table, the lectern and the fire
     return `<div class="scene town has-art">
       <img class="camp-art" src="${backdrop.url}" alt="" style="left:${CAMP_LEFT}px;width:${backdrop.json.width}px;height:${backdrop.json.height}px">
-      <div class="campfire art"><span class="fire-glow"></span><span class="flame f1"></span><span class="flame f2"></span><span class="flame f3"></span></div>
+      <div class="campfire art" style="${campFireStyle()}"><span class="fire-glow"></span><span class="flame f1"></span><span class="flame f2"></span><span class="flame f3"></span></div>
       <div class="wp-glow"></div>
       <button class="player-figure cls-${run.classId} ${player ? 'has-sprite' : ''}" data-npc="character" title="Character (C)"><span class="npc-shadow"></span>${player || '<span class="npc-figure"></span>'}</button>
       ${figures}

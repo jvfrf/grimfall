@@ -7,6 +7,7 @@ import { buildCardHtml } from '../buildcard';
 import { esc } from '../format';
 import { api } from '../online';
 import { toast } from '../ui';
+import { bannerSvg } from '../../cosmetics';
 
 type Board = 'round' | 'crowns' | 'reign' | 'rating' | 'daily';
 
@@ -17,6 +18,8 @@ interface Entry {
   classId: string;
   value: number;
   open?: { kind: 'run' | 'king'; id: string };
+  /** Their banner (Ash shop cosmetic id), if they wear one. */
+  banner?: string;
 }
 
 const TITLES: Record<Board, [string, (v: number) => string]> = {
@@ -83,7 +86,7 @@ export function boardsHtml(): string {
   const classes = `<select data-action="board-class"><option value="">All classes</option>${Object.entries(CLASSES).map(([id, c]) => `<option value="${esc(id)}" ${id === boards.classId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`;
   const rows = boards.entries
     .map((e) => `<tr class="${e.open ? 'clickable' : ''}" ${e.open ? `data-action="board-open" data-kind="${e.open.kind}" data-id="${esc(e.open.id)}" data-name="${esc(e.build ?? CLASSES[e.classId]?.name ?? e.classId)}" data-owner="${esc(e.name)}"` : ''}>
-      <td class="muted">${e.rank}</td><td>${esc(e.name)}</td><td class="muted">${esc(e.build ?? CLASSES[e.classId]?.name ?? e.classId)}</td><td class="gold">${esc(fmt(e.value))}</td></tr>`)
+      <td class="muted">${e.rank}</td><td>${bannerSvg(e.banner, 14)}${esc(e.name)}</td><td class="muted">${esc(e.build ?? CLASSES[e.classId]?.name ?? e.classId)}</td><td class="gold">${esc(fmt(e.value))}</td></tr>`)
     .join('');
   const shown = boards.shown
     ? `<div class="board-build">${buildCardHtml(boards.shown.parts, { name: boards.shown.name, owner: boards.shown.owner, footer: '<button data-action="board-close">Close</button>' })}</div>`
