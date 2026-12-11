@@ -1,0 +1,531 @@
+"""
+Grimfall skin generator: the parts the trial (and later Skin Studio) share.
+
+Runs on the PC with the GPU, from the skin_gen venv that setup_skin_gen.ps1 makes
+(C:\\Users\\<you>\\skin_gen). It drives a local ComfyUI server over its HTTP API:
+uploads a sprite sheet, sends an edit graph, waits, downloads the render. Then the
+guards: lock every frame to the original outline, and score each frame for drift.
+
+Models (all in ComfyUI/models, downloaded by the setup script):
+  klein2  FLUX.2 [klein] 4B, fp8 weights (Apache 2.0): fast, runs in fp16 on an RTX 20.
+  qwen    Qwen-Image-Edit-2511 + the 4-step Lightning LoRA (Apache 2.0): bigger and slower,
+          for the one "anchor" sheet per skin.
+  klein3  FLUX 3 Image Klein, int8 (FLUX Kommunity licence, gated; optional).
+"""
+from __future__ import annotations
+
+import io
+import json
+import os
+import re
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+REPO = Path(__file__).resolve().parents[3]
+SKINS_DIR = REPO / "art" / "skins"
+KITS_DIR = REPO / "art" / "character-sheet"
+DATA_DIR = REPO / "data"
+GEN_DIR = Path(os.environ.get("SKIN_GEN_DIR", str(Path.home() / "skin_gen")))
+COMFY_DIR = GEN_DIR / "ComfyUI"
+VENV_PY = GEN_DIR / "venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+HOST = os.environ.get("SKIN_GEN_HOST", "127.0.0.1")
+PORT = int(os.environ.get("SKIN_GEN_PORT", "8188"))
+BASE = f"http://{HOST}:{PORT}"
+
+
+def settings() -> dict:
+    """What the setup script found and downloaded (skin_gen.json)."""
+    p = GEN_DIR / "skin_gen.json"
+    return json.loads(p.read_text("utf-8-sig")) if p.exists() else {}  # PowerShell 5 writes a BOM
+
+
+MODELS = {
+    "klein2": {
+        "unet": "flux-2-klein-4b-fp8.safetensors",
+        "clip": "qwen_3_4b.safetensors",
+        "clip_type": "flux2",
+        "vae": "flux2-vae.safetensors",
+        "steps": 4,
+    },
+    "qwen": {
+        "unet": "qwen_image_edit_2511_int8_convrot.safetensors",  # or the fp8mixed build: see settings()
+        "clip": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+        "clip_type": "qwen_image",
+        "vae": "qwen_image_vae.safetensors",
+        "lora": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
+        "steps": 4,
+    },
+    "klein3": {
+        "unet": "flux3-image-klein-int8-convrot.safetensors",
+        "clip": "qwen3vl_4b_int8_convrot.safetensors",
+        "clip_type": "flux3",
+        "vae": "flux2-vae.safetensors",
+        "steps": 16,
+    },
+}
+
+
+def model_files(name: str) -> dict:
+    m = dict(MODELS[name])
+    if name == "qwen" and settings().get("qwen_unet"):
+        m["unet"] = settings()["qwen_unet"]
+    return m
+
+
+def model_ready(name: str) -> bool:
+    m = model_files(name)
+    folders = {"unet": "diffusion_models", "clip": "text_encoders", "vae": "vae", "lora": "loras"}
+    return all((COMFY_DIR / "models" / folders[k] / m[k]).exists() for k in folders if k in m)
+
+
+# ---------------------------------------------------------------- the ComfyUI server
+
+class Comfy:
+    """A ComfyUI server: one we start (and stop), or one already running on the port."""
+
+    def __init__(self, extra_args: list[str] | None = None, log_path: Path | None = None):
+        self.extra = extra_args or []
+        self.proc: subprocess.Popen | None = None
+        self.log_path = log_path
+        self.log_file = None
+
+    # -- life
+    def alive(self) -> bool:
+        try:
+            self.get("/system_stats", timeout=3)
+            return True
+        except Exception:
+            return False
+
+    def start(self, timeout: float = 600) -> None:
+        if self.alive():
+            if self.extra:
+                raise RuntimeError(f"A ComfyUI is already running on port {PORT}: close it first (this step starts its own with {self.extra}).")
+            return
+        if not (COMFY_DIR / "main.py").exists():
+            raise RuntimeError(f"ComfyUI isn't installed in {COMFY_DIR}: run setup_skin_gen.ps1 first.")
+        args = [str(VENV_PY), "main.py", "--listen", HOST, "--port", str(PORT), "--disable-auto-launch",
+                "--preview-method", "none", "--reserve-vram", "0.7", *self.extra]
+        if self.log_path:
+            self.log_path.parent.mkdir(parents=True, exist_ok=True)
+            self.log_file = open(self.log_path, "a", encoding="utf-8", errors="replace")
+            self.log_file.write(f"\n===== {time.strftime('%Y-%m-%d %H:%M:%S')} {' '.join(args[1:])}\n")
+            self.log_file.flush()
+        flags = subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0
+        self.proc = subprocess.Popen(args, cwd=COMFY_DIR, stdout=self.log_file or subprocess.DEVNULL,
+                                     stderr=subprocess.STDOUT, creationflags=flags)
+        end = time.time() + timeout
+        while time.time() < end:
+            if self.proc.poll() is not None:
+                raise RuntimeError(f"ComfyUI stopped while starting (exit {self.proc.returncode}); see {self.log_path}")
+            if self.alive():
+                return
+            time.sleep(2)
+        raise RuntimeError("ComfyUI didn't start in time")
+
+    def stop(self) -> None:
+        if self.proc and self.proc.poll() is None:
+            self.proc.terminate()
+            try:
+                self.proc.wait(30)
+            except subprocess.TimeoutExpired:
+                self.proc.kill()
+        self.proc = None
+        if self.log_file:
+            self.log_file.close()
+            self.log_file = None
+
+    def __enter__(self):
+        self.start()
+        return self
+
+    def __exit__(self, *exc):
+        self.stop()
+
+    # -- HTTP
+    def get(self, path: str, timeout: float = 60) -> bytes:
+        with urllib.request.urlopen(BASE + path, timeout=timeout) as r:
+            return r.read()
+
+    def get_json(self, path: str, timeout: float = 60):
+        return json.loads(self.get(path, timeout))
+
+    def post_json(self, path: str, body: dict, timeout: float = 120):
+        req = urllib.request.Request(BASE + path, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.loads(r.read() or b"{}")
+        except urllib.error.HTTPError as e:
+            raise RuntimeError(f"ComfyUI refused {path}: {e.read().decode('utf-8', 'replace')[:3000]}") from None
+
+    def upload(self, img: Image.Image, name: str) -> str:
+        """Upload a picture into ComfyUI's input folder (subfolder skingen); returns the name LoadImage takes."""
+        buf = io.BytesIO()
+        img.save(buf, "PNG")
+        boundary = uuid.uuid4().hex
+        parts = []
+        for key, value in (("subfolder", "skingen"), ("overwrite", "true"), ("type", "input")):
+            parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode())
+        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="image"; filename="{name}"\r\nContent-Type: image/png\r\n\r\n'.encode())
+        parts.append(buf.getvalue())
+        parts.append(f"\r\n--{boundary}--\r\n".encode())
+        req = urllib.request.Request(BASE + "/upload/image", data=b"".join(parts),
+                                     headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+        with urllib.request.urlopen(req, timeout=120) as r:
+            res = json.loads(r.read())
+        return f"{res['subfolder']}/{res['name']}" if res.get("subfolder") else res["name"]
+
+    def vram(self) -> tuple[int, int]:
+        """(total, free) bytes on the first device."""
+        dev = self.get_json("/system_stats", timeout=5)["devices"][0]
+        return int(dev.get("vram_total", 0)), int(dev.get("vram_free", 0))
+
+    def run(self, graph: dict, timeout: float = 7200) -> tuple[list[Image.Image], dict]:
+        """Queue a graph, wait, return its saved images and stats (seconds, peak VRAM in GB)."""
+        res = self.post_json("/prompt", {"prompt": graph, "client_id": uuid.uuid4().hex})
+        if res.get("node_errors"):
+            raise RuntimeError(f"ComfyUI rejected the graph: {json.dumps(res['node_errors'])[:3000]}")
+        pid = res["prompt_id"]
+        start = time.time()
+        peak = [0]
+        stop = threading.Event()
+
+        def watch():  # the lowest free VRAM while it runs
+            while not stop.is_set():
+                try:
+                    total, free = self.vram()
+                    peak[0] = max(peak[0], total - free)
+                except Exception:
+                    pass
+                stop.wait(1.0)
+
+        t = threading.Thread(target=watch, daemon=True)
+        t.start()
+        try:
+            while True:
+                if time.time() - start > timeout:
+                    self.post_json("/interrupt", {})
+                    raise RuntimeError("timed out")
+                if self.proc and self.proc.poll() is not None:
+                    raise RuntimeError("ComfyUI stopped while rendering (out of memory?); see its log")
+                hist = self.get_json(f"/history/{pid}", timeout=30)
+                if pid in hist:
+                    h = hist[pid]
+                    status = h.get("status", {})
+                    if status.get("status_str") == "error":
+                        msgs = [m for m in status.get("messages", []) if m[0] == "execution_error"]
+                        detail = msgs[0][1] if msgs else status
+                        if isinstance(detail, dict):
+                            detail = f"{detail.get('node_type')}: {detail.get('exception_message')}"
+                        raise RuntimeError(f"render failed: {str(detail)[:2000]}")
+                    if status.get("completed", True):
+                        break
+                time.sleep(1.0)
+        finally:
+            stop.set()
+            t.join(2)
+        images = []
+        for node_out in h.get("outputs", {}).values():
+            for im in node_out.get("images", []):
+                q = urllib.parse.urlencode({"filename": im["filename"], "subfolder": im.get("subfolder", ""), "type": im.get("type", "output")})
+                images.append(Image.open(io.BytesIO(self.get(f"/view?{q}"))).convert("RGB"))
+        return images, {"seconds": round(time.time() - start, 1), "peak_vram_gb": round(peak[0] / 2**30, 2)}
+
+
+# ---------------------------------------------------------------- edit graphs (ComfyUI API format)
+
+class Graph:
+    def __init__(self):
+        self.nodes: dict[str, dict] = {}
+
+    def add(self, cls: str, **inputs) -> str:
+        nid = str(len(self.nodes) + 1)
+        self.nodes[nid] = {"class_type": cls, "inputs": inputs}
+        return nid
+
+
+def out(nid: str, slot: int = 0) -> list:
+    return [nid, slot]
+
+
+def graph_klein2(image: str, prompt: str, seed: int, refs: list[str] = (), steps: int = 4, prefix: str = "skingen/klein2") -> dict:
+    """FLUX.2 [klein] 4B edit, as Comfy's template: the sheet and any references as reference latents."""
+    m = model_files("klein2")
+    g = Graph()
+    unet = g.add("UNETLoader", unet_name=m["unet"], weight_dtype="default")
+    clip = g.add("CLIPLoader", clip_name=m["clip"], type=m["clip_type"], device="default")
+    vae = g.add("VAELoader", vae_name=m["vae"])
+    pos = g.add("CLIPTextEncode", clip=out(clip), text=prompt)
+    neg = g.add("ConditioningZeroOut", conditioning=out(pos))
+    src = g.add("LoadImage", image=image)
+    for name in [image, *refs]:
+        img = src if name == image else g.add("LoadImage", image=name)
+        lat = g.add("VAEEncode", pixels=out(img), vae=out(vae))
+        pos = g.add("ReferenceLatent", conditioning=out(pos), latent=out(lat))
+        neg = g.add("ReferenceLatent", conditioning=out(neg), latent=out(lat))
+    size = g.add("GetImageSize", image=out(src))
+    empty = g.add("EmptyFlux2LatentImage", width=out(size, 0), height=out(size, 1), batch_size=1)
+    sigmas = g.add("Flux2Scheduler", steps=steps, width=out(size, 0), height=out(size, 1))
+    sampler = g.add("KSamplerSelect", sampler_name="euler")
+    noise = g.add("RandomNoise", noise_seed=seed)
+    guider = g.add("CFGGuider", model=out(unet), positive=out(pos), negative=out(neg), cfg=1.0)
+    lat = g.add("SamplerCustomAdvanced", noise=out(noise), guider=out(guider), sampler=out(sampler), sigmas=out(sigmas), latent_image=out(empty))
+    dec = g.add("VAEDecode", samples=out(lat), vae=out(vae))
+    g.add("SaveImage", images=out(dec), filename_prefix=prefix)
+    return g.nodes
+
+
+def graph_qwen(image: str, prompt: str, seed: int, refs: list[str] = (), steps: int = 4, prefix: str = "skingen/qwen") -> dict:
+    """Qwen-Image-Edit-2511 with the 4-step Lightning LoRA, as Comfy's template, except that the sheet and
+    references go in as reference latents at full size (the stock encoder node shrinks them to ~1 MP)."""
+    m = model_files("qwen")
+    g = Graph()
+    unet = g.add("UNETLoader", unet_name=m["unet"], weight_dtype="default")
+    model = g.add("ModelSamplingAuraFlow", model=out(unet), shift=3.1)
+    model = g.add("CFGNorm", model=out(model), strength=1.0)
+    model = g.add("LoraLoaderModelOnly", model=out(model), lora_name=m["lora"], strength_model=1.0)
+    clip = g.add("CLIPLoader", clip_name=m["clip"], type=m["clip_type"], device="default")
+    vae = g.add("VAELoader", vae_name=m["vae"])
+    src = g.add("LoadImage", image=image)
+    ref_imgs = [g.add("LoadImage", image=r) for r in refs]
+    enc = {"clip": out(clip), "prompt": prompt, "image1": out(src)}  # no VAE: vision tokens only
+    for i, r in enumerate(ref_imgs[:2]):
+        enc[f"image{i + 2}"] = out(r)
+    pos = g.add("TextEncodeQwenImageEditPlus", **enc)
+    neg = g.add("ConditioningZeroOut", conditioning=out(pos))
+    src_lat = None
+    for img in [src, *ref_imgs]:
+        lat = g.add("VAEEncode", pixels=out(img), vae=out(vae))
+        src_lat = src_lat or lat
+        pos = g.add("ReferenceLatent", conditioning=out(pos), latent=out(lat))
+        neg = g.add("ReferenceLatent", conditioning=out(neg), latent=out(lat))
+    pos = g.add("FluxKontextMultiReferenceLatentMethod", conditioning=out(pos), reference_latents_method="index_timestep_zero")
+    neg = g.add("FluxKontextMultiReferenceLatentMethod", conditioning=out(neg), reference_latents_method="index_timestep_zero")
+    ks = g.add("KSampler", model=out(model), seed=seed, steps=steps, cfg=1.0, sampler_name="euler", scheduler="simple",
+               positive=out(pos), negative=out(neg), latent_image=out(src_lat), denoise=1.0)
+    dec = g.add("VAEDecode", samples=out(ks), vae=out(vae))
+    g.add("SaveImage", images=out(dec), filename_prefix=prefix)
+    return g.nodes
+
+
+def graph_klein3(image: str, prompt: str, seed: int, refs: list[str] = (), steps: int = 16, prefix: str = "skingen/klein3") -> dict:
+    """FLUX 3 Image Klein (distilled) edit, as BFL's template, references kept at full size."""
+    m = model_files("klein3")
+    g = Graph()
+    unet = g.add("UNETLoader", unet_name=m["unet"], weight_dtype="default")
+    clip = g.add("CLIPLoader", clip_name=m["clip"], type=m["clip_type"], device="default")
+    vae = g.add("VAELoader", vae_name=m["vae"])
+    pos = g.add("CLIPTextEncode", clip=out(clip), text=prompt)
+    neg = g.add("ConditioningZeroOut", conditioning=out(pos))
+    ref = {"positive": out(pos), "negative": out(neg), "vae": out(vae), "resolution": "keep resolution"}
+    for i, name in enumerate([image, *refs]):
+        ref[f"images.image{i}"] = out(g.add("LoadImage", image=name))
+    rml = g.add("ReferenceMultiLatent", **ref)
+    ks = g.add("KSampler", model=out(unet), seed=seed, steps=steps, cfg=1.0, sampler_name="euler", scheduler="simple",
+               positive=out(rml, 0), negative=out(rml, 1), latent_image=out(rml, 2), denoise=1.0)
+    dec = g.add("VAEDecode", samples=out(ks), vae=out(vae))
+    g.add("SaveImage", images=out(dec), filename_prefix=prefix)
+    return g.nodes
+
+
+GRAPHS = {"klein2": graph_klein2, "qwen": graph_qwen, "klein3": graph_klein3}
+
+
+# ---------------------------------------------------------------- sheets, skins and prompts
+
+def skin_folder(skin_id: str) -> Path:
+    hits = sorted(SKINS_DIR.glob(f"{skin_id}_*"))
+    if not hits:
+        raise FileNotFoundError(f"no export folder for {skin_id} in {SKINS_DIR} (npm run skins:export {skin_id})")
+    return hits[0]
+
+
+def sheets_of(skin_id: str) -> list[str]:
+    d = skin_folder(skin_id)
+    return sorted(p.stem for p in d.glob(f"{skin_id}_*.png") if not p.stem.endswith("_guide"))
+
+
+def layout_of(sheet: str) -> dict:
+    """The sheet's kit layout; `cells` lists every frame square ({x, y, facing, anim, i}, `size` px wide)."""
+    lay = json.loads((KITS_DIR / sheet / "layout.json").read_text("utf-8"))
+    lay["cells"] = lay.get("cells") or lay["frames"]
+    return lay
+
+
+def skin_data(skin_id: str) -> dict:
+    return json.loads((DATA_DIR / "skins.json").read_text("utf-8"))[skin_id]
+
+
+def sheet_prompt_parts(skin_id: str, sheet: str) -> dict:
+    """The character line and the skin's re-skin line for this sheet, from the skin's PROMPTS.md."""
+    text = (skin_folder(skin_id) / "PROMPTS.md").read_text("utf-8")
+    m = re.search(rf"## {re.escape(sheet)}\.png\s+```(.*?)```", text, re.S)
+    if not m:
+        raise KeyError(f"{sheet} isn't in PROMPTS.md")
+    block = " ".join(m.group(1).split())
+    char = re.search(r"The character: (.*?)\. Re-skin", block)
+    reskin = re.search(r"(Re-skin this character as .*?so it still reads as the same class\.)", block)
+    if not reskin:
+        raise KeyError(f"no re-skin line for {sheet}")
+    return {"character": char.group(1) if char else "", "reskin": reskin.group(1)}
+
+
+def edit_prompt(model: str, skin_id: str, sheet: str, anchored: bool) -> str:
+    p = sheet_prompt_parts(skin_id, sheet)
+    sheet_ref = {"klein3": "<ref_image_0>", "qwen": "Picture 1"}.get(model, "the first image")
+    anchor_ref = {"klein3": "<ref_image_1>", "qwen": "Picture 2"}.get(model, "the second image")
+    parts = [
+        f"Edit {sheet_ref}: a sprite sheet of small animation frames of one character for a dark-fantasy action RPG, "
+        "painterly and gritty like Diablo II, lit from the upper left.",
+        f"The character is {p['character']}." if p["character"] else "",
+        p["reskin"],
+        "Keep every frame exactly where it is, with the same pose, outline, size and position in every square, "
+        "the same pure black background and the same gaps between squares. Apply the new look identically in every frame.",
+    ]
+    if anchored:
+        parts.append(f"{anchor_ref} shows this same skin already finished on another sprite sheet of the same character: "
+                     "copy its colours, materials and details exactly.")
+    return " ".join(x for x in parts if x)
+
+
+# ---------------------------------------------------------------- tiles (the "quarters" mode)
+
+def tile_boxes(layout: dict, cols: int = 2, rows: int = 2) -> list[tuple[int, int, int, int]]:
+    """Split a sheet into cols x rows boxes along the gaps between frame squares, so no frame is cut."""
+    size = layout["size"]
+    W, H = layout["width"], layout["height"]
+    xs = sorted({c["x"] for c in layout["cells"]})
+    ys = sorted({c["y"] for c in layout["cells"]})
+
+    def cuts(starts: list[int], total: int, n: int) -> list[int]:
+        gaps = [(a + size + b) // 2 for a, b in zip(starts, starts[1:]) if b >= a + size]
+        out = [0]
+        for k in range(1, n):
+            want = total * k / n
+            out.append(min(gaps, key=lambda g: abs(g - want)) if gaps else int(want))
+        return out + [total]
+
+    cx, cy = cuts(xs, W, cols), cuts(ys, H, rows)
+    return [(cx[i], cy[j], cx[i + 1], cy[j + 1]) for j in range(rows) for i in range(cols)]
+
+
+def pad16(img: Image.Image) -> Image.Image:
+    w, h = img.size
+    W, H = -(-w // 16) * 16, -(-h // 16) * 16
+    if (W, H) == (w, h):
+        return img
+    canvas = Image.new("RGB", (W, H), (0, 0, 0))
+    canvas.paste(img, (0, 0))
+    return canvas
+
+
+# ---------------------------------------------------------------- guards
+
+BLACK = 20  # a pixel is background when no channel is above this
+
+
+def figure_mask(img: Image.Image) -> np.ndarray:
+    a = np.asarray(img.convert("RGB"), dtype=np.int16)
+    return a.max(axis=2) > BLACK
+
+
+def dilate(mask: np.ndarray, r: int) -> np.ndarray:
+    out = mask.copy()
+    for _ in range(r):
+        m = out.copy()
+        m[1:, :] |= out[:-1, :]
+        m[:-1, :] |= out[1:, :]
+        m[:, 1:] |= out[:, :-1]
+        m[:, :-1] |= out[:, 1:]
+        out = m
+    return out
+
+
+def lock_to_outline(render: Image.Image, original: Image.Image, radius: int = 2) -> Image.Image:
+    """Keep the render only inside the original figure (grown by `radius` px); pure black elsewhere."""
+    render = render.convert("RGB").resize(original.size, Image.LANCZOS) if render.size != original.size else render.convert("RGB")
+    keep = dilate(figure_mask(original), radius)
+    a = np.asarray(render).copy()
+    a[~keep] = 0
+    return Image.fromarray(a)
+
+
+def _hex(c: str) -> tuple[int, int, int]:
+    c = c.lstrip("#")
+    return tuple(int(c[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def score(render: Image.Image, original: Image.Image, layout: dict, palette: list[str]) -> dict:
+    """How well a render kept the frames (outline overlap, edges) and how far it moved toward the skin's colours."""
+    render = render.convert("RGB")
+    if render.size != original.size:
+        render = render.resize(original.size, Image.LANCZOS)
+    o = np.asarray(original.convert("RGB"), dtype=np.float32)
+    r = np.asarray(render, dtype=np.float32)
+    om, rm = figure_mask(original), figure_mask(render)
+    og, rg = o.mean(axis=2), r.mean(axis=2)
+
+    def grad(g):
+        gy, gx = np.gradient(g)
+        return np.hypot(gx, gy)
+
+    oe, re_ = grad(og), grad(rg)
+    pal = np.array([_hex(c) for c in palette], dtype=np.float32) if palette else None
+    cells = []
+    for c in layout["cells"]:
+        x, y, s = c["x"], c["y"], layout["size"]
+        a, b = om[y:y + s, x:x + s], rm[y:y + s, x:x + s]
+        union = (a | b).sum()
+        iou = float((a & b).sum() / union) if union else 1.0
+        zone = dilate(a, 2)
+        e1, e2 = oe[y:y + s, x:x + s][zone], re_[y:y + s, x:x + s][zone]
+        edge = float(np.corrcoef(e1, e2)[0, 1]) if e1.size > 10 and e1.std() > 0 and e2.std() > 0 else 0.0
+        change = float(np.abs(o[y:y + s, x:x + s][a] - r[y:y + s, x:x + s][a]).mean()) if a.any() else 0.0
+        cells.append({"i": len(cells), "anim": c.get("anim"), "facing": c.get("facing"), "iou": round(iou, 3),
+                      "edge": round(edge, 3), "change": round(change, 1)})
+    fig = om
+    palette_gain = None
+    if pal is not None and fig.any():
+        def mean_dist(px):
+            d = np.sqrt(((px[:, None, :] - pal[None, :, :]) ** 2).sum(axis=2)).min(axis=1)
+            return float(d.mean())
+        sample = np.flatnonzero(fig.ravel())[:: max(1, fig.sum() // 20000)]
+        do = mean_dist(o.reshape(-1, 3)[sample])
+        dr = mean_dist(r.reshape(-1, 3)[sample])
+        palette_gain = round(1 - dr / do, 3) if do else None
+    flagged = [c["i"] for c in cells if c["iou"] < 0.8 or c["edge"] < 0.45]
+    mean = lambda k: round(float(np.mean([c[k] for c in cells])), 3)
+    blank = float(r[fig].mean()) < 8 if fig.any() else True
+    return {
+        "iou": mean("iou"), "edge": mean("edge"), "change": mean("change"), "palette_gain": palette_gain,
+        "flagged": flagged, "blank": blank, "cells": cells,
+    }
+
+
+def colour_match(img: Image.Image, anchor: Image.Image) -> Image.Image:
+    """Pull a render's figure colours toward an anchor's (per-channel histogram matching on figure pixels)."""
+    a = np.asarray(img.convert("RGB")).copy()
+    b = np.asarray(anchor.convert("RGB"))
+    ma, mb = figure_mask(img), figure_mask(anchor)
+    if not ma.any() or not mb.any():
+        return img
+    for ch in range(3):
+        src, ref = a[..., ch][ma], b[..., ch][mb]
+        s_vals, s_idx, s_counts = np.unique(src, return_inverse=True, return_counts=True)
+        r_vals, r_counts = np.unique(ref, return_counts=True)
+        s_q = np.cumsum(s_counts) / src.size
+        r_q = np.cumsum(r_counts) / ref.size
+        mapped = np.interp(s_q, r_q, r_vals)
+        chan = a[..., ch]
+        chan[ma] = np.round(mapped[s_idx]).astype(np.uint8)
+    return Image.fromarray(a)

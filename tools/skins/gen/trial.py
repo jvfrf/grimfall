@@ -1,0 +1,257 @@
+"""
+Skin generator trial: which model and settings work on this PC, and how fast.
+
+Renders a few sheets of one skin (the Bloodforged Reaver by default) several ways, guards and scores
+every render, times it, and writes a side-by-side page: art/skins/_trial/report.html.
+
+    run_trial.bat                    (or: <skin_gen>\\venv\\Scripts\\python.exe tools\\skins\\gen\\trial.py)
+    ... trial.py --only k2_whole     only the jobs whose id starts with this
+    ... trial.py --fresh             forget earlier results and render everything again
+    ... trial.py --skip-fp32         leave out the slow full-precision comparison
+
+Finished jobs are kept in results.json, so a stopped trial picks up where it left off.
+"""
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import re
+import sys
+import time
+import traceback
+from pathlib import Path
+
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import skingen as sg  # noqa: E402
+
+OUT = sg.SKINS_DIR / "_trial"
+SEED = 1001
+
+
+def plan(skin: str) -> list[dict]:
+    sheets = sg.sheets_of(skin)
+
+    def pick(*want: str) -> str:
+        for w in want:
+            name = f"{skin}_{w}"
+            if name in sheets:
+                return name
+        return sheets[0]
+
+    cls = sg.skin_data(skin)["class"]
+    anchor = pick(f"{cls}_medium")
+    other = pick(f"{cls}_heavy_great_axe", f"{cls}_heavy_dagger", f"{cls}_heavy")
+    camp = pick(f"{cls}_light_camp", f"{cls}_medium_camp")
+    jobs = [
+        # FLUX.2 [klein] 4B, the bulk renderer
+        dict(id=f"k2_whole__{anchor}", model="klein2", sheet=anchor, mode="whole", steps=4, label="FLUX.2 klein 4B, whole sheet, 4 steps"),
+        dict(id=f"k2_whole__{other}", model="klein2", sheet=other, mode="whole", steps=4, label="FLUX.2 klein 4B, whole sheet"),
+        dict(id=f"k2_whole__{camp}", model="klein2", sheet=camp, mode="whole", steps=4, label="FLUX.2 klein 4B, whole sheet"),
+        dict(id=f"k2_8steps__{anchor}", model="klein2", sheet=anchor, mode="whole", steps=8, label="FLUX.2 klein 4B, whole sheet, 8 steps"),
+        dict(id=f"k2_tiles__{anchor}", model="klein2", sheet=anchor, mode="tiles", steps=4, label="FLUX.2 klein 4B, quarters at 2x"),
+        # Qwen-Image-Edit-2511, the anchor renderer
+        dict(id=f"qwen_whole__{anchor}", model="qwen", sheet=anchor, mode="whole", steps=4, label="Qwen-Image-Edit-2511, whole sheet (anchor)"),
+        # FLUX.2 [klein] 4B matching the anchor
+        dict(id=f"k2_anchor__{other}", model="klein2", sheet=other, mode="whole", steps=4, anchor=anchor, label="FLUX.2 klein 4B + anchor"),
+        dict(id=f"k2_anchor__{camp}", model="klein2", sheet=camp, mode="whole", steps=4, anchor=anchor, label="FLUX.2 klein 4B + anchor"),
+        # FLUX 3 Image Klein (optional download)
+        dict(id=f"k3_whole__{anchor}", model="klein3", sheet=anchor, mode="whole", steps=16, label="FLUX 3 Image Klein, whole sheet"),
+        dict(id=f"k3_anchor__{other}", model="klein3", sheet=other, mode="whole", steps=16, anchor=anchor, label="FLUX 3 Image Klein + anchor"),
+        # precision: the same render in full fp32 (ComfyUI restarted with --force-fp32)
+        dict(id=f"k2_fp32__{anchor}", model="klein2", sheet=anchor, mode="whole", steps=4, server="fp32", label="FLUX.2 klein 4B, forced fp32"),
+    ]
+    for j in jobs:
+        j.setdefault("server", "default")
+        j.setdefault("anchor", None)
+        j["skin"] = skin
+    return jobs
+
+
+def anchor_image(results: dict, skin: str, sheet: str) -> tuple[Image.Image | None, str | None]:
+    """The best finished render of the anchor sheet: Qwen's if it worked, else FLUX.2's."""
+    for jid in (f"qwen_whole__{sheet}", f"k2_whole__{sheet}"):
+        r = results.get(jid)
+        if r and not r.get("error") and (OUT / f"{jid}.png").exists():
+            return Image.open(OUT / f"{jid}.png").convert("RGB"), jid
+    return None, None
+
+
+def render(comfy: sg.Comfy, job: dict, results: dict) -> dict:
+    skin, sheet = job["skin"], job["sheet"]
+    original = Image.open(sg.skin_folder(skin) / f"{sheet}.png").convert("RGB")
+    layout = sg.layout_of(sheet)
+    refs, ref_from = [], None
+    if job["anchor"]:
+        img, ref_from = anchor_image(results, skin, job["anchor"])
+        if img is None:
+            raise RuntimeError("no anchor render to use yet")
+        refs = [comfy.upload(img, f"anchor_{job['anchor']}.png")]
+    prompt = sg.edit_prompt(job["model"], skin, sheet, anchored=bool(refs))
+    build = sg.GRAPHS[job["model"]]
+    seconds, peak = 0.0, 0.0
+    if job["mode"] == "whole":
+        name = comfy.upload(original, f"{sheet}.png")
+        imgs, stats = comfy.run(build(name, prompt, SEED, refs, job["steps"], prefix=f"skingen/{job['id']}"))
+        raw = imgs[0]
+        seconds, peak = stats["seconds"], stats["peak_vram_gb"]
+    else:  # quarters: cut along the gaps between frames, render each at 2x, put them back
+        raw = Image.new("RGB", original.size, (0, 0, 0))
+        for k, box in enumerate(sg.tile_boxes(layout)):
+            tile = original.crop(box)
+            w, h = tile.size
+            big = sg.pad16(tile.resize((w * 2, h * 2), Image.NEAREST))
+            name = comfy.upload(big, f"{sheet}_t{k}.png")
+            imgs, stats = comfy.run(build(name, prompt, SEED + k, refs, job["steps"], prefix=f"skingen/{job['id']}_t{k}"))
+            back = imgs[0].crop((0, 0, w * 2, h * 2)).resize((w, h), Image.LANCZOS)
+            raw.paste(back, box[:2])
+            seconds += stats["seconds"]
+            peak = max(peak, stats["peak_vram_gb"])
+    raw.save(OUT / f"{job['id']}_raw.png")
+    locked = sg.lock_to_outline(raw, original, radius=2)
+    locked.save(OUT / f"{job['id']}.png")
+    sc = sg.score(raw, original, layout, sg.skin_data(skin).get("palette", []))
+    zoom(locked, layout).save(OUT / "zoom" / f"{job['id']}.png")
+    return {"seconds": round(seconds, 1), "peak_vram_gb": peak, "anchor_from": ref_from, "prompt": prompt,
+            **{k: v for k, v in sc.items() if k != "cells"}, "cells": sc["cells"]}
+
+
+def zoom(img: Image.Image, layout: dict) -> Image.Image:
+    """The first four idle frames facing the viewer, at 3x, for judging detail."""
+    cells = layout["cells"]
+    facings = list(dict.fromkeys(c.get("facing") for c in cells))
+    front = [c for c in cells if c.get("facing") == facings[-1] and c.get("anim") == "idle"][:4] or cells[:4]
+    s = layout["size"]
+    x0, y0 = min(c["x"] for c in front), min(c["y"] for c in front)
+    x1, y1 = max(c["x"] for c in front) + s, max(c["y"] for c in front) + s
+    crop = img.crop((x0, y0, x1, y1))
+    return crop.resize((crop.width * 3, crop.height * 3), Image.NEAREST)
+
+
+def precision_notes(log: Path) -> list[str]:
+    if not log.exists():
+        return []
+    lines = log.read_text("utf-8", "replace").splitlines()
+    keep = [l.strip() for l in lines if re.search(r"model weight dtype|manual cast|Device:|pytorch version|Total VRAM|loaded completely|loaded partially", l)]
+    return list(dict.fromkeys(keep))[-20:]
+
+
+def report(jobs: list[dict], results: dict, meta: dict) -> None:
+    def esc(s) -> str:
+        return html.escape(str(s))
+
+    def cell(r: dict | None) -> str:
+        if not r:
+            return "<td colspan=8 class=muted>not run</td>"
+        if r.get("error"):
+            return f"<td colspan=8 class=err>{esc(r['error'])[:400]}</td>"
+        pg = r.get("palette_gain")
+        return (f"<td>{r['seconds']}</td><td>{r['peak_vram_gb']}</td><td>{r['iou']}</td><td>{r['edge']}</td>"
+                f"<td>{r['change']}</td><td>{'' if pg is None else pg}</td><td>{len(r['flagged'])}</td>"
+                f"<td>{'BLANK' if r.get('blank') else ''}</td>")
+
+    rows = "".join(f"<tr><td>{esc(j['label'])}</td><td>{esc(j['sheet'])}</td>{cell(results.get(j['id']))}</tr>" for j in jobs)
+    by_sheet: dict[str, list[dict]] = {}
+    for j in jobs:
+        by_sheet.setdefault(j["sheet"], []).append(j)
+    sections = []
+    for sheet, js in by_sheet.items():
+        skin = js[0]["skin"]
+        orig_zoom = OUT / "zoom" / f"original__{sheet}.png"
+        if not orig_zoom.exists():
+            zoom(Image.open(sg.skin_folder(skin) / f"{sheet}.png").convert("RGB"), sg.layout_of(sheet)).save(orig_zoom)
+        cards = [f"<figure><a href='../{sg.skin_folder(skin).name}/{sheet}.png'><img src='zoom/original__{sheet}.png'></a><figcaption>Original</figcaption></figure>"]
+        for j in js:
+            r = results.get(j["id"])
+            if r and not r.get("error"):
+                cards.append(f"<figure><a href='{j['id']}.png'><img src='zoom/{j['id']}.png'></a>"
+                             f"<figcaption>{esc(j['label'])}<br>{r['seconds']} s · outline {r['iou']} · edges {r['edge']}"
+                             f"{' · anchor: ' + esc(r['anchor_from']) if r.get('anchor_from') else ''}"
+                             f" · <a href='{j['id']}_raw.png'>raw</a></figcaption></figure>")
+        sections.append(f"<h2>{esc(sheet)}</h2><div class=cards>{''.join(cards)}</div>")
+    k2 = [r["seconds"] for j, r in ((j, results.get(j["id"])) for j in jobs)
+          if r and not r.get("error") and j["model"] == "klein2" and j["mode"] == "whole" and j["server"] == "default"]
+    est = ""
+    if k2:
+        per = sum(k2) / len(k2)
+        est = (f"<p>FLUX.2 klein, whole sheet: <b>{per:.0f} s per sheet</b> on average. All 594 sheets with 2 takes each "
+               f"would take about <b>{594 * 2 * per / 3600:.1f} hours</b> of rendering.</p>")
+    notes = "".join(f"<li><code>{esc(n)}</code></li>" for n in meta.get("precision", []))
+    page = f"""<!DOCTYPE html><html><head><meta charset=utf-8><title>Skin generator trial</title><style>
+body{{background:#14110e;color:#e4d8c0;font:14px/1.45 system-ui,sans-serif;margin:24px}}
+h1,h2{{font-family:Georgia,serif;color:#e8c060;font-weight:normal}} a{{color:#d9b56a}}
+table{{border-collapse:collapse;margin:12px 0}} td,th{{border:1px solid #3a2e22;padding:4px 8px;text-align:left}}
+th{{color:#e8c060;font-weight:normal}} .err{{color:#e08a6a}} .muted{{color:#887a66}}
+.cards{{display:flex;flex-wrap:wrap;gap:14px}} figure{{margin:0;background:#0b0907;border:1px solid #3a2e22;padding:6px}}
+figure img{{display:block;image-rendering:pixelated;max-width:620px}} figcaption{{font-size:12px;color:#b8a888;max-width:620px;margin-top:4px}}
+</style></head><body><h1>Skin generator trial: {esc(meta.get('skin'))}</h1>
+<p>{esc(meta.get('device', ''))} · updated {esc(time.strftime('%Y-%m-%d %H:%M'))}</p>{est}
+<p class=muted>Outline: how much each frame's shape overlaps the original (1 = identical). Edges: how closely the inner lines
+follow the original (1 = same). Change: how much the colours moved (0 = nothing happened). Palette gain: how much closer to the
+skin's colours (above 0 = closer). Flagged: frames below 0.8 outline or 0.45 edges. Pictures are the first idle frames facing the
+viewer at 3x; click one for the whole sheet (cut to the original outline) or "raw" for what the model drew.</p>
+<table><tr><th>Variant</th><th>Sheet</th><th>Seconds</th><th>Peak VRAM GB</th><th>Outline</th><th>Edges</th><th>Change</th><th>Palette gain</th><th>Flagged</th><th></th></tr>{rows}</table>
+{''.join(sections)}
+<h2>What ComfyUI used</h2><ul>{notes}</ul></body></html>"""
+    (OUT / "report.html").write_text(page, "utf-8")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--skin", default="skin_000")
+    ap.add_argument("--only", default="")
+    ap.add_argument("--fresh", action="store_true")
+    ap.add_argument("--skip-fp32", action="store_true")
+    args = ap.parse_args()
+
+    (OUT / "zoom").mkdir(parents=True, exist_ok=True)
+    res_path = OUT / "results.json"
+    data = json.loads(res_path.read_text("utf-8")) if res_path.exists() and not args.fresh else {}
+    results, meta = data.get("results", {}), data.get("meta", {})
+    meta["skin"] = args.skin
+    jobs = plan(args.skin)
+    if args.only:
+        jobs = [j for j in jobs if j["id"].startswith(args.only)]
+    if args.skip_fp32:
+        jobs = [j for j in jobs if j["server"] != "fp32"]
+
+    def save():
+        res_path.write_text(json.dumps({"meta": meta, "results": results}, indent=1), "utf-8")
+        report(plan(args.skin), results, meta)
+
+    log = OUT / "comfy_log.txt"
+    for server, extra in (("default", []), ("fp32", ["--force-fp32"])):
+        todo = [j for j in jobs if j["server"] == server and not (results.get(j["id"]) and not results[j["id"]].get("error"))]
+        todo = [j for j in todo if sg.model_ready(j["model"]) or not print(f"skip {j['id']}: {j['model']} isn't downloaded")]
+        if not todo:
+            continue
+        print(f"\nStarting ComfyUI ({server})...")
+        comfy = sg.Comfy(extra, log_path=log)
+        try:
+            comfy.start()
+            stats = comfy.get_json("/system_stats")
+            dev = stats["devices"][0]
+            meta["device"] = f"{dev['name']} · {dev['vram_total'] / 2**30:.1f} GB · torch {stats['system'].get('pytorch_version')}"
+            for n, j in enumerate(todo, 1):
+                print(f"[{n}/{len(todo)}] {j['id']} ...", flush=True)
+                try:
+                    results[j["id"]] = render(comfy, j, results)
+                    r = results[j["id"]]
+                    print(f"    {r['seconds']} s, peak {r['peak_vram_gb']} GB, outline {r['iou']}, edges {r['edge']}, change {r['change']}, flagged {len(r['flagged'])}")
+                except Exception as e:  # keep going: one failure shouldn't end the trial
+                    results[j["id"]] = {"error": f"{type(e).__name__}: {e}"}
+                    print(f"    FAILED: {e}")
+                    traceback.print_exc(limit=1)
+                meta["precision"] = precision_notes(log)
+                save()
+        finally:
+            comfy.stop()
+    meta["precision"] = precision_notes(log)
+    save()
+    print(f"\nDone. Open {OUT / 'report.html'}")
+
+
+if __name__ == "__main__":
+    main()
