@@ -86,10 +86,10 @@ def plan(skin: str) -> list[dict]:
         dict(id=f"k2_same70__{other}", model="klein2", sheet=other, mode="frames", group=12, target=300, steps=10, denoise=0.7, card="match", cardonly=True, precolour="facing", tiled=True, label="FLUX.2 klein, pre-coloured per facing, 70%, same noise per frame"),
         # round 7: each frame its own picture in a batch (a grid with one noise breaks FLUX.2), every frame of every group
         # starting from the same noise; pre-coloured per facing, card only
-        dict(id=f"k2_batch60__{anchor}", model="klein2", sheet=anchor, mode="batch", group=12, target=380, steps=10, denoise=0.6, card="match", cardonly=True, precolour="facing", same_noise=True, label="FLUX.2 klein, batch, same noise, 60%"),
-        dict(id=f"k2_batch70__{anchor}", model="klein2", sheet=anchor, mode="batch", group=12, target=380, steps=10, denoise=0.7, card="match", cardonly=True, precolour="facing", same_noise=True, label="FLUX.2 klein, batch, same noise, 70%"),
-        dict(id=f"k2_batchrand70__{anchor}", model="klein2", sheet=anchor, mode="batch", group=12, target=380, steps=10, denoise=0.7, card="match", cardonly=True, precolour="facing", same_noise=False, label="FLUX.2 klein, batch, random noise, 70%"),
-        dict(id=f"k2_batch70__{other}", model="klein2", sheet=other, mode="batch", group=12, target=380, steps=10, denoise=0.7, card="match", cardonly=True, precolour="facing", same_noise=True, label="FLUX.2 klein, batch, same noise, 70%"),
+        dict(id=f"k2_batch60__{anchor}", model="klein2", sheet=anchor, mode="batch", group=8, target=380, steps=10, denoise=0.6, card="match", cardonly=True, card_h=480, precolour="facing", same_noise=True, label="FLUX.2 klein, batch, same noise, 60%"),
+        dict(id=f"k2_batch70__{anchor}", model="klein2", sheet=anchor, mode="batch", group=8, target=380, steps=10, denoise=0.7, card="match", cardonly=True, card_h=480, precolour="facing", same_noise=True, label="FLUX.2 klein, batch, same noise, 70%"),
+        dict(id=f"k2_batchrand70__{anchor}", model="klein2", sheet=anchor, mode="batch", group=8, target=380, steps=10, denoise=0.7, card="match", cardonly=True, card_h=480, precolour="facing", same_noise=False, label="FLUX.2 klein, batch, random noise, 70%"),
+        dict(id=f"k2_batch70__{other}", model="klein2", sheet=other, mode="batch", group=8, target=380, steps=10, denoise=0.7, card="match", cardonly=True, card_h=480, precolour="facing", same_noise=True, label="FLUX.2 klein, batch, same noise, 70%"),
         # precision: the same render in full fp32 (ComfyUI restarted with --force-fp32)
         dict(id=f"k2_fp32__{anchor}", model="klein2", sheet=anchor, mode="whole", steps=4, server="fp32", label="FLUX.2 klein 4B, forced fp32"),
     ]
@@ -102,6 +102,7 @@ def plan(skin: str) -> list[dict]:
         j.setdefault("precolour", False)
         j.setdefault("tiled", False)
         j.setdefault("same_noise", False)
+        j.setdefault("card_h", 640)
         j["skin"] = skin
     return jobs
 
@@ -134,7 +135,7 @@ def render(comfy: sg.Comfy, job: dict, results: dict) -> dict:
                       anchor=None, card=None, denoise=1.0, cardonly=False, precolour=False, tiled=False, same_noise=False, server="default", label="FLUX.2 klein 4B, whole sheet")
             results[cj["id"]] = render(comfy, cj, results)
         camp_render = Image.open(src).convert("RGB")
-        card = sg.card_from(camp_render, sg.layout_of(camp))
+        card = sg.card_from(camp_render, sg.layout_of(camp), height=job["card_h"])
         card.save(OUT / f"card__{camp}.png")
         refs = [comfy.upload(card, f"card_{camp}.png")]
         ref_from = f"card from k2_whole__{camp}"
