@@ -60,12 +60,19 @@ def plan(skin: str) -> list[dict]:
         # FLUX 3 Image Klein (optional download)
         dict(id=f"k3_whole__{anchor}", model="klein3", sheet=anchor, mode="whole", steps=16, label="FLUX 3 Image Klein, whole sheet"),
         dict(id=f"k3_anchor__{other}", model="klein3", sheet=other, mode="whole", steps=16, anchor=anchor, label="FLUX 3 Image Klein + anchor"),
+        # round 2: frame groups scaled up (camp-sized figures), with one big figure from the camp render as the look reference
+        dict(id=f"k2_frames12__{anchor}", model="klein2", sheet=anchor, mode="frames", group=12, target=300, steps=4, label="FLUX.2 klein, groups of 12, figures ~300 px"),
+        dict(id=f"k2_frames12_card__{anchor}", model="klein2", sheet=anchor, mode="frames", group=12, target=300, steps=4, card=camp, label="FLUX.2 klein, groups of 12, ~300 px + look card"),
+        dict(id=f"k2_frames6_card__{anchor}", model="klein2", sheet=anchor, mode="frames", group=6, target=420, steps=4, card=camp, label="FLUX.2 klein, groups of 6, ~420 px + look card"),
+        dict(id=f"k2_frames12_card__{other}", model="klein2", sheet=other, mode="frames", group=12, target=300, steps=4, card=camp, label="FLUX.2 klein, groups of 12, ~300 px + look card"),
+        dict(id=f"qwen_frames12_card__{anchor}", model="qwen", sheet=anchor, mode="frames", group=12, target=300, steps=4, card=camp, label="Qwen-Image-Edit, groups of 12, ~300 px + look card"),
         # precision: the same render in full fp32 (ComfyUI restarted with --force-fp32)
         dict(id=f"k2_fp32__{anchor}", model="klein2", sheet=anchor, mode="whole", steps=4, server="fp32", label="FLUX.2 klein 4B, forced fp32"),
     ]
     for j in jobs:
         j.setdefault("server", "default")
         j.setdefault("anchor", None)
+        j.setdefault("card", None)
         j["skin"] = skin
     return jobs
 
@@ -89,7 +96,15 @@ def render(comfy: sg.Comfy, job: dict, results: dict) -> dict:
         if img is None:
             raise RuntimeError("no anchor render to use yet")
         refs = [comfy.upload(img, f"anchor_{job['anchor']}.png")]
-    prompt = sg.edit_prompt(job["model"], skin, sheet, anchored=bool(refs))
+    if job["card"]:
+        src = OUT / f"k2_whole__{job['card']}.png"
+        if not src.exists():
+            raise RuntimeError(f"no render of {job['card']} to take the look card from yet")
+        card = sg.card_from(Image.open(src).convert("RGB"), sg.layout_of(job["card"]))
+        card.save(OUT / f"card__{job['card']}.png")
+        refs = [comfy.upload(card, f"card_{job['card']}.png")]
+        ref_from = f"card from k2_whole__{job['card']}"
+    prompt = sg.edit_prompt(job["model"], skin, sheet, anchored=bool(refs), frames=job["mode"] == "frames")
     build = sg.GRAPHS[job["model"]]
     seconds, peak = 0.0, 0.0
     if job["mode"] == "whole":
@@ -97,6 +112,20 @@ def render(comfy: sg.Comfy, job: dict, results: dict) -> dict:
         imgs, stats = comfy.run(build(name, prompt, SEED, refs, job["steps"], prefix=f"skingen/{job['id']}"))
         raw = imgs[0]
         seconds, peak = stats["seconds"], stats["peak_vram_gb"]
+    elif job["mode"] == "frames":  # groups of frames of one facing, scaled up, rendered, shrunk back
+        raw = Image.new("RGB", original.size, (0, 0, 0))
+        for k, cells in enumerate(sg.frame_groups(layout, job["group"])):
+            packed, packing = sg.pack_frames(original, layout, cells, job["target"])
+            if k == 0:
+                packed.save(OUT / f"{job['id']}_group0_in.png")
+            name = comfy.upload(packed, f"{sheet}_g{k}.png")
+            imgs, stats = comfy.run(build(name, prompt, SEED + k, refs, job["steps"], prefix=f"skingen/{job['id']}_g{k}"))
+            if k == 0:
+                imgs[0].save(OUT / f"{job['id']}_group0_out.png")
+            sg.unpack_frames(imgs[0], raw, layout, packing)
+            seconds += stats["seconds"]
+            peak = max(peak, stats["peak_vram_gb"])
+            print(f"      group {k + 1}: {len(cells)} frames at {packing['scale']}x, {packed.width}x{packed.height}, {stats['seconds']} s", flush=True)
     else:  # quarters: cut along the gaps between frames, render each at 2x, put them back
         raw = Image.new("RGB", original.size, (0, 0, 0))
         for k, box in enumerate(sg.tile_boxes(layout)):
@@ -173,10 +202,14 @@ def report(jobs: list[dict], results: dict, meta: dict) -> None:
         sections.append(f"<h2>{esc(sheet)}</h2><div class=cards>{''.join(cards)}</div>")
     k2 = [r["seconds"] for j, r in ((j, results.get(j["id"])) for j in jobs)
           if r and not r.get("error") and j["model"] == "klein2" and j["mode"] == "whole" and j["server"] == "default"]
+    fr = [(r["seconds"], j) for j, r in ((j, results.get(j["id"])) for j in jobs)
+          if r and not r.get("error") and j["model"] == "klein2" and j["mode"] == "frames" and j.get("card")]
     est = ""
+    if fr:
+        est += "".join(f"<p>{html.escape(j['label'])}: <b>{sec:.0f} s per sheet</b>; all 594 sheets once: about <b>{594 * sec / 3600:.0f} hours</b>.</p>" for sec, j in fr)
     if k2:
         per = sum(k2) / len(k2)
-        est = (f"<p>FLUX.2 klein, whole sheet: <b>{per:.0f} s per sheet</b> on average. All 594 sheets with 2 takes each "
+        est += (f"<p>FLUX.2 klein, whole sheet: <b>{per:.0f} s per sheet</b> on average. All 594 sheets with 2 takes each "
                f"would take about <b>{594 * 2 * per / 3600:.1f} hours</b> of rendering.</p>")
     notes = "".join(f"<li><code>{esc(n)}</code></li>" for n in meta.get("precision", []))
     page = f"""<!DOCTYPE html><html><head><meta charset=utf-8><title>Skin generator trial</title><style>
@@ -224,7 +257,7 @@ def main() -> None:
     log = OUT / "comfy_log.txt"
     for server, extra in (("default", []), ("fp32", ["--force-fp32"])):
         todo = [j for j in jobs if j["server"] == server and not (results.get(j["id"]) and not results[j["id"]].get("error"))]
-        todo = [j for j in todo if sg.model_ready(j["model"]) or not print(f"skip {j['id']}: {j['model']} isn't downloaded")]
+        todo = [j for j in todo if sg.model_ready(j["model"]) or print(f"skip {j['id']}: {j['model']} isn't downloaded")]
         if not todo:
             continue
         print(f"\nStarting ComfyUI ({server})...")

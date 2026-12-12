@@ -380,19 +380,23 @@ def sheet_prompt_parts(skin_id: str, sheet: str) -> dict:
     return {"character": char.group(1) if char else "", "reskin": reskin.group(1)}
 
 
-def edit_prompt(model: str, skin_id: str, sheet: str, anchored: bool) -> str:
+def edit_prompt(model: str, skin_id: str, sheet: str, anchored: bool, frames: bool = False) -> str:
     p = sheet_prompt_parts(skin_id, sheet)
     sheet_ref = {"klein3": "<ref_image_0>", "qwen": "Picture 1"}.get(model, "the first image")
-    anchor_ref = {"klein3": "<ref_image_1>", "qwen": "Picture 2"}.get(model, "the second image")
+    anchor_ref = {"klein3": "<ref_image_1>", "qwen": "Picture 2"}.get(model, "The second image")
+    what = ("a grid of animation frames of one character, every frame the same character in a different pose"
+            if frames else "a sprite sheet of small animation frames of one character")
     parts = [
-        f"Edit {sheet_ref}: a sprite sheet of small animation frames of one character for a dark-fantasy action RPG, "
-        "painterly and gritty like Diablo II, lit from the upper left.",
+        f"Edit {sheet_ref}: {what}, for a dark-fantasy action RPG, painterly and gritty like Diablo II, lit from the upper left.",
         f"The character is {p['character']}." if p["character"] else "",
         p["reskin"],
         "Keep every frame exactly where it is, with the same pose, outline, size and position in every square, "
         "the same pure black background and the same gaps between squares. Apply the new look identically in every frame.",
     ]
-    if anchored:
+    if anchored and frames:
+        parts.append(f"{anchor_ref} shows this character already re-skinned: give every frame exactly its colours, materials, "
+                     "armour pieces and details, but keep each frame's own pose and framing.")
+    elif anchored:
         parts.append(f"{anchor_ref} shows this same skin already finished on another sprite sheet of the same character: "
                      "copy its colours, materials and details exactly.")
     return " ".join(x for x in parts if x)
@@ -426,6 +430,90 @@ def pad16(img: Image.Image) -> Image.Image:
         return img
     canvas = Image.new("RGB", (W, H), (0, 0, 0))
     canvas.paste(img, (0, 0))
+    return canvas
+
+
+# ---------------------------------------------------------------- frame groups (the "frames" mode)
+# The models do well with big figures and badly with 96 tiny ones: so a fight sheet is cut into groups of
+# frames of one facing, each frame scaled up into a grid (camp-sized figures), rendered, and shrunk back.
+
+def frame_groups(layout: dict, group: int) -> list[list[int]]:
+    """Cell indices in evenly filled groups of at most `group`, never mixing facings (consecutive frames stay together)."""
+    by_facing: dict = {}
+    for i, c in enumerate(layout["cells"]):
+        by_facing.setdefault(c.get("facing"), []).append(i)
+    out = []
+    for cells in by_facing.values():
+        n = -(-len(cells) // group)
+        base, extra = divmod(len(cells), n)
+        start = 0
+        for g in range(n):
+            size = base + (1 if g < extra else 0)
+            out.append(cells[start:start + size])
+            start += size
+    return out
+
+
+def figure_box(sheet: Image.Image, layout: dict, cells: list[int], margin: int = 3) -> tuple[int, int, int, int]:
+    """The part of the frame square the figures of these cells use (their union), in square coordinates."""
+    s = layout["size"]
+    x0, y0, x1, y1 = s, s, 0, 0
+    for i in cells:
+        c = layout["cells"][i]
+        m = figure_mask(sheet.crop((c["x"], c["y"], c["x"] + s, c["y"] + s)))
+        ys, xs = np.nonzero(m)
+        if xs.size:
+            x0, y0, x1, y1 = min(x0, xs.min()), min(y0, ys.min()), max(x1, xs.max() + 1), max(y1, ys.max() + 1)
+    if x1 <= x0:
+        return (0, 0, s, s)
+    return (max(0, x0 - margin), max(0, y0 - margin), min(s, x1 + margin), min(s, y1 + margin))
+
+
+def pack_frames(sheet: Image.Image, layout: dict, cells: list[int], target: int = 300, gap: int = 24) -> tuple[Image.Image, dict]:
+    """The cells' figures cropped to the area they use, scaled up (nearest, a whole factor) so they're about `target` px
+    tall, in a grid on black. Returns the picture and how to put it back."""
+    bx0, by0, bx1, by1 = figure_box(sheet, layout, cells)
+    bw, bh = bx1 - bx0, by1 - by0
+    scale = max(2, round(target / bh))
+    fw, fh = bw * scale, bh * scale
+    n = len(cells)
+    cols = max(1, min(n, round((n * 1.5 * fh / fw) ** 0.5)))  # a landscape grid, about 3:2
+    rows = -(-n // cols)
+    W, H = cols * (fw + gap) + gap, rows * (fh + gap) + gap
+    canvas = Image.new("RGB", (-(-W // 16) * 16, -(-H // 16) * 16), (0, 0, 0))
+    spots = []
+    for k, i in enumerate(cells):
+        c = layout["cells"][i]
+        fr = sheet.crop((c["x"] + bx0, c["y"] + by0, c["x"] + bx1, c["y"] + by1)).resize((fw, fh), Image.NEAREST)
+        x, y = gap + (k % cols) * (fw + gap), gap + (k // cols) * (fh + gap)
+        canvas.paste(fr, (x, y))
+        spots.append((i, x, y))
+    return canvas, {"spots": spots, "box": (bx0, by0, bx1, by1), "scale": scale}
+
+
+def unpack_frames(render: Image.Image, into: Image.Image, layout: dict, packing: dict) -> None:
+    """Shrink each rendered figure back into its square in `into` (in place)."""
+    bx0, by0, bx1, by1 = packing["box"]
+    bw, bh, sc = bx1 - bx0, by1 - by0, packing["scale"]
+    for i, x, y in packing["spots"]:
+        c = layout["cells"][i]
+        fr = render.crop((x, y, x + bw * sc, y + bh * sc)).resize((bw, bh), Image.LANCZOS)
+        into.paste(fr, (c["x"] + bx0, c["y"] + by0))
+
+
+def card_from(sheet_img: Image.Image, layout: dict, height: int = 640) -> Image.Image:
+    """One big figure from a finished sheet (the first idle frame facing the viewer), as a look reference."""
+    cells = layout["cells"]
+    facings = list(dict.fromkeys(c.get("facing") for c in cells))
+    pick = next((c for c in cells if c.get("facing") == facings[-1] and c.get("anim") == "idle"), cells[0])
+    s = layout["size"]
+    fr = sheet_img.crop((pick["x"], pick["y"], pick["x"] + s, pick["y"] + s))
+    box = Image.eval(fr.convert("L"), lambda v: 255 if v > BLACK else 0).getbbox() or (0, 0, s, s)
+    fr = fr.crop(box)
+    scale = height / fr.height
+    fr = fr.resize((max(16, round(fr.width * scale)), height), Image.LANCZOS)
+    canvas = Image.new("RGB", (-(-(fr.width + 64) // 16) * 16, -(-(height + 64) // 16) * 16), (0, 0, 0))
+    canvas.paste(fr, ((canvas.width - fr.width) // 2, (canvas.height - fr.height) // 2))
     return canvas
 
 
