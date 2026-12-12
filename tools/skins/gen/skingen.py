@@ -247,10 +247,12 @@ def out(nid: str, slot: int = 0) -> list:
 
 
 def graph_klein2(image: str, prompt: str, seed: int, refs: list[str] = (), steps: int = 4, prefix: str = "skingen/klein2",
-                 denoise: float = 1.0) -> dict:
+                 denoise: float = 1.0, source_as_ref: bool = True) -> dict:
     """FLUX.2 [klein] 4B edit, as Comfy's template: the sheet and any references as reference latents.
     With denoise below 1 it is image-to-image: sampling starts from the picture itself, part-noised, and runs only
-    the last `denoise` share of the steps, so poses, outlines and positions stay and the look is repainted."""
+    the last `denoise` share of the steps, so poses, outlines and positions stay and the look is repainted.
+    With source_as_ref False the picture is only the starting point: the references (a look card) are the only
+    reference latents, so the model draws the look rather than reconstructing the picture."""
     m = model_files("klein2")
     g = Graph()
     unet = g.add("UNETLoader", unet_name=m["unet"], weight_dtype="default")
@@ -259,11 +261,9 @@ def graph_klein2(image: str, prompt: str, seed: int, refs: list[str] = (), steps
     pos = g.add("CLIPTextEncode", clip=out(clip), text=prompt)
     neg = g.add("ConditioningZeroOut", conditioning=out(pos))
     src = g.add("LoadImage", image=image)
-    src_lat = None
-    for name in [image, *refs]:
-        img = src if name == image else g.add("LoadImage", image=name)
-        lat = g.add("VAEEncode", pixels=out(img), vae=out(vae))
-        src_lat = src_lat or lat
+    src_lat = g.add("VAEEncode", pixels=out(src), vae=out(vae))
+    for name in ([image] if source_as_ref else []) + list(refs):
+        lat = src_lat if name == image else g.add("VAEEncode", pixels=out(g.add("LoadImage", image=name)), vae=out(vae))
         pos = g.add("ReferenceLatent", conditioning=out(pos), latent=out(lat))
         neg = g.add("ReferenceLatent", conditioning=out(neg), latent=out(lat))
     size = g.add("GetImageSize", image=out(src))
@@ -370,6 +370,20 @@ def edit_prompt(model: str, skin_id: str, sheet: str, anchored: bool, frames: bo
         parts.append(f"{anchor_ref} shows this same skin already finished on another sprite sheet of the same character: "
                      "copy its colours, materials and details exactly.")
     return " ".join(x for x in parts if x)
+
+
+def look_prompt(skin_id: str, sheet: str) -> str:
+    """For card-only renders: describe the result (the frames are only the starting point; the card is the look)."""
+    p = sheet_prompt_parts(skin_id, sheet)
+    reskin = p["reskin"].split(" Change only colours")[0]
+    return " ".join(x for x in [
+        "A grid of animation frames of one character for a dark-fantasy action RPG, painterly and gritty like Diablo II, "
+        "lit from the upper left, every frame the same character in its own pose, on a pure black background.",
+        f"The character is {p['character']}." if p["character"] else "",
+        reskin,
+        "Every frame shows him exactly as in the reference image: the same colours, materials, armour pieces and details, "
+        "sharp and detailed, identical from frame to frame.",
+    ] if x)
 
 
 # ---------------------------------------------------------------- tiles (the "quarters" mode)

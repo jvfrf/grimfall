@@ -69,6 +69,11 @@ def plan(skin: str) -> list[dict]:
         dict(id=f"k2_i2i80_card__{anchor}", model="klein2", sheet=anchor, mode="frames", group=12, target=300, steps=8, denoise=0.8, card=camp, label="FLUX.2 klein img2img 80%, groups of 12 + look card"),
         dict(id=f"k2_i2i65__{anchor}", model="klein2", sheet=anchor, mode="frames", group=12, target=300, steps=8, denoise=0.65, label="FLUX.2 klein img2img 65%, groups of 12, no card"),
         dict(id=f"k2_i2i65_card__{other}", model="klein2", sheet=other, mode="frames", group=12, target=300, steps=8, denoise=0.65, card=camp, label="FLUX.2 klein img2img 65%, groups of 12 + look card"),
+        # round 4: the frames are only the starting point; the look card is the only reference
+        dict(id=f"k2_style70__{anchor}", model="klein2", sheet=anchor, mode="frames", group=12, target=300, steps=8, denoise=0.7, card="match", cardonly=True, label="FLUX.2 klein, start from frames 70%, card only"),
+        dict(id=f"k2_style85__{anchor}", model="klein2", sheet=anchor, mode="frames", group=12, target=300, steps=8, denoise=0.85, card="match", cardonly=True, label="FLUX.2 klein, start from frames 85%, card only"),
+        dict(id=f"k2_style95__{anchor}", model="klein2", sheet=anchor, mode="frames", group=12, target=300, steps=8, denoise=0.95, card="match", cardonly=True, label="FLUX.2 klein, start from frames 95%, card only"),
+        dict(id=f"k2_style85__{other}", model="klein2", sheet=other, mode="frames", group=12, target=300, steps=8, denoise=0.85, card="match", cardonly=True, label="FLUX.2 klein, start from frames 85%, card only"),
         # precision: the same render in full fp32 (ComfyUI restarted with --force-fp32)
         dict(id=f"k2_fp32__{anchor}", model="klein2", sheet=anchor, mode="whole", steps=4, server="fp32", label="FLUX.2 klein 4B, forced fp32"),
     ]
@@ -77,6 +82,7 @@ def plan(skin: str) -> list[dict]:
         j.setdefault("anchor", None)
         j.setdefault("card", None)
         j.setdefault("denoise", 1.0)
+        j.setdefault("cardonly", False)
         j["skin"] = skin
     return jobs
 
@@ -101,14 +107,19 @@ def render(comfy: sg.Comfy, job: dict, results: dict) -> dict:
             raise RuntimeError("no anchor render to use yet")
         refs = [comfy.upload(img, f"anchor_{job['anchor']}.png")]
     if job["card"]:
-        src = OUT / f"k2_whole__{job['card']}.png"
-        if not src.exists():
-            raise RuntimeError(f"no render of {job['card']} to take the look card from yet")
-        card = sg.card_from(Image.open(src).convert("RGB"), sg.layout_of(job["card"]))
-        card.save(OUT / f"card__{job['card']}.png")
-        refs = [comfy.upload(card, f"card_{job['card']}.png")]
-        ref_from = f"card from k2_whole__{job['card']}"
-    prompt = sg.edit_prompt(job["model"], skin, sheet, anchored=bool(refs), frames=job["mode"] == "frames")
+        camp = f"{sheet}_camp" if job["card"] == "match" else job["card"]
+        src = OUT / f"k2_whole__{camp}.png"
+        if not src.exists():  # render the matching camp sheet first (whole sheet: the mode that works for big figures)
+            print(f"      rendering the camp sheet {camp} for the look card ...", flush=True)
+            cj = dict(id=f"k2_whole__{camp}", model="klein2", sheet=camp, mode="whole", steps=4, skin=skin,
+                      anchor=None, card=None, denoise=1.0, cardonly=False, server="default", label="FLUX.2 klein 4B, whole sheet")
+            results[cj["id"]] = render(comfy, cj, results)
+        card = sg.card_from(Image.open(src).convert("RGB"), sg.layout_of(camp))
+        card.save(OUT / f"card__{camp}.png")
+        refs = [comfy.upload(card, f"card_{camp}.png")]
+        ref_from = f"card from k2_whole__{camp}"
+    prompt = (sg.look_prompt(skin, sheet) if job["cardonly"]
+              else sg.edit_prompt(job["model"], skin, sheet, anchored=bool(refs), frames=job["mode"] == "frames"))
     build = sg.GRAPHS[job["model"]]
     seconds, peak = 0.0, 0.0
     if job["mode"] == "whole":
@@ -123,7 +134,8 @@ def render(comfy: sg.Comfy, job: dict, results: dict) -> dict:
             if k == 0:
                 packed.save(OUT / f"{job['id']}_group0_in.png")
             name = comfy.upload(packed, f"{sheet}_g{k}.png")
-            imgs, stats = comfy.run(build(name, prompt, SEED + k, refs, job["steps"], prefix=f"skingen/{job['id']}_g{k}", denoise=job["denoise"]))
+            imgs, stats = comfy.run(build(name, prompt, SEED + k, refs, job["steps"], prefix=f"skingen/{job['id']}_g{k}", denoise=job["denoise"],
+                                           **({"source_as_ref": False} if job["cardonly"] else {})))
             if k == 0:
                 imgs[0].save(OUT / f"{job['id']}_group0_out.png")
             sg.unpack_frames(imgs[0], raw, layout, packing)
