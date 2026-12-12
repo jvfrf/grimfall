@@ -30,6 +30,13 @@ $ComfyCommit = '9cdcb79fe64a505628a2d9ed43e91c9316ed3f22'
 $IpaCommit = 'a0f451a5113cf9becb0847b92884cb10cbdec0ef'   # cubiq/ComfyUI_IPAdapter_plus, 2025-04-14
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
 
+function Expand-Zip($Zip, $Dest) {
+    # Windows' own tar.exe unpacks zips; Expand-Archive breaks when this runs from PowerShell 7 (its module
+    # gets loaded into Windows PowerShell)
+    New-Item -ItemType Directory -Force -Path $Dest | Out-Null
+    & "$env:SystemRoot\System32\tar.exe" -xf $Zip -C $Dest
+    if ($LASTEXITCODE -ne 0) { Fail "couldn't unpack $Zip" }
+}
 function Say($msg) { Write-Host ""; Write-Host "== $msg" -ForegroundColor Yellow }
 function Ok($msg) { Write-Host "   $msg" -ForegroundColor Green }
 function Fail($msg) {
@@ -88,7 +95,7 @@ if ((Test-Path (Join-Path $Comfy 'main.py')) -and $have -eq $ComfyCommit) {
     if ($LASTEXITCODE -ne 0) { Fail "couldn't download ComfyUI from GitHub" }
     $tmp = Join-Path $Root '_unzip'
     if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
-    Expand-Archive -Path $zip -DestinationPath $tmp -Force
+    Expand-Zip $zip $tmp
     Move-Item (Join-Path $tmp "ComfyUI-$ComfyCommit") $Comfy
     Remove-Item $tmp -Recurse -Force
     Remove-Item $zip -Force
@@ -170,9 +177,11 @@ if ($Sdxl) {
         if ($LASTEXITCODE -ne 0) { Fail "couldn't download ComfyUI_IPAdapter_plus from GitHub" }
         $tmp = Join-Path $Root '_unzip'
         if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
-        Expand-Archive -Path $zip -DestinationPath $tmp -Force
+        Expand-Zip $zip $tmp
         if (Test-Path $ipa) { Remove-Item $ipa -Recurse -Force }
-        Move-Item (Join-Path $tmp "ComfyUI_IPAdapter_plus-$IpaCommit") $ipa
+        $src = Join-Path $tmp "ComfyUI_IPAdapter_plus-$IpaCommit"
+        if (-not (Test-Path $src)) { Fail "the ComfyUI_IPAdapter_plus download didn't unpack as expected" }
+        Move-Item $src $ipa
         Remove-Item $tmp -Recurse -Force
         Remove-Item $zip -Force
         Set-Content -Path $ipaMark -Value $IpaCommit
