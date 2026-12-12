@@ -63,6 +63,13 @@ MODELS = {
         "vae": "flux2-vae.safetensors",
         "steps": 16,
     },
+    "sdxl": {  # SDXL base (CreativeML Open RAIL++-M) + ControlNet union promax (Apache 2.0) + IP-Adapter plus ViT-H (Apache 2.0)
+        "ckpt": "sd_xl_base_1.0.safetensors",
+        "controlnet": "controlnet-union-sdxl-promax.safetensors",
+        "ipadapter": "ip-adapter-plus_sdxl_vit-h.safetensors",
+        "clip_vision": "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors",
+        "steps": 24,
+    }
 }
 
 
@@ -72,7 +79,8 @@ def model_files(name: str) -> dict:
 
 def model_ready(name: str) -> bool:
     m = model_files(name)
-    folders = {"unet": "diffusion_models", "clip": "text_encoders", "vae": "vae", "lora": "loras"}
+    folders = {"unet": "diffusion_models", "clip": "text_encoders", "vae": "vae", "lora": "loras", "ckpt": "checkpoints",
+               "controlnet": "controlnet", "ipadapter": "ipadapter", "clip_vision": "clip_vision"}
     return all((COMFY_DIR / "models" / folders[k] / m[k]).exists() for k in folders if k in m)
 
 
@@ -351,6 +359,56 @@ def graph_klein3(image: str, prompt: str, seed: int, refs: list[str] = (), steps
     g.add("SaveImage", images=out(dec), filename_prefix=prefix)
     return g.nodes
 
+
+def graph_sdxl_batch(images: list[str], prompt: str, seed: int, refs: list[str] = (), steps: int = 24,
+                     prefix: str = "skingen/sdxl", denoise: float = 0.7, same_noise: bool = True, controls: list[str] = (),
+                     cn_strength: float = 0.85, cn_end: float = 0.9, ip_weight: float = 0.8, ip_type: str = "style transfer",
+                     cfg: float = 5.5, negative: str = "") -> dict:
+    """SDXL image-to-image over a batch of frames (one picture each): ControlNet union (canny edges of `controls`,
+    the original frames, so the outline and pose are pinned), IP-Adapter plus with the look card (refs[0]) as the
+    style, and the same noise for every frame."""
+    m = model_files("sdxl")
+    g = Graph()
+    ck = g.add("CheckpointLoaderSimple", ckpt_name=m["ckpt"])
+    model, clip, vae = out(ck, 0), out(ck, 1), out(ck, 2)
+    if refs:
+        ipa = g.add("IPAdapterModelLoader", ipadapter_file=m["ipadapter"])
+        cv = g.add("CLIPVisionLoader", clip_name=m["clip_vision"])
+        card = g.add("LoadImage", image=refs[0])
+        model = out(g.add("IPAdapterAdvanced", model=model, ipadapter=out(ipa), image=out(card), clip_vision=out(cv),
+                          weight=ip_weight, weight_type=ip_type, combine_embeds="concat", start_at=0.0, end_at=1.0,
+                          embeds_scaling="V only"))
+    pos = g.add("CLIPTextEncode", clip=clip, text=prompt)
+    neg = g.add("CLIPTextEncode", clip=clip, text=negative)
+
+    def batch_of(names):
+        b = g.add("LoadImage", image=names[0])
+        for name in names[1:]:
+            b = g.add("ImageBatch", image1=out(b), image2=out(g.add("LoadImage", image=name)))
+        return b
+
+    start = g.add("VAEEncode", pixels=out(batch_of(images)), vae=vae)
+    pos_c, neg_c = out(pos), out(neg)
+    if controls:
+        edges = g.add("Canny", image=out(batch_of(controls)), low_threshold=0.15, high_threshold=0.4)
+        cn = g.add("ControlNetLoader", control_net_name=m["controlnet"])
+        cn = g.add("SetUnionControlNetType", control_net=out(cn), type="canny/lineart/anime_lineart/mlsd")
+        app = g.add("ControlNetApplyAdvanced", positive=pos_c, negative=neg_c, control_net=out(cn), image=out(edges),
+                    strength=cn_strength, start_percent=0.0, end_percent=cn_end, vae=vae)
+        pos_c, neg_c = out(app, 0), out(app, 1)
+    sched = g.add("BasicScheduler", model=model, scheduler="karras", steps=steps, denoise=denoise)
+    sampler = g.add("KSamplerSelect", sampler_name="dpmpp_2m")
+    noise = g.add("SkinGenSameNoise", noise_seed=seed) if same_noise else g.add("RandomNoise", noise_seed=seed)
+    guider = g.add("CFGGuider", model=model, positive=pos_c, negative=neg_c, cfg=cfg)
+    lat = g.add("SamplerCustomAdvanced", noise=out(noise), guider=out(guider), sampler=out(sampler), sigmas=out(sched),
+                latent_image=out(start))
+    dec = g.add("VAEDecode", samples=out(lat), vae=vae)
+    g.add("SaveImage", images=out(dec), filename_prefix=prefix)
+    return g.nodes
+
+
+SDXL_NEGATIVE = ("blurry, soft, deformed, extra limbs, missing limbs, extra weapon, two weapons, text, watermark, frame, border, "
+                 "scenery, floor, shadow on the ground, bright background, cartoon, anime, photo")
 
 GRAPHS = {"klein2": graph_klein2, "klein3": graph_klein3}
 

@@ -5,23 +5,29 @@
     ComfyUI (pinned version) in its own Python 3.11 venv, with PyTorch for CUDA 12.8
     FLUX.2 [klein] 4B          fp8, ~11.6 GB with its text encoder and VAE   (Apache 2.0)
     FLUX 3 Image Klein         int8, ~10 GB, only with -Flux3               (FLUX Kommunity licence, gated)
+    SDXL + ControlNet + IP-Adapter, ~13 GB, only with -Sdxl:
+      SDXL base 1.0 (CreativeML Open RAIL++-M), xinsir ControlNet union promax (Apache 2.0),
+      IP-Adapter plus ViT-H and its image encoder (Apache 2.0), and the ComfyUI_IPAdapter_plus nodes (GPL-3, pinned)
   (Qwen-Image-Edit-2511 was tried and dropped; this script no longer downloads it.)
 
   Run it from the Grimfall folder:   tools\skins\gen\setup.bat
   Options:  -Flux3     also download FLUX 3 Image Klein. First accept its licence while logged in at
                        https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy, and have a
                        Hugging Face access token ready (read access): the script asks for it, or reads HF_TOKEN.
+            -Sdxl      also download SDXL with ControlNet and IP-Adapter (trial round 8)
             -Root D:\skin_gen   install somewhere else (then set SKIN_GEN_DIR to the same folder)
   Safe to run again: finished steps and finished downloads are skipped, broken downloads resume.
 #>
 param(
     [string]$Root = "$env:USERPROFILE\skin_gen",
-    [switch]$Flux3
+    [switch]$Flux3,
+    [switch]$Sdxl
 )
 
 $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'
 $ComfyCommit = '9cdcb79fe64a505628a2d9ed43e91c9316ed3f22'
+$IpaCommit = 'a0f451a5113cf9becb0847b92884cb10cbdec0ef'   # cubiq/ComfyUI_IPAdapter_plus, 2025-04-14
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
 
 function Say($msg) { Write-Host ""; Write-Host "== $msg" -ForegroundColor Yellow }
@@ -50,6 +56,7 @@ $drive = (Get-Item $Root).PSDrive
 $freeGB = [math]::Round($drive.Free / 1GB)
 $needGB = 25
 if ($Flux3) { $needGB += 11 }
+if ($Sdxl) { $needGB += 14 }
 Ok "Free space on $($drive.Name): $freeGB GB (this setup needs about $needGB GB)"
 if ($freeGB -lt $needGB) { Fail "not enough free space on $($drive.Name):" }
 
@@ -146,6 +153,31 @@ if ($Flux3) {
     Say "FLUX 3 Image Klein (optional contender)"
     Get-Model 'https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/resolve/main/diffusion_models/flux3-image-klein-int8-convrot.safetensors' 'diffusion_models' 'flux3-image-klein-int8-convrot.safetensors' -Gated
     Get-Model 'https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/resolve/main/text_encoders/qwen3vl_4b_int8_convrot.safetensors' 'text_encoders' 'qwen3vl_4b_int8_convrot.safetensors' -Gated
+}
+if ($Sdxl) {
+    Say "SDXL + ControlNet union + IP-Adapter (trial round 8)"
+    Get-Model 'https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/resolve/main/sd_xl_base_1.0.safetensors' 'checkpoints' 'sd_xl_base_1.0.safetensors'
+    Get-Model 'https://huggingface.co/xinsir/controlnet-union-sdxl-1.0/resolve/main/diffusion_pytorch_model_promax.safetensors' 'controlnet' 'controlnet-union-sdxl-promax.safetensors'
+    Get-Model 'https://huggingface.co/h94/IP-Adapter/resolve/main/sdxl_models/ip-adapter-plus_sdxl_vit-h.safetensors' 'ipadapter' 'ip-adapter-plus_sdxl_vit-h.safetensors'
+    Get-Model 'https://huggingface.co/h94/IP-Adapter/resolve/main/models/image_encoder/model.safetensors' 'clip_vision' 'CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors'
+    $ipa = Join-Path $Comfy 'custom_nodes\ComfyUI_IPAdapter_plus'
+    $ipaMark = Join-Path $ipa 'grimfall_commit.txt'
+    if ((Test-Path $ipaMark) -and ((Get-Content $ipaMark -Raw).Trim() -eq $IpaCommit)) {
+        Ok "ComfyUI_IPAdapter_plus (already here)"
+    } else {
+        $zip = Join-Path $Root 'ipadapter.zip'
+        & $curl -L --fail --retry 5 -o $zip "https://github.com/cubiq/ComfyUI_IPAdapter_plus/archive/$IpaCommit.zip"
+        if ($LASTEXITCODE -ne 0) { Fail "couldn't download ComfyUI_IPAdapter_plus from GitHub" }
+        $tmp = Join-Path $Root '_unzip'
+        if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+        Expand-Archive -Path $zip -DestinationPath $tmp -Force
+        if (Test-Path $ipa) { Remove-Item $ipa -Recurse -Force }
+        Move-Item (Join-Path $tmp "ComfyUI_IPAdapter_plus-$IpaCommit") $ipa
+        Remove-Item $tmp -Recurse -Force
+        Remove-Item $zip -Force
+        Set-Content -Path $ipaMark -Value $IpaCommit
+        Ok "ComfyUI_IPAdapter_plus (pinned to $($IpaCommit.Substring(0,7)))"
+    }
 }
 $HfToken = $null
 

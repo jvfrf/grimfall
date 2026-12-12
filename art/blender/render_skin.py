@@ -1,15 +1,22 @@
 """
-Renders a skin: the copies of a class's figures in art/blender/skins/ (made by tools/skins/new-skin.mjs),
-after their look was changed in Blender. Each figure is rendered exactly as its original was (same
+Renders a skin from the class's own Blender figures. Two ways to give a skin its look:
+  - a look recipe, art/blender/looks/skin_NNN.py (see looks/kit.py): each of the class's figures
+    (art/blender/<class>_*.blend) is opened, the recipe changes its materials and adds pieces, and it is
+    rendered. Nothing is saved, so the recipe can be changed and the skin rendered again at any time.
+  - or copies of the figures in art/blender/skins/ (made by tools/skins/new-skin.mjs --blender),
+    after their look was changed by hand in Blender.
+The recipe wins when a skin has both. Each figure is rendered exactly as its original was (same
 camera, frames and facings), plus its camp version, so the game can swap the skin in.
 
 blender --background --python art/blender/render_skin.py -- --skin=skin_000 [--only=reaver_light,...]
-        [--no-camp] [--preview]
+        [--no-camp] [--preview] [--gpu] [--skip-done]
 
   --skin      which skin (its number in data/skins.json)
   --only      just these figures (names without the skin_NNN_ prefix)
   --no-camp   skip the camp versions
   --preview   a few big frames to art/renders/preview/ to check the look first
+  --gpu       render on the graphics card (OptiX, else CUDA, else HIP/Metal); the CPU otherwise
+  --skip-done skip figures whose render folder already has its meta.json (to resume a long run)
 
 Renders to art/renders/skin_NNN_<figure>/ and art/renders/skin_NNN_<figure>_camp/. Then import them:
 node tools/skins/add-skins.mjs skin_NNN
@@ -28,6 +35,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import grim as G  # noqa: E402
 import bpy  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'looks'))
+import kit as K  # noqa: E402
 from mathutils import Euler  # noqa: E402
 
 args = G.script_args()
@@ -116,23 +125,76 @@ def camp_camera():
     return [cell / 2, anchor_y]
 
 
+def use_gpu():
+    """Cycles on the graphics card if there is one: OptiX (RTX), else CUDA, HIP or Metal."""
+    prefs = bpy.context.preferences.addons['cycles'].preferences
+    for kind in ('OPTIX', 'CUDA', 'HIP', 'METAL', 'ONEAPI'):
+        try:
+            prefs.compute_device_type = kind
+        except TypeError:
+            continue
+        prefs.get_devices()
+        gpus = [d for d in prefs.devices if d.type == kind]
+        if gpus:
+            for d in prefs.devices:
+                d.use = d.type == kind
+            print('rendering on', kind, ', '.join(d.name for d in gpus))
+            return True
+    print('no GPU found for Cycles: rendering on the CPU')
+    return False
+
+
+GPU = '--gpu' in args and use_gpu()
+
+
+def prepare():
+    """Per opened file: the GPU if asked, and the original's render settings otherwise untouched."""
+    if GPU:
+        bpy.context.scene.cycles.device = 'GPU'
+
+
+def done(name):
+    return os.path.exists(os.path.join(G.ROOT, 'art', 'renders', name, 'meta.json'))
+
+
+skins = json.load(open(os.path.join(G.ROOT, 'data', 'skins.json'), encoding='utf-8'))
+if SKIN not in skins:
+    raise SystemExit(f'{SKIN} is not in data/skins.json')
+CLASS = skins[SKIN]['class']
+BLENDS = os.path.join(G.ROOT, 'art', 'blender')
+recipe = K.load(SKIN)
 prefix = f'{SKIN}_'
-files = sorted(f for f in os.listdir(SKINS_DIR) if f.startswith(prefix) and f.endswith('.blend'))
-if not files:
-    raise SystemExit(f'No figures for {SKIN} in art/blender/skins/: make it with tools/skins/new-skin.mjs')
-for f in files:
-    figure = f[len(prefix):-len('.blend')]
+if recipe:
+    # the class's own figures: <class>_<tier>[_<weapon>].blend (not the shield and second-weapon layers)
+    figures = sorted(f[:-len('.blend')] for f in os.listdir(BLENDS)
+                     if f.startswith(f'{CLASS}_') and f.endswith('.blend') and '_off_' not in f)
+    sources = [(fig, os.path.join(BLENDS, f'{fig}.blend')) for fig in figures]
+    print(f'{SKIN}: look recipe art/blender/looks/{SKIN}.py on {len(sources)} {CLASS} figures')
+else:
+    files = sorted(f for f in os.listdir(SKINS_DIR) if f.startswith(prefix) and f.endswith('.blend')) if os.path.isdir(SKINS_DIR) else []
+    if not files:
+        raise SystemExit(f'No look for {SKIN}: write art/blender/looks/{SKIN}.py, or copy the figures with tools/skins/new-skin.mjs --blender')
+    sources = [(f[len(prefix):-len('.blend')], os.path.join(SKINS_DIR, f)) for f in files]
+SKIP_DONE = '--skip-done' in args
+for n, (figure, path) in enumerate(sources, 1):
     if ONLY and figure not in ONLY:
         continue
     js = sheet(figure)
     if not js:
         print('skipping', figure, '(no original sprite sheet to match)')
         continue
-    bpy.ops.wm.open_mainfile(filepath=os.path.join(SKINS_DIR, f))
+    camp = sheet(f'{figure}_camp') if '--no-camp' not in args else None
+    if SKIP_DONE and not PREVIEW and done(f'{SKIN}_{figure}') and (not camp or done(f'{SKIN}_{figure}_camp')):
+        print(f'[{n}/{len(sources)}] {figure}: already rendered')
+        continue
+    print(f'[{n}/{len(sources)}] {figure}', flush=True)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    if recipe:
+        K.apply(SKIN, figure)
+    prepare()
     anims = ranges(js)
     render(f'{SKIN}_{figure}', facings_of(js), anims, js['cell'], js['anchor'])
-    camp = sheet(f'{figure}_camp')
-    if camp and '--no-camp' not in args:
+    if camp:
         anchor = camp_camera()
         render(f'{SKIN}_{figure}_camp', ['front'], {'idle': anims['idle']}, CAMP['cell'], anchor, {'front': CAMP['angle']})
-print('done: now run  node tools/skins/add-skins.mjs', SKIN)
+print('done: now run  npm run skins:add --', SKIN)

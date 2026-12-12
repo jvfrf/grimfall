@@ -90,6 +90,13 @@ def plan(skin: str) -> list[dict]:
         dict(id=f"k2_batch70__{anchor}", model="klein2", sheet=anchor, mode="batch", group=8, target=380, steps=10, denoise=0.7, card="match", cardonly=True, card_h=480, precolour="facing", same_noise=True, label="FLUX.2 klein, batch, same noise, 70%"),
         dict(id=f"k2_batchrand70__{anchor}", model="klein2", sheet=anchor, mode="batch", group=8, target=380, steps=10, denoise=0.7, card="match", cardonly=True, card_h=480, precolour="facing", same_noise=False, label="FLUX.2 klein, batch, random noise, 70%"),
         dict(id=f"k2_batch70__{other}", model="klein2", sheet=other, mode="batch", group=8, target=380, steps=10, denoise=0.7, card="match", cardonly=True, card_h=480, precolour="facing", same_noise=True, label="FLUX.2 klein, batch, same noise, 70%"),
+        # round 8: SDXL with the pose pinned by ControlNet (canny edges of the original frames) and the look from the camp
+        # render through IP-Adapter (style transfer); start either from the pre-coloured frames or from the skin's
+        # Blender render (art/skins/_trial/blender__<sheet>.png: the look recipe, painted over by SDXL)
+        dict(id=f"sd_pre75__{anchor}", model="sdxl", sheet=anchor, mode="batch", group=4, target=640, steps=24, denoise=0.75, card="match", cardonly=True, card_h=512, precolour="facing", same_noise=True, label="SDXL + ControlNet + IP-Adapter, pre-coloured, 75%"),
+        dict(id=f"sd_blend45__{anchor}", model="sdxl", sheet=anchor, mode="batch", group=4, target=640, steps=24, denoise=0.45, card="match", cardonly=True, card_h=512, precolour="blender", same_noise=True, label="SDXL over the Blender recipe, 45%"),
+        dict(id=f"sd_blend60__{anchor}", model="sdxl", sheet=anchor, mode="batch", group=4, target=640, steps=24, denoise=0.6, card="match", cardonly=True, card_h=512, precolour="blender", same_noise=True, label="SDXL over the Blender recipe, 60%"),
+        dict(id=f"sd_blend45__{other}", model="sdxl", sheet=other, mode="batch", group=4, target=640, steps=24, denoise=0.45, card="match", cardonly=True, card_h=512, precolour="blender", same_noise=True, label="SDXL over the Blender recipe, 45%"),
         # precision: the same render in full fp32 (ComfyUI restarted with --force-fp32)
         dict(id=f"k2_fp32__{anchor}", model="klein2", sheet=anchor, mode="whole", steps=4, server="fp32", label="FLUX.2 klein 4B, forced fp32"),
     ]
@@ -141,7 +148,7 @@ def render(comfy: sg.Comfy, job: dict, results: dict) -> dict:
         ref_from = f"card from k2_whole__{camp}"
     prompt = (sg.look_prompt(skin, sheet, single=job["mode"] == "batch") if job["cardonly"]
               else sg.edit_prompt(job["model"], skin, sheet, anchored=bool(refs), frames=job["mode"] == "frames"))
-    build = sg.GRAPHS[job["model"]]
+    build = sg.GRAPHS.get(job["model"])
     seconds, peak = 0.0, 0.0
     if job["mode"] == "whole":
         name = comfy.upload(original, f"{sheet}.png")
@@ -150,8 +157,14 @@ def render(comfy: sg.Comfy, job: dict, results: dict) -> dict:
         seconds, peak = stats["seconds"], stats["peak_vram_gb"]
     elif job["mode"] == "batch":  # each frame its own picture, a group per batch
         raw = Image.new("RGB", original.size, (0, 0, 0))
-        start = sg.colour_match_by_facing(original, layout, camp_render) if job["precolour"] == "facing" else (
-            sg.colour_match(original, camp_render) if job["precolour"] else original)
+        if job["precolour"] == "blender":  # the skin's own Blender render, in the kit layout
+            src = OUT / f"blender__{sheet}.png"
+            if not src.exists():
+                raise RuntimeError(f"no Blender render {src.name} to start from")
+            start = Image.open(src).convert("RGB")
+        else:
+            start = sg.colour_match_by_facing(original, layout, camp_render) if job["precolour"] == "facing" else (
+                sg.colour_match(original, camp_render) if job["precolour"] else original)
         box = sg.figure_box(start, layout, list(range(len(layout["cells"]))))  # one size for every frame of the sheet
         for k, cells in enumerate(sg.frame_groups(layout, job["group"])):
             pics, packing = sg.pack_frames_batch(start, layout, cells, job["target"], box=box)
@@ -159,8 +172,15 @@ def render(comfy: sg.Comfy, job: dict, results: dict) -> dict:
                 pics[0].save(OUT / f"{job['id']}_frame0_in.png")
             names = [comfy.upload(p, f"{sheet}_g{k}_{n}.png") for n, p in enumerate(pics)]
             seed = SEED if job["same_noise"] else SEED + k  # same noise across groups too, when asked
-            imgs, stats = comfy.run(sg.graph_klein2_batch(names, prompt, seed, refs, job["steps"], prefix=f"skingen/{job['id']}_g{k}",
-                                                          denoise=job["denoise"], same_noise=job["same_noise"]))
+            if job["model"] == "sdxl":  # the original frames, packed the same way, pin the outline through ControlNet
+                ctrl, _ = sg.pack_frames_batch(original, layout, cells, job["target"], box=box)
+                controls = [comfy.upload(p, f"{sheet}_c{k}_{n}.png") for n, p in enumerate(ctrl)]
+                imgs, stats = comfy.run(sg.graph_sdxl_batch(names, prompt, seed, refs, job["steps"], prefix=f"skingen/{job['id']}_g{k}",
+                                                            denoise=job["denoise"], same_noise=job["same_noise"], controls=controls,
+                                                            negative=sg.SDXL_NEGATIVE))
+            else:
+                imgs, stats = comfy.run(sg.graph_klein2_batch(names, prompt, seed, refs, job["steps"], prefix=f"skingen/{job['id']}_g{k}",
+                                                              denoise=job["denoise"], same_noise=job["same_noise"]))
             if len(imgs) != len(pics):
                 raise RuntimeError(f"expected {len(pics)} frames back, got {len(imgs)}")
             if k == 0:
