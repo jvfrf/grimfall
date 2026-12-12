@@ -84,6 +84,12 @@ def plan(skin: str) -> list[dict]:
         dict(id=f"k2_same70__{anchor}", model="klein2", sheet=anchor, mode="frames", group=12, target=300, steps=10, denoise=0.7, card="match", cardonly=True, precolour="facing", tiled=True, label="FLUX.2 klein, pre-coloured per facing, 70%, same noise per frame"),
         dict(id=f"k2_same78__{anchor}", model="klein2", sheet=anchor, mode="frames", group=12, target=300, steps=10, denoise=0.78, card="match", cardonly=True, precolour="facing", tiled=True, label="FLUX.2 klein, pre-coloured per facing, 78%, same noise per frame"),
         dict(id=f"k2_same70__{other}", model="klein2", sheet=other, mode="frames", group=12, target=300, steps=10, denoise=0.7, card="match", cardonly=True, precolour="facing", tiled=True, label="FLUX.2 klein, pre-coloured per facing, 70%, same noise per frame"),
+        # round 7: each frame its own picture in a batch (a grid with one noise breaks FLUX.2), every frame of every group
+        # starting from the same noise; pre-coloured per facing, card only
+        dict(id=f"k2_batch60__{anchor}", model="klein2", sheet=anchor, mode="batch", group=12, target=380, steps=10, denoise=0.6, card="match", cardonly=True, precolour="facing", same_noise=True, label="FLUX.2 klein, batch, same noise, 60%"),
+        dict(id=f"k2_batch70__{anchor}", model="klein2", sheet=anchor, mode="batch", group=12, target=380, steps=10, denoise=0.7, card="match", cardonly=True, precolour="facing", same_noise=True, label="FLUX.2 klein, batch, same noise, 70%"),
+        dict(id=f"k2_batchrand70__{anchor}", model="klein2", sheet=anchor, mode="batch", group=12, target=380, steps=10, denoise=0.7, card="match", cardonly=True, precolour="facing", same_noise=False, label="FLUX.2 klein, batch, random noise, 70%"),
+        dict(id=f"k2_batch70__{other}", model="klein2", sheet=other, mode="batch", group=12, target=380, steps=10, denoise=0.7, card="match", cardonly=True, precolour="facing", same_noise=True, label="FLUX.2 klein, batch, same noise, 70%"),
         # precision: the same render in full fp32 (ComfyUI restarted with --force-fp32)
         dict(id=f"k2_fp32__{anchor}", model="klein2", sheet=anchor, mode="whole", steps=4, server="fp32", label="FLUX.2 klein 4B, forced fp32"),
     ]
@@ -95,6 +101,7 @@ def plan(skin: str) -> list[dict]:
         j.setdefault("cardonly", False)
         j.setdefault("precolour", False)
         j.setdefault("tiled", False)
+        j.setdefault("same_noise", False)
         j["skin"] = skin
     return jobs
 
@@ -124,14 +131,14 @@ def render(comfy: sg.Comfy, job: dict, results: dict) -> dict:
         if not src.exists():  # render the matching camp sheet first (whole sheet: the mode that works for big figures)
             print(f"      rendering the camp sheet {camp} for the look card ...", flush=True)
             cj = dict(id=f"k2_whole__{camp}", model="klein2", sheet=camp, mode="whole", steps=4, skin=skin,
-                      anchor=None, card=None, denoise=1.0, cardonly=False, precolour=False, tiled=False, server="default", label="FLUX.2 klein 4B, whole sheet")
+                      anchor=None, card=None, denoise=1.0, cardonly=False, precolour=False, tiled=False, same_noise=False, server="default", label="FLUX.2 klein 4B, whole sheet")
             results[cj["id"]] = render(comfy, cj, results)
         camp_render = Image.open(src).convert("RGB")
         card = sg.card_from(camp_render, sg.layout_of(camp))
         card.save(OUT / f"card__{camp}.png")
         refs = [comfy.upload(card, f"card_{camp}.png")]
         ref_from = f"card from k2_whole__{camp}"
-    prompt = (sg.look_prompt(skin, sheet) if job["cardonly"]
+    prompt = (sg.look_prompt(skin, sheet, single=job["mode"] == "batch") if job["cardonly"]
               else sg.edit_prompt(job["model"], skin, sheet, anchored=bool(refs), frames=job["mode"] == "frames"))
     build = sg.GRAPHS[job["model"]]
     seconds, peak = 0.0, 0.0
@@ -140,6 +147,27 @@ def render(comfy: sg.Comfy, job: dict, results: dict) -> dict:
         imgs, stats = comfy.run(build(name, prompt, SEED, refs, job["steps"], prefix=f"skingen/{job['id']}"))
         raw = imgs[0]
         seconds, peak = stats["seconds"], stats["peak_vram_gb"]
+    elif job["mode"] == "batch":  # each frame its own picture, a group per batch
+        raw = Image.new("RGB", original.size, (0, 0, 0))
+        start = sg.colour_match_by_facing(original, layout, camp_render) if job["precolour"] == "facing" else (
+            sg.colour_match(original, camp_render) if job["precolour"] else original)
+        box = sg.figure_box(start, layout, list(range(len(layout["cells"]))))  # one size for every frame of the sheet
+        for k, cells in enumerate(sg.frame_groups(layout, job["group"])):
+            pics, packing = sg.pack_frames_batch(start, layout, cells, job["target"], box=box)
+            if k == 0:
+                pics[0].save(OUT / f"{job['id']}_frame0_in.png")
+            names = [comfy.upload(p, f"{sheet}_g{k}_{n}.png") for n, p in enumerate(pics)]
+            seed = SEED if job["same_noise"] else SEED + k  # same noise across groups too, when asked
+            imgs, stats = comfy.run(sg.graph_klein2_batch(names, prompt, seed, refs, job["steps"], prefix=f"skingen/{job['id']}_g{k}",
+                                                          denoise=job["denoise"], same_noise=job["same_noise"]))
+            if len(imgs) != len(pics):
+                raise RuntimeError(f"expected {len(pics)} frames back, got {len(imgs)}")
+            if k == 0:
+                imgs[0].save(OUT / f"{job['id']}_frame0_out.png")
+            sg.unpack_frames_batch(imgs, raw, layout, packing)
+            seconds += stats["seconds"]
+            peak = max(peak, stats["peak_vram_gb"])
+            print(f"      group {k + 1}: {len(cells)} frames at {packing['scale']}x, {pics[0].width}x{pics[0].height} each, {stats['seconds']} s", flush=True)
     elif job["mode"] == "frames":  # groups of frames of one facing, scaled up, rendered, shrunk back
         raw = Image.new("RGB", original.size, (0, 0, 0))
         start = original

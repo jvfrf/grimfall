@@ -296,6 +296,38 @@ def graph_klein2(image: str, prompt: str, seed: int, refs: list[str] = (), steps
     return g.nodes
 
 
+def graph_klein2_batch(images: list[str], prompt: str, seed: int, refs: list[str] = (), steps: int = 10,
+                       prefix: str = "skingen/klein2b", denoise: float = 0.7, same_noise: bool = True) -> dict:
+    """FLUX.2 [klein] image-to-image over a batch of frames (one picture each), the references (a look card) shared by
+    the whole batch, and, with same_noise, every frame starting from the same noise."""
+    m = model_files("klein2")
+    g = Graph()
+    unet = g.add("UNETLoader", unet_name=m["unet"], weight_dtype="default")
+    clip = g.add("CLIPLoader", clip_name=m["clip"], type=m["clip_type"], device="default")
+    vae = g.add("VAELoader", vae_name=m["vae"])
+    pos = g.add("CLIPTextEncode", clip=out(clip), text=prompt)
+    neg = g.add("ConditioningZeroOut", conditioning=out(pos))
+    for name in refs:
+        lat = g.add("VAEEncode", pixels=out(g.add("LoadImage", image=name)), vae=out(vae))
+        pos = g.add("ReferenceLatent", conditioning=out(pos), latent=out(lat))
+        neg = g.add("ReferenceLatent", conditioning=out(neg), latent=out(lat))
+    first = g.add("LoadImage", image=images[0])
+    batch = first
+    for name in images[1:]:
+        batch = g.add("ImageBatch", image1=out(batch), image2=out(g.add("LoadImage", image=name)))
+    start = g.add("VAEEncode", pixels=out(batch), vae=out(vae))
+    size = g.add("GetImageSize", image=out(first))
+    sigmas = g.add("Flux2Scheduler", steps=steps, width=out(size, 0), height=out(size, 1))
+    sigmas = g.add("SplitSigmasDenoise", sigmas=out(sigmas), denoise=denoise)
+    sampler = g.add("KSamplerSelect", sampler_name="euler")
+    noise = g.add("SkinGenSameNoise", noise_seed=seed) if same_noise else g.add("RandomNoise", noise_seed=seed)
+    guider = g.add("CFGGuider", model=out(unet), positive=out(pos), negative=out(neg), cfg=1.0)
+    lat = g.add("SamplerCustomAdvanced", noise=out(noise), guider=out(guider), sampler=out(sampler), sigmas=out(sigmas, 1), latent_image=out(start))
+    dec = g.add("VAEDecode", samples=out(lat), vae=out(vae))
+    g.add("SaveImage", images=out(dec), filename_prefix=prefix)
+    return g.nodes
+
+
 def graph_klein3(image: str, prompt: str, seed: int, refs: list[str] = (), steps: int = 16, prefix: str = "skingen/klein3",
                  denoise: float = 1.0) -> dict:
     """FLUX 3 Image Klein (distilled) edit, as BFL's template, references kept at full size."""
@@ -384,16 +416,18 @@ def edit_prompt(model: str, skin_id: str, sheet: str, anchored: bool, frames: bo
     return " ".join(x for x in parts if x)
 
 
-def look_prompt(skin_id: str, sheet: str) -> str:
+def look_prompt(skin_id: str, sheet: str, single: bool = False) -> str:
     """For card-only renders: describe the result (the frames are only the starting point; the card is the look)."""
     p = sheet_prompt_parts(skin_id, sheet)
     reskin = p["reskin"].split(" Change only colours")[0]
     return " ".join(x for x in [
-        "A grid of animation frames of one character for a dark-fantasy action RPG, painterly and gritty like Diablo II, "
-        "lit from the upper left, every frame the same character in its own pose, on a pure black background.",
+        ("One animation frame of a character for a dark-fantasy action RPG, painterly and gritty like Diablo II, "
+         "lit from the upper left, on a pure black background." if single else
+         "A grid of animation frames of one character for a dark-fantasy action RPG, painterly and gritty like Diablo II, "
+         "lit from the upper left, every frame the same character in its own pose, on a pure black background."),
         f"The character is {p['character']}." if p["character"] else "",
         reskin,
-        "Every frame shows him exactly as in the reference image: the same colours, materials, armour pieces and details, "
+        ("He looks exactly as in the reference image" if single else "Every frame shows him exactly as in the reference image") + ": the same colours, materials, armour pieces and details, "
         "sharp and detailed, identical from frame to frame. In every frame, whichever way he faces, he wears the reference's "
         "armour over his whole torso (never a bare chest) and the same head as the reference (the same helmet, or the same "
         "bare head), the same shoulder pieces, belt and boots.",
@@ -506,6 +540,36 @@ def unpack_frames(render: Image.Image, into: Image.Image, layout: dict, packing:
         c = layout["cells"][i]
         fr = render.crop((x, y, x + bw * sc, y + bh * sc)).resize((bw, bh), Image.LANCZOS)
         into.paste(fr, (c["x"] + bx0, c["y"] + by0))
+
+
+def pack_frames_batch(sheet: Image.Image, layout: dict, cells: list[int], target: int = 300,
+                      resample=Image.LANCZOS, box: tuple | None = None) -> tuple[list[Image.Image], dict]:
+    """As pack_frames, but each frame its own picture (all the same size, on the latent grid), for a batch. Give the
+    same `box` (figure_box over the whole sheet) to every group so all pictures share one size, and so one noise."""
+    bx0, by0, bx1, by1 = box or figure_box(sheet, layout, cells)
+    bw, bh = bx1 - bx0, by1 - by0
+    scale = max(2, round(target / bh))
+    fw, fh = bw * scale, bh * scale
+    pad = 32
+    sw, sh = -(-(fw + 2 * pad) // 16) * 16, -(-(fh + 2 * pad) // 16) * 16
+    ox, oy = (sw - fw) // 2, (sh - fh) // 2
+    pics, spots = [], []
+    for i in cells:
+        c = layout["cells"][i]
+        fr = sheet.crop((c["x"] + bx0, c["y"] + by0, c["x"] + bx1, c["y"] + by1)).resize((fw, fh), resample)
+        pic = Image.new("RGB", (sw, sh), (0, 0, 0))
+        pic.paste(fr, (ox, oy))
+        pics.append(pic)
+        spots.append((i, ox, oy))
+    return pics, {"spots": spots, "box": (bx0, by0, bx1, by1), "scale": scale}
+
+
+def unpack_frames_batch(renders: list[Image.Image], into: Image.Image, layout: dict, packing: dict) -> None:
+    bx0, by0, bx1, by1 = packing["box"]
+    bw, bh, sc = bx1 - bx0, by1 - by0, packing["scale"]
+    for img, (i, x, y) in zip(renders, packing["spots"]):
+        c = layout["cells"][i]
+        into.paste(img.crop((x, y, x + bw * sc, y + bh * sc)).resize((bw, bh), Image.LANCZOS), (c["x"] + bx0, c["y"] + by0))
 
 
 def card_from(sheet_img: Image.Image, layout: dict, height: int = 640) -> Image.Image:

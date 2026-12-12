@@ -53,5 +53,34 @@ class SkinGenTiledNoise:
         return (_TiledNoise(noise_seed, slot_w, slot_h, step_x, step_y, origin_x, origin_y, cols, rows, latent_factor),)
 
 
-NODE_CLASS_MAPPINGS = {"SkinGenTiledNoise": SkinGenTiledNoise}
-NODE_DISPLAY_NAME_MAPPINGS = {"SkinGenTiledNoise": "Skin generator: same noise in every frame"}
+class _SameNoise:
+    def __init__(self, seed):
+        self.seed = seed
+
+    def generate_noise(self, input_latent):
+        lat = input_latent["samples"]
+        shape = list(lat.shape)
+        g = torch.Generator(device="cpu").manual_seed(self.seed)
+        one = torch.randn([1] + shape[1:], dtype=torch.float32, generator=g, device="cpu")
+        return one.repeat([shape[0]] + [1] * (len(shape) - 1)).to(dtype=lat.dtype)
+
+
+class SkinGenSameNoise:
+    """The same noise for every picture of a batch (each frame its own picture), so every frame starts from the same
+    randomness. Pictures of a batch don't attend to each other, so unlike a grid this can't confuse the model."""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"noise_seed": ("INT", {"default": 0, "min": 0, "max": 0xffffffffffffffff})}}
+
+    RETURN_TYPES = ("NOISE",)
+    FUNCTION = "make"
+    CATEGORY = "skingen"
+
+    def make(self, noise_seed):
+        return (_SameNoise(noise_seed),)
+
+
+NODE_CLASS_MAPPINGS = {"SkinGenTiledNoise": SkinGenTiledNoise, "SkinGenSameNoise": SkinGenSameNoise}
+NODE_DISPLAY_NAME_MAPPINGS = {"SkinGenTiledNoise": "Skin generator: same noise in every grid slot (breaks FLUX.2)",
+                              "SkinGenSameNoise": "Skin generator: same noise for every picture of a batch"}
