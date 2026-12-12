@@ -8,9 +8,8 @@ guards: lock every frame to the original outline, and score each frame for drift
 
 Models (all in ComfyUI/models, downloaded by the setup script):
   klein2  FLUX.2 [klein] 4B, fp8 weights (Apache 2.0): fast, runs in fp16 on an RTX 20.
-  qwen    Qwen-Image-Edit-2511 + the 4-step Lightning LoRA (Apache 2.0): bigger and slower,
-          for the one "anchor" sheet per skin.
   klein3  FLUX 3 Image Klein, int8 (FLUX Kommunity licence, gated; optional).
+(Qwen-Image-Edit-2511 was tried and dropped: blurry and slow on this card.)
 """
 from __future__ import annotations
 
@@ -57,14 +56,6 @@ MODELS = {
         "vae": "flux2-vae.safetensors",
         "steps": 4,
     },
-    "qwen": {
-        "unet": "qwen_image_edit_2511_int8_convrot.safetensors",  # or the fp8mixed build: see settings()
-        "clip": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
-        "clip_type": "qwen_image",
-        "vae": "qwen_image_vae.safetensors",
-        "lora": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
-        "steps": 4,
-    },
     "klein3": {
         "unet": "flux3-image-klein-int8-convrot.safetensors",
         "clip": "qwen3vl_4b_int8_convrot.safetensors",
@@ -76,10 +67,7 @@ MODELS = {
 
 
 def model_files(name: str) -> dict:
-    m = dict(MODELS[name])
-    if name == "qwen" and settings().get("qwen_unet"):
-        m["unet"] = settings()["qwen_unet"]
-    return m
+    return dict(MODELS[name])
 
 
 def model_ready(name: str) -> bool:
@@ -258,8 +246,11 @@ def out(nid: str, slot: int = 0) -> list:
     return [nid, slot]
 
 
-def graph_klein2(image: str, prompt: str, seed: int, refs: list[str] = (), steps: int = 4, prefix: str = "skingen/klein2") -> dict:
-    """FLUX.2 [klein] 4B edit, as Comfy's template: the sheet and any references as reference latents."""
+def graph_klein2(image: str, prompt: str, seed: int, refs: list[str] = (), steps: int = 4, prefix: str = "skingen/klein2",
+                 denoise: float = 1.0) -> dict:
+    """FLUX.2 [klein] 4B edit, as Comfy's template: the sheet and any references as reference latents.
+    With denoise below 1 it is image-to-image: sampling starts from the picture itself, part-noised, and runs only
+    the last `denoise` share of the steps, so poses, outlines and positions stay and the look is repainted."""
     m = model_files("klein2")
     g = Graph()
     unet = g.add("UNETLoader", unet_name=m["unet"], weight_dtype="default")
@@ -268,57 +259,33 @@ def graph_klein2(image: str, prompt: str, seed: int, refs: list[str] = (), steps
     pos = g.add("CLIPTextEncode", clip=out(clip), text=prompt)
     neg = g.add("ConditioningZeroOut", conditioning=out(pos))
     src = g.add("LoadImage", image=image)
+    src_lat = None
     for name in [image, *refs]:
         img = src if name == image else g.add("LoadImage", image=name)
         lat = g.add("VAEEncode", pixels=out(img), vae=out(vae))
+        src_lat = src_lat or lat
         pos = g.add("ReferenceLatent", conditioning=out(pos), latent=out(lat))
         neg = g.add("ReferenceLatent", conditioning=out(neg), latent=out(lat))
     size = g.add("GetImageSize", image=out(src))
-    empty = g.add("EmptyFlux2LatentImage", width=out(size, 0), height=out(size, 1), batch_size=1)
     sigmas = g.add("Flux2Scheduler", steps=steps, width=out(size, 0), height=out(size, 1))
+    if denoise < 1.0:
+        start = out(src_lat)
+        sigmas = g.add("SplitSigmasDenoise", sigmas=out(sigmas), denoise=denoise)
+        sig_out = out(sigmas, 1)  # the low (last) part of the schedule
+    else:
+        start = out(g.add("EmptyFlux2LatentImage", width=out(size, 0), height=out(size, 1), batch_size=1))
+        sig_out = out(sigmas)
     sampler = g.add("KSamplerSelect", sampler_name="euler")
     noise = g.add("RandomNoise", noise_seed=seed)
     guider = g.add("CFGGuider", model=out(unet), positive=out(pos), negative=out(neg), cfg=1.0)
-    lat = g.add("SamplerCustomAdvanced", noise=out(noise), guider=out(guider), sampler=out(sampler), sigmas=out(sigmas), latent_image=out(empty))
+    lat = g.add("SamplerCustomAdvanced", noise=out(noise), guider=out(guider), sampler=out(sampler), sigmas=sig_out, latent_image=start)
     dec = g.add("VAEDecode", samples=out(lat), vae=out(vae))
     g.add("SaveImage", images=out(dec), filename_prefix=prefix)
     return g.nodes
 
 
-def graph_qwen(image: str, prompt: str, seed: int, refs: list[str] = (), steps: int = 4, prefix: str = "skingen/qwen") -> dict:
-    """Qwen-Image-Edit-2511 with the 4-step Lightning LoRA, as Comfy's template, except that the sheet and
-    references go in as reference latents at full size (the stock encoder node shrinks them to ~1 MP)."""
-    m = model_files("qwen")
-    g = Graph()
-    unet = g.add("UNETLoader", unet_name=m["unet"], weight_dtype="default")
-    model = g.add("ModelSamplingAuraFlow", model=out(unet), shift=3.1)
-    model = g.add("CFGNorm", model=out(model), strength=1.0)
-    model = g.add("LoraLoaderModelOnly", model=out(model), lora_name=m["lora"], strength_model=1.0)
-    clip = g.add("CLIPLoader", clip_name=m["clip"], type=m["clip_type"], device="default")
-    vae = g.add("VAELoader", vae_name=m["vae"])
-    src = g.add("LoadImage", image=image)
-    ref_imgs = [g.add("LoadImage", image=r) for r in refs]
-    enc = {"clip": out(clip), "prompt": prompt, "image1": out(src)}  # no VAE: vision tokens only
-    for i, r in enumerate(ref_imgs[:2]):
-        enc[f"image{i + 2}"] = out(r)
-    pos = g.add("TextEncodeQwenImageEditPlus", **enc)
-    neg = g.add("ConditioningZeroOut", conditioning=out(pos))
-    src_lat = None
-    for img in [src, *ref_imgs]:
-        lat = g.add("VAEEncode", pixels=out(img), vae=out(vae))
-        src_lat = src_lat or lat
-        pos = g.add("ReferenceLatent", conditioning=out(pos), latent=out(lat))
-        neg = g.add("ReferenceLatent", conditioning=out(neg), latent=out(lat))
-    pos = g.add("FluxKontextMultiReferenceLatentMethod", conditioning=out(pos), reference_latents_method="index_timestep_zero")
-    neg = g.add("FluxKontextMultiReferenceLatentMethod", conditioning=out(neg), reference_latents_method="index_timestep_zero")
-    ks = g.add("KSampler", model=out(model), seed=seed, steps=steps, cfg=1.0, sampler_name="euler", scheduler="simple",
-               positive=out(pos), negative=out(neg), latent_image=out(src_lat), denoise=1.0)
-    dec = g.add("VAEDecode", samples=out(ks), vae=out(vae))
-    g.add("SaveImage", images=out(dec), filename_prefix=prefix)
-    return g.nodes
-
-
-def graph_klein3(image: str, prompt: str, seed: int, refs: list[str] = (), steps: int = 16, prefix: str = "skingen/klein3") -> dict:
+def graph_klein3(image: str, prompt: str, seed: int, refs: list[str] = (), steps: int = 16, prefix: str = "skingen/klein3",
+                 denoise: float = 1.0) -> dict:
     """FLUX 3 Image Klein (distilled) edit, as BFL's template, references kept at full size."""
     m = model_files("klein3")
     g = Graph()
@@ -331,14 +298,17 @@ def graph_klein3(image: str, prompt: str, seed: int, refs: list[str] = (), steps
     for i, name in enumerate([image, *refs]):
         ref[f"images.image{i}"] = out(g.add("LoadImage", image=name))
     rml = g.add("ReferenceMultiLatent", **ref)
+    start = out(rml, 2)
+    if denoise < 1.0:
+        start = out(g.add("VAEEncode", pixels=out(g.add("LoadImage", image=image)), vae=out(vae)))
     ks = g.add("KSampler", model=out(unet), seed=seed, steps=steps, cfg=1.0, sampler_name="euler", scheduler="simple",
-               positive=out(rml, 0), negative=out(rml, 1), latent_image=out(rml, 2), denoise=1.0)
+               positive=out(rml, 0), negative=out(rml, 1), latent_image=start, denoise=denoise)
     dec = g.add("VAEDecode", samples=out(ks), vae=out(vae))
     g.add("SaveImage", images=out(dec), filename_prefix=prefix)
     return g.nodes
 
 
-GRAPHS = {"klein2": graph_klein2, "qwen": graph_qwen, "klein3": graph_klein3}
+GRAPHS = {"klein2": graph_klein2, "klein3": graph_klein3}
 
 
 # ---------------------------------------------------------------- sheets, skins and prompts
@@ -382,8 +352,8 @@ def sheet_prompt_parts(skin_id: str, sheet: str) -> dict:
 
 def edit_prompt(model: str, skin_id: str, sheet: str, anchored: bool, frames: bool = False) -> str:
     p = sheet_prompt_parts(skin_id, sheet)
-    sheet_ref = {"klein3": "<ref_image_0>", "qwen": "Picture 1"}.get(model, "the first image")
-    anchor_ref = {"klein3": "<ref_image_1>", "qwen": "Picture 2"}.get(model, "The second image")
+    sheet_ref = {"klein3": "<ref_image_0>"}.get(model, "the first image")
+    anchor_ref = {"klein3": "<ref_image_1>"}.get(model, "The second image")
     what = ("a grid of animation frames of one character, every frame the same character in a different pose"
             if frames else "a sprite sheet of small animation frames of one character")
     parts = [
@@ -469,9 +439,11 @@ def figure_box(sheet: Image.Image, layout: dict, cells: list[int], margin: int =
     return (max(0, x0 - margin), max(0, y0 - margin), min(s, x1 + margin), min(s, y1 + margin))
 
 
-def pack_frames(sheet: Image.Image, layout: dict, cells: list[int], target: int = 300, gap: int = 24) -> tuple[Image.Image, dict]:
-    """The cells' figures cropped to the area they use, scaled up (nearest, a whole factor) so they're about `target` px
-    tall, in a grid on black. Returns the picture and how to put it back."""
+def pack_frames(sheet: Image.Image, layout: dict, cells: list[int], target: int = 300, gap: int = 24,
+                resample=Image.LANCZOS) -> tuple[Image.Image, dict]:
+    """The cells' figures cropped to the area they use, scaled up (a whole factor) so they're about `target` px tall,
+    in a grid on black. Every grid slot is filled (frames repeat, the repeats are thrown away afterwards), so the
+    model has no empty space to invent figures in. Returns the picture and how to put it back."""
     bx0, by0, bx1, by1 = figure_box(sheet, layout, cells)
     bw, bh = bx1 - bx0, by1 - by0
     scale = max(2, round(target / bh))
@@ -482,12 +454,14 @@ def pack_frames(sheet: Image.Image, layout: dict, cells: list[int], target: int 
     W, H = cols * (fw + gap) + gap, rows * (fh + gap) + gap
     canvas = Image.new("RGB", (-(-W // 16) * 16, -(-H // 16) * 16), (0, 0, 0))
     spots = []
-    for k, i in enumerate(cells):
+    for k in range(rows * cols):
+        i = cells[k % n]
         c = layout["cells"][i]
-        fr = sheet.crop((c["x"] + bx0, c["y"] + by0, c["x"] + bx1, c["y"] + by1)).resize((fw, fh), Image.NEAREST)
+        fr = sheet.crop((c["x"] + bx0, c["y"] + by0, c["x"] + bx1, c["y"] + by1)).resize((fw, fh), resample)
         x, y = gap + (k % cols) * (fw + gap), gap + (k // cols) * (fh + gap)
         canvas.paste(fr, (x, y))
-        spots.append((i, x, y))
+        if k < n:
+            spots.append((i, x, y))
     return canvas, {"spots": spots, "box": (bx0, by0, bx1, by1), "scale": scale}
 
 

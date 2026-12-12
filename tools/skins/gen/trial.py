@@ -52,8 +52,6 @@ def plan(skin: str) -> list[dict]:
         dict(id=f"k2_whole__{camp}", model="klein2", sheet=camp, mode="whole", steps=4, label="FLUX.2 klein 4B, whole sheet"),
         dict(id=f"k2_8steps__{anchor}", model="klein2", sheet=anchor, mode="whole", steps=8, label="FLUX.2 klein 4B, whole sheet, 8 steps"),
         dict(id=f"k2_tiles__{anchor}", model="klein2", sheet=anchor, mode="tiles", steps=4, label="FLUX.2 klein 4B, quarters at 2x"),
-        # Qwen-Image-Edit-2511, the anchor renderer
-        dict(id=f"qwen_whole__{anchor}", model="qwen", sheet=anchor, mode="whole", steps=4, label="Qwen-Image-Edit-2511, whole sheet (anchor)"),
         # FLUX.2 [klein] 4B matching the anchor
         dict(id=f"k2_anchor__{other}", model="klein2", sheet=other, mode="whole", steps=4, anchor=anchor, label="FLUX.2 klein 4B + anchor"),
         dict(id=f"k2_anchor__{camp}", model="klein2", sheet=camp, mode="whole", steps=4, anchor=anchor, label="FLUX.2 klein 4B + anchor"),
@@ -65,7 +63,12 @@ def plan(skin: str) -> list[dict]:
         dict(id=f"k2_frames12_card__{anchor}", model="klein2", sheet=anchor, mode="frames", group=12, target=300, steps=4, card=camp, label="FLUX.2 klein, groups of 12, ~300 px + look card"),
         dict(id=f"k2_frames6_card__{anchor}", model="klein2", sheet=anchor, mode="frames", group=6, target=420, steps=4, card=camp, label="FLUX.2 klein, groups of 6, ~420 px + look card"),
         dict(id=f"k2_frames12_card__{other}", model="klein2", sheet=other, mode="frames", group=12, target=300, steps=4, card=camp, label="FLUX.2 klein, groups of 12, ~300 px + look card"),
-        dict(id=f"qwen_frames12_card__{anchor}", model="qwen", sheet=anchor, mode="frames", group=12, target=300, steps=4, card=camp, label="Qwen-Image-Edit, groups of 12, ~300 px + look card"),
+        # round 3: image-to-image (start from the frames themselves, part-noised): poses and positions stay, the look is repainted
+        dict(id=f"k2_i2i50_card__{anchor}", model="klein2", sheet=anchor, mode="frames", group=12, target=300, steps=8, denoise=0.5, card=camp, label="FLUX.2 klein img2img 50%, groups of 12 + look card"),
+        dict(id=f"k2_i2i65_card__{anchor}", model="klein2", sheet=anchor, mode="frames", group=12, target=300, steps=8, denoise=0.65, card=camp, label="FLUX.2 klein img2img 65%, groups of 12 + look card"),
+        dict(id=f"k2_i2i80_card__{anchor}", model="klein2", sheet=anchor, mode="frames", group=12, target=300, steps=8, denoise=0.8, card=camp, label="FLUX.2 klein img2img 80%, groups of 12 + look card"),
+        dict(id=f"k2_i2i65__{anchor}", model="klein2", sheet=anchor, mode="frames", group=12, target=300, steps=8, denoise=0.65, label="FLUX.2 klein img2img 65%, groups of 12, no card"),
+        dict(id=f"k2_i2i65_card__{other}", model="klein2", sheet=other, mode="frames", group=12, target=300, steps=8, denoise=0.65, card=camp, label="FLUX.2 klein img2img 65%, groups of 12 + look card"),
         # precision: the same render in full fp32 (ComfyUI restarted with --force-fp32)
         dict(id=f"k2_fp32__{anchor}", model="klein2", sheet=anchor, mode="whole", steps=4, server="fp32", label="FLUX.2 klein 4B, forced fp32"),
     ]
@@ -73,13 +76,14 @@ def plan(skin: str) -> list[dict]:
         j.setdefault("server", "default")
         j.setdefault("anchor", None)
         j.setdefault("card", None)
+        j.setdefault("denoise", 1.0)
         j["skin"] = skin
     return jobs
 
 
 def anchor_image(results: dict, skin: str, sheet: str) -> tuple[Image.Image | None, str | None]:
-    """The best finished render of the anchor sheet: Qwen's if it worked, else FLUX.2's."""
-    for jid in (f"qwen_whole__{sheet}", f"k2_whole__{sheet}"):
+    """The finished FLUX.2 render of the anchor sheet."""
+    for jid in (f"k2_whole__{sheet}",):
         r = results.get(jid)
         if r and not r.get("error") and (OUT / f"{jid}.png").exists():
             return Image.open(OUT / f"{jid}.png").convert("RGB"), jid
@@ -119,7 +123,7 @@ def render(comfy: sg.Comfy, job: dict, results: dict) -> dict:
             if k == 0:
                 packed.save(OUT / f"{job['id']}_group0_in.png")
             name = comfy.upload(packed, f"{sheet}_g{k}.png")
-            imgs, stats = comfy.run(build(name, prompt, SEED + k, refs, job["steps"], prefix=f"skingen/{job['id']}_g{k}"))
+            imgs, stats = comfy.run(build(name, prompt, SEED + k, refs, job["steps"], prefix=f"skingen/{job['id']}_g{k}", denoise=job["denoise"]))
             if k == 0:
                 imgs[0].save(OUT / f"{job['id']}_group0_out.png")
             sg.unpack_frames(imgs[0], raw, layout, packing)
@@ -203,7 +207,7 @@ def report(jobs: list[dict], results: dict, meta: dict) -> None:
     k2 = [r["seconds"] for j, r in ((j, results.get(j["id"])) for j in jobs)
           if r and not r.get("error") and j["model"] == "klein2" and j["mode"] == "whole" and j["server"] == "default"]
     fr = [(r["seconds"], j) for j, r in ((j, results.get(j["id"])) for j in jobs)
-          if r and not r.get("error") and j["model"] == "klein2" and j["mode"] == "frames" and j.get("card")]
+          if r and not r.get("error") and j["model"] == "klein2" and j["mode"] == "frames" and j.get("card") and j["denoise"] < 1]
     est = ""
     if fr:
         est += "".join(f"<p>{html.escape(j['label'])}: <b>{sec:.0f} s per sheet</b>; all 594 sheets once: about <b>{594 * sec / 3600:.0f} hours</b>.</p>" for sec, j in fr)

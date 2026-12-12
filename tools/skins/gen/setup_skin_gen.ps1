@@ -4,23 +4,19 @@
   Installs, all under C:\Users\<you>\skin_gen (nothing else on the PC is touched):
     ComfyUI (pinned version) in its own Python 3.11 venv, with PyTorch for CUDA 12.8
     FLUX.2 [klein] 4B          fp8, ~11.6 GB with its text encoder and VAE   (Apache 2.0)
-    Qwen-Image-Edit-2511       int8 or fp8, ~30 GB with its parts           (Apache 2.0)
     FLUX 3 Image Klein         int8, ~10 GB, only with -Flux3               (FLUX Kommunity licence, gated)
+  (Qwen-Image-Edit-2511 was tried and dropped; this script no longer downloads it.)
 
   Run it from the Grimfall folder:   tools\skins\gen\setup.bat
   Options:  -Flux3     also download FLUX 3 Image Klein. First accept its licence while logged in at
                        https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy, and have a
                        Hugging Face access token ready (read access): the script asks for it, or reads HF_TOKEN.
-            -SkipQwen  leave out Qwen-Image-Edit (saves ~30 GB)
-            -QwenFp8   use Qwen's fp8 build instead of int8
             -Root D:\skin_gen   install somewhere else (then set SKIN_GEN_DIR to the same folder)
   Safe to run again: finished steps and finished downloads are skipped, broken downloads resume.
 #>
 param(
     [string]$Root = "$env:USERPROFILE\skin_gen",
-    [switch]$Flux3,
-    [switch]$SkipQwen,
-    [switch]$QwenFp8
+    [switch]$Flux3
 )
 
 $ErrorActionPreference = 'Continue'
@@ -53,7 +49,6 @@ New-Item -ItemType Directory -Force -Path $Root | Out-Null
 $drive = (Get-Item $Root).PSDrive
 $freeGB = [math]::Round($drive.Free / 1GB)
 $needGB = 25
-if (-not $SkipQwen) { $needGB += 32 }
 if ($Flux3) { $needGB += 11 }
 Ok "Free space on $($drive.Name): $freeGB GB (this setup needs about $needGB GB)"
 if ($freeGB -lt $needGB) { Fail "not enough free space on $($drive.Name):" }
@@ -147,16 +142,6 @@ Get-Model 'https://huggingface.co/black-forest-labs/FLUX.2-klein-4b-fp8/resolve/
 Get-Model 'https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/text_encoders/qwen_3_4b.safetensors' 'text_encoders' 'qwen_3_4b.safetensors'
 Get-Model 'https://huggingface.co/Comfy-Org/flux2-dev/resolve/main/split_files/vae/flux2-vae.safetensors' 'vae' 'flux2-vae.safetensors'
 
-$qwenUnet = ''
-if (-not $SkipQwen) {
-    Say "Qwen-Image-Edit-2511 (the anchor renderer)"
-    if ($QwenFp8 -or -not $gpu.int8_ok) { $qwenUnet = 'qwen_image_edit_2511_fp8mixed.safetensors' } else { $qwenUnet = 'qwen_image_edit_2511_int8_convrot.safetensors' }
-    Get-Model "https://huggingface.co/Comfy-Org/Qwen-Image-Edit_ComfyUI/resolve/main/split_files/diffusion_models/$qwenUnet" 'diffusion_models' $qwenUnet
-    Get-Model 'https://huggingface.co/Comfy-Org/HunyuanVideo_1.5_repackaged/resolve/main/split_files/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors' 'text_encoders' 'qwen_2.5_vl_7b_fp8_scaled.safetensors'
-    Get-Model 'https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/resolve/main/split_files/vae/qwen_image_vae.safetensors' 'vae' 'qwen_image_vae.safetensors'
-    Get-Model 'https://huggingface.co/lightx2v/Qwen-Image-Edit-2511-Lightning/resolve/main/Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors' 'loras' 'Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors'
-}
-
 if ($Flux3) {
     Say "FLUX 3 Image Klein (optional contender)"
     Get-Model 'https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/resolve/main/diffusion_models/flux3-image-klein-int8-convrot.safetensors' 'diffusion_models' 'flux3-image-klein-int8-convrot.safetensors' -Gated
@@ -167,7 +152,6 @@ $HfToken = $null
 # ---------------------------------------------------------------- settings and launcher
 $settings = [ordered]@{
     comfy_commit = $ComfyCommit
-    qwen_unet = $qwenUnet
     gpu = $gpu.device
     vram_gb = $gpu.vram_gb
     capability = $gpu.capability
