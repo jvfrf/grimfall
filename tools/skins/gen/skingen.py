@@ -394,7 +394,9 @@ def look_prompt(skin_id: str, sheet: str) -> str:
         f"The character is {p['character']}." if p["character"] else "",
         reskin,
         "Every frame shows him exactly as in the reference image: the same colours, materials, armour pieces and details, "
-        "sharp and detailed, identical from frame to frame.",
+        "sharp and detailed, identical from frame to frame. In every frame, whichever way he faces, he wears the reference's "
+        "armour over his whole torso (never a bare chest) and the same head as the reference (the same helmet, or the same "
+        "bare head), the same shoulder pieces, belt and boots.",
     ] if x)
 
 
@@ -653,3 +655,24 @@ def consistency(img: Image.Image, layout: dict) -> dict:
                        "outliers": int((d > max(12.0, 2.5 * float(np.median(d)))).sum())}
     allm = [p["mean"] for p in per.values()]
     return {"mean": round(float(np.mean(allm)), 1) if allm else 0.0, "facings": per}
+
+
+def colour_match_by_facing(img: Image.Image, layout: dict, ref: Image.Image) -> Image.Image:
+    """colour_match, done separately for each facing's frames: facings are lit differently in the original, and one
+    match over all of them maps the brightest facing onto the reference's skin tones."""
+    img = img.convert("RGB")
+    out = img.copy()
+    s = layout["size"]
+    by_facing: dict = {}
+    for c in layout["cells"]:
+        by_facing.setdefault(c.get("facing"), []).append(c)
+    for cells in by_facing.values():
+        only = Image.new("RGB", img.size, (0, 0, 0))
+        for c in cells:
+            box = (c["x"], c["y"], c["x"] + s, c["y"] + s)
+            only.paste(img.crop(box), box[:2])
+        matched = colour_match(only, ref)
+        for c in cells:
+            box = (c["x"], c["y"], c["x"] + s, c["y"] + s)
+            out.paste(matched.crop(box), box[:2])
+    return out

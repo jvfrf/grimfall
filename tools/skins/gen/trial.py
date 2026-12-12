@@ -81,9 +81,9 @@ def plan(skin: str) -> list[dict]:
         dict(id=f"k2_pre78__{anchor}", model="klein2", sheet=anchor, mode="frames", group=12, target=300, steps=8, denoise=0.78, card="match", cardonly=True, precolour=True, label="FLUX.2 klein, pre-coloured, 78%, card only"),
         dict(id=f"k2_pre70__{other}", model="klein2", sheet=other, mode="frames", group=12, target=300, steps=8, denoise=0.7, card="match", cardonly=True, precolour=True, label="FLUX.2 klein, pre-coloured, 70%, card only"),
         # round 6: as round 5, plus the same noise patch in every frame slot (our SkinGenTiledNoise node)
-        dict(id=f"k2_same70__{anchor}", model="klein2", sheet=anchor, mode="frames", group=12, target=300, steps=8, denoise=0.7, card="match", cardonly=True, precolour=True, tiled=True, label="FLUX.2 klein, pre-coloured, 70%, same noise per frame"),
-        dict(id=f"k2_same78__{anchor}", model="klein2", sheet=anchor, mode="frames", group=12, target=300, steps=8, denoise=0.78, card="match", cardonly=True, precolour=True, tiled=True, label="FLUX.2 klein, pre-coloured, 78%, same noise per frame"),
-        dict(id=f"k2_same70__{other}", model="klein2", sheet=other, mode="frames", group=12, target=300, steps=8, denoise=0.7, card="match", cardonly=True, precolour=True, tiled=True, label="FLUX.2 klein, pre-coloured, 70%, same noise per frame"),
+        dict(id=f"k2_same70__{anchor}", model="klein2", sheet=anchor, mode="frames", group=12, target=300, steps=8, denoise=0.7, card="match", cardonly=True, precolour="facing", tiled=True, label="FLUX.2 klein, pre-coloured per facing, 70%, same noise per frame"),
+        dict(id=f"k2_same78__{anchor}", model="klein2", sheet=anchor, mode="frames", group=12, target=300, steps=8, denoise=0.78, card="match", cardonly=True, precolour="facing", tiled=True, label="FLUX.2 klein, pre-coloured per facing, 78%, same noise per frame"),
+        dict(id=f"k2_same70__{other}", model="klein2", sheet=other, mode="frames", group=12, target=300, steps=8, denoise=0.7, card="match", cardonly=True, precolour="facing", tiled=True, label="FLUX.2 klein, pre-coloured per facing, 70%, same noise per frame"),
         # precision: the same render in full fp32 (ComfyUI restarted with --force-fp32)
         dict(id=f"k2_fp32__{anchor}", model="klein2", sheet=anchor, mode="whole", steps=4, server="fp32", label="FLUX.2 klein 4B, forced fp32"),
     ]
@@ -143,7 +143,10 @@ def render(comfy: sg.Comfy, job: dict, results: dict) -> dict:
     elif job["mode"] == "frames":  # groups of frames of one facing, scaled up, rendered, shrunk back
         raw = Image.new("RGB", original.size, (0, 0, 0))
         start = original
-        if job["precolour"]:
+        if job["precolour"] == "facing":
+            start = sg.colour_match_by_facing(original, layout, camp_render)
+            start.save(OUT / f"{job['id']}_precoloured.png")
+        elif job["precolour"]:
             start = sg.colour_match(original, camp_render)
             start.save(OUT / f"{job['id']}_precoloured.png")
         for k, cells in enumerate(sg.frame_groups(layout, job["group"])):
