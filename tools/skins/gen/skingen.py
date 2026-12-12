@@ -78,6 +78,15 @@ def model_ready(name: str) -> bool:
 
 # ---------------------------------------------------------------- the ComfyUI server
 
+def install_nodes() -> None:
+    """Copy our own ComfyUI node (comfy_nodes/skingen_nodes.py) into ComfyUI/custom_nodes when it's missing or changed."""
+    src = Path(__file__).resolve().parent / "comfy_nodes" / "skingen_nodes.py"
+    dst = COMFY_DIR / "custom_nodes" / "skingen_nodes.py"
+    if src.exists() and (not dst.exists() or dst.read_bytes() != src.read_bytes()):
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_bytes(src.read_bytes())
+
+
 class Comfy:
     """A ComfyUI server: one we start (and stop), or one already running on the port."""
 
@@ -102,6 +111,7 @@ class Comfy:
             return
         if not (COMFY_DIR / "main.py").exists():
             raise RuntimeError(f"ComfyUI isn't installed in {COMFY_DIR}: run setup_skin_gen.ps1 first.")
+        install_nodes()
         args = [str(VENV_PY), "main.py", "--listen", HOST, "--port", str(PORT), "--disable-auto-launch",
                 "--preview-method", "none", "--reserve-vram", "0.7", *self.extra]
         if self.log_path:
@@ -247,12 +257,13 @@ def out(nid: str, slot: int = 0) -> list:
 
 
 def graph_klein2(image: str, prompt: str, seed: int, refs: list[str] = (), steps: int = 4, prefix: str = "skingen/klein2",
-                 denoise: float = 1.0, source_as_ref: bool = True) -> dict:
+                 denoise: float = 1.0, source_as_ref: bool = True, tiled_noise: dict | None = None) -> dict:
     """FLUX.2 [klein] 4B edit, as Comfy's template: the sheet and any references as reference latents.
     With denoise below 1 it is image-to-image: sampling starts from the picture itself, part-noised, and runs only
     the last `denoise` share of the steps, so poses, outlines and positions stay and the look is repainted.
     With source_as_ref False the picture is only the starting point: the references (a look card) are the only
-    reference latents, so the model draws the look rather than reconstructing the picture."""
+    reference latents, so the model draws the look rather than reconstructing the picture.
+    tiled_noise (from pack_frames' packing["noise"]) gives every frame slot the same noise patch."""
     m = model_files("klein2")
     g = Graph()
     unet = g.add("UNETLoader", unet_name=m["unet"], weight_dtype="default")
@@ -276,7 +287,8 @@ def graph_klein2(image: str, prompt: str, seed: int, refs: list[str] = (), steps
         start = out(g.add("EmptyFlux2LatentImage", width=out(size, 0), height=out(size, 1), batch_size=1))
         sig_out = out(sigmas)
     sampler = g.add("KSamplerSelect", sampler_name="euler")
-    noise = g.add("RandomNoise", noise_seed=seed)
+    noise = (g.add("SkinGenTiledNoise", noise_seed=seed, latent_factor=16, **tiled_noise) if tiled_noise
+             else g.add("RandomNoise", noise_seed=seed))
     guider = g.add("CFGGuider", model=out(unet), positive=out(pos), negative=out(neg), cfg=1.0)
     lat = g.add("SamplerCustomAdvanced", noise=out(noise), guider=out(guider), sampler=out(sampler), sigmas=sig_out, latent_image=start)
     dec = g.add("VAEDecode", samples=out(lat), vae=out(vae))
@@ -450,33 +462,38 @@ def figure_box(sheet: Image.Image, layout: dict, cells: list[int], margin: int =
             x0, y0, x1, y1 = min(x0, xs.min()), min(y0, ys.min()), max(x1, xs.max() + 1), max(y1, ys.max() + 1)
     if x1 <= x0:
         return (0, 0, s, s)
-    return (max(0, x0 - margin), max(0, y0 - margin), min(s, x1 + margin), min(s, y1 + margin))
+    return (int(max(0, x0 - margin)), int(max(0, y0 - margin)), int(min(s, x1 + margin)), int(min(s, y1 + margin)))
 
 
-def pack_frames(sheet: Image.Image, layout: dict, cells: list[int], target: int = 300, gap: int = 24,
+def pack_frames(sheet: Image.Image, layout: dict, cells: list[int], target: int = 300, gap: int = 32,
                 resample=Image.LANCZOS) -> tuple[Image.Image, dict]:
     """The cells' figures cropped to the area they use, scaled up (a whole factor) so they're about `target` px tall,
     in a grid on black. Every grid slot is filled (frames repeat, the repeats are thrown away afterwards), so the
-    model has no empty space to invent figures in. Returns the picture and how to put it back."""
+    model has no empty space to invent figures in. Slots sit on the 16 px latent grid, so the same noise can be given to
+    every slot (packing["noise"], for graph_klein2's tiled_noise). Returns the picture and how to put it back."""
     bx0, by0, bx1, by1 = figure_box(sheet, layout, cells)
     bw, bh = bx1 - bx0, by1 - by0
     scale = max(2, round(target / bh))
     fw, fh = bw * scale, bh * scale
+    sw, sh = -(-fw // 16) * 16, -(-fh // 16) * 16  # the slot: the frame, padded onto the latent grid
+    gap = -(-gap // 16) * 16
     n = len(cells)
-    cols = max(1, min(n, round((n * 1.5 * fh / fw) ** 0.5)))  # a landscape grid, about 3:2
+    cols = max(1, min(n, round((n * 1.5 * sh / sw) ** 0.5)))  # a landscape grid, about 3:2
     rows = -(-n // cols)
-    W, H = cols * (fw + gap) + gap, rows * (fh + gap) + gap
+    W, H = cols * (sw + gap) + gap, rows * (sh + gap) + gap
     canvas = Image.new("RGB", (-(-W // 16) * 16, -(-H // 16) * 16), (0, 0, 0))
     spots = []
     for k in range(rows * cols):
         i = cells[k % n]
         c = layout["cells"][i]
         fr = sheet.crop((c["x"] + bx0, c["y"] + by0, c["x"] + bx1, c["y"] + by1)).resize((fw, fh), resample)
-        x, y = gap + (k % cols) * (fw + gap), gap + (k // cols) * (fh + gap)
-        canvas.paste(fr, (x, y))
+        x, y = gap + (k % cols) * (sw + gap), gap + (k // cols) * (sh + gap)
+        canvas.paste(fr, (x + (sw - fw) // 2, y + (sh - fh) // 2))
         if k < n:
-            spots.append((i, x, y))
-    return canvas, {"spots": spots, "box": (bx0, by0, bx1, by1), "scale": scale}
+            spots.append((i, x + (sw - fw) // 2, y + (sh - fh) // 2))
+    noise = {"slot_w": sw, "slot_h": sh, "step_x": sw + gap, "step_y": sh + gap, "origin_x": gap, "origin_y": gap,
+             "cols": cols, "rows": rows}
+    return canvas, {"spots": spots, "box": (bx0, by0, bx1, by1), "scale": scale, "noise": noise}
 
 
 def unpack_frames(render: Image.Image, into: Image.Image, layout: dict, packing: dict) -> None:
@@ -605,3 +622,34 @@ def colour_match(img: Image.Image, anchor: Image.Image) -> Image.Image:
         chan = a[..., ch]
         chan[ma] = np.round(mapped[s_idx]).astype(np.uint8)
     return Image.fromarray(a)
+
+def consistency(img: Image.Image, layout: dict) -> dict:
+    """How much the look varies from frame to frame, per facing: each frame's figure split into head, torso and legs,
+    the mean colour of each band, and the average distance (RGB units) of each frame from its facing's median frame.
+    Lower is steadier; compare with the original sheet's value (its frames vary only by pose and shading)."""
+    img = img.convert("RGB")
+    a = np.asarray(img, dtype=np.float32)
+    s = layout["size"]
+    by_facing: dict = {}
+    for c in layout["cells"]:
+        fr = a[c["y"]:c["y"] + s, c["x"]:c["x"] + s]
+        m = fr.max(axis=2) > BLACK
+        ys = np.nonzero(m.any(axis=1))[0]
+        if ys.size < 6:
+            continue
+        top, bot = ys[0], ys[-1] + 1
+        cuts = [top, top + (bot - top) // 4, top + (bot - top) * 3 // 5, bot]  # head, torso, legs
+        vec = []
+        for y0, y1 in zip(cuts, cuts[1:]):
+            band = fr[y0:y1][m[y0:y1]]
+            vec.extend(band.mean(axis=0) if band.size else [0, 0, 0])
+        by_facing.setdefault(c.get("facing"), []).append(np.array(vec))
+    per = {}
+    for f, vecs in by_facing.items():
+        v = np.stack(vecs)
+        med = np.median(v, axis=0)
+        d = np.sqrt(((v - med) ** 2).reshape(len(v), 3, 3).sum(axis=2)).mean(axis=1)  # per frame, mean over bands
+        per[str(f)] = {"mean": round(float(d.mean()), 1), "worst": round(float(d.max()), 1),
+                       "outliers": int((d > max(12.0, 2.5 * float(np.median(d)))).sum())}
+    allm = [p["mean"] for p in per.values()]
+    return {"mean": round(float(np.mean(allm)), 1) if allm else 0.0, "facings": per}

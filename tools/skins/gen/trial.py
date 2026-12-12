@@ -80,6 +80,10 @@ def plan(skin: str) -> list[dict]:
         dict(id=f"k2_pre70__{anchor}", model="klein2", sheet=anchor, mode="frames", group=12, target=300, steps=8, denoise=0.7, card="match", cardonly=True, precolour=True, label="FLUX.2 klein, pre-coloured, 70%, card only"),
         dict(id=f"k2_pre78__{anchor}", model="klein2", sheet=anchor, mode="frames", group=12, target=300, steps=8, denoise=0.78, card="match", cardonly=True, precolour=True, label="FLUX.2 klein, pre-coloured, 78%, card only"),
         dict(id=f"k2_pre70__{other}", model="klein2", sheet=other, mode="frames", group=12, target=300, steps=8, denoise=0.7, card="match", cardonly=True, precolour=True, label="FLUX.2 klein, pre-coloured, 70%, card only"),
+        # round 6: as round 5, plus the same noise patch in every frame slot (our SkinGenTiledNoise node)
+        dict(id=f"k2_same70__{anchor}", model="klein2", sheet=anchor, mode="frames", group=12, target=300, steps=8, denoise=0.7, card="match", cardonly=True, precolour=True, tiled=True, label="FLUX.2 klein, pre-coloured, 70%, same noise per frame"),
+        dict(id=f"k2_same78__{anchor}", model="klein2", sheet=anchor, mode="frames", group=12, target=300, steps=8, denoise=0.78, card="match", cardonly=True, precolour=True, tiled=True, label="FLUX.2 klein, pre-coloured, 78%, same noise per frame"),
+        dict(id=f"k2_same70__{other}", model="klein2", sheet=other, mode="frames", group=12, target=300, steps=8, denoise=0.7, card="match", cardonly=True, precolour=True, tiled=True, label="FLUX.2 klein, pre-coloured, 70%, same noise per frame"),
         # precision: the same render in full fp32 (ComfyUI restarted with --force-fp32)
         dict(id=f"k2_fp32__{anchor}", model="klein2", sheet=anchor, mode="whole", steps=4, server="fp32", label="FLUX.2 klein 4B, forced fp32"),
     ]
@@ -90,6 +94,7 @@ def plan(skin: str) -> list[dict]:
         j.setdefault("denoise", 1.0)
         j.setdefault("cardonly", False)
         j.setdefault("precolour", False)
+        j.setdefault("tiled", False)
         j["skin"] = skin
     return jobs
 
@@ -119,7 +124,7 @@ def render(comfy: sg.Comfy, job: dict, results: dict) -> dict:
         if not src.exists():  # render the matching camp sheet first (whole sheet: the mode that works for big figures)
             print(f"      rendering the camp sheet {camp} for the look card ...", flush=True)
             cj = dict(id=f"k2_whole__{camp}", model="klein2", sheet=camp, mode="whole", steps=4, skin=skin,
-                      anchor=None, card=None, denoise=1.0, cardonly=False, precolour=False, server="default", label="FLUX.2 klein 4B, whole sheet")
+                      anchor=None, card=None, denoise=1.0, cardonly=False, precolour=False, tiled=False, server="default", label="FLUX.2 klein 4B, whole sheet")
             results[cj["id"]] = render(comfy, cj, results)
         camp_render = Image.open(src).convert("RGB")
         card = sg.card_from(camp_render, sg.layout_of(camp))
@@ -147,7 +152,8 @@ def render(comfy: sg.Comfy, job: dict, results: dict) -> dict:
                 packed.save(OUT / f"{job['id']}_group0_in.png")
             name = comfy.upload(packed, f"{sheet}_g{k}.png")
             imgs, stats = comfy.run(build(name, prompt, SEED + k, refs, job["steps"], prefix=f"skingen/{job['id']}_g{k}", denoise=job["denoise"],
-                                           **({"source_as_ref": False} if job["cardonly"] else {})))
+                                           **({"source_as_ref": False} if job["cardonly"] else {}),
+                                           **({"tiled_noise": packing["noise"]} if job["tiled"] else {})))
             if k == 0:
                 imgs[0].save(OUT / f"{job['id']}_group0_out.png")
             sg.unpack_frames(imgs[0], raw, layout, packing)
@@ -170,6 +176,8 @@ def render(comfy: sg.Comfy, job: dict, results: dict) -> dict:
     locked = sg.lock_to_outline(raw, original, radius=2)
     locked.save(OUT / f"{job['id']}.png")
     sc = sg.score(raw, original, layout, sg.skin_data(skin).get("palette", []))
+    sc["consistency"] = sg.consistency(locked, layout)["mean"]
+    sc["consistency_original"] = sg.consistency(original, layout)["mean"]
     zoom(locked, layout).save(OUT / "zoom" / f"{job['id']}.png")
     return {"seconds": round(seconds, 1), "peak_vram_gb": peak, "anchor_from": ref_from, "prompt": prompt,
             **{k: v for k, v in sc.items() if k != "cells"}, "cells": sc["cells"]}
@@ -201,11 +209,12 @@ def report(jobs: list[dict], results: dict, meta: dict) -> None:
 
     def cell(r: dict | None) -> str:
         if not r:
-            return "<td colspan=8 class=muted>not run</td>"
+            return "<td colspan=9 class=muted>not run</td>"
         if r.get("error"):
-            return f"<td colspan=8 class=err>{esc(r['error'])[:400]}</td>"
+            return f"<td colspan=9 class=err>{esc(r['error'])[:400]}</td>"
         pg = r.get("palette_gain")
-        return (f"<td>{r['seconds']}</td><td>{r['peak_vram_gb']}</td><td>{r['iou']}</td><td>{r['edge']}</td>"
+        cons = f"{r['consistency']} (orig {r['consistency_original']})" if r.get("consistency") is not None else ""
+        return (f"<td>{r['seconds']}</td><td>{r['peak_vram_gb']}</td><td>{cons}</td><td>{r['iou']}</td><td>{r['edge']}</td>"
                 f"<td>{r['change']}</td><td>{'' if pg is None else pg}</td><td>{len(r['flagged'])}</td>"
                 f"<td>{'BLANK' if r.get('blank') else ''}</td>")
 
@@ -249,11 +258,12 @@ th{{color:#e8c060;font-weight:normal}} .err{{color:#e08a6a}} .muted{{color:#887a
 figure img{{display:block;image-rendering:pixelated;max-width:620px}} figcaption{{font-size:12px;color:#b8a888;max-width:620px;margin-top:4px}}
 </style></head><body><h1>Skin generator trial: {esc(meta.get('skin'))}</h1>
 <p>{esc(meta.get('device', ''))} · updated {esc(time.strftime('%Y-%m-%d %H:%M'))}</p>{est}
-<p class=muted>Outline: how much each frame's shape overlaps the original (1 = identical). Edges: how closely the inner lines
+<p class=muted>Steadiness: how much the look varies from frame to frame (lower is steadier; the original's own value, from pose
+and shading alone, is in brackets: aim for close to it). Outline: how much each frame's shape overlaps the original (1 = identical). Edges: how closely the inner lines
 follow the original (1 = same). Change: how much the colours moved (0 = nothing happened). Palette gain: how much closer to the
 skin's colours (above 0 = closer). Flagged: frames below 0.8 outline or 0.45 edges. Pictures are the first idle frames facing the
 viewer at 3x; click one for the whole sheet (cut to the original outline) or "raw" for what the model drew.</p>
-<table><tr><th>Variant</th><th>Sheet</th><th>Seconds</th><th>Peak VRAM GB</th><th>Outline</th><th>Edges</th><th>Change</th><th>Palette gain</th><th>Flagged</th><th></th></tr>{rows}</table>
+<table><tr><th>Variant</th><th>Sheet</th><th>Seconds</th><th>Peak VRAM GB</th><th>Steadiness</th><th>Outline</th><th>Edges</th><th>Change</th><th>Palette gain</th><th>Flagged</th><th></th></tr>{rows}</table>
 {''.join(sections)}
 <h2>What ComfyUI used</h2><ul>{notes}</ul></body></html>"""
     (OUT / "report.html").write_text(page, "utf-8")
@@ -265,6 +275,7 @@ def main() -> None:
     ap.add_argument("--only", default="")
     ap.add_argument("--fresh", action="store_true")
     ap.add_argument("--skip-fp32", action="store_true")
+    ap.add_argument("--rescore", action="store_true", help="re-measure finished renders (no GPU) and rewrite the report")
     args = ap.parse_args()
 
     (OUT / "zoom").mkdir(parents=True, exist_ok=True)
@@ -281,6 +292,17 @@ def main() -> None:
     def save():
         res_path.write_text(json.dumps({"meta": meta, "results": results}, indent=1), "utf-8")
         report(plan(args.skin), results, meta)
+
+    if args.rescore:
+        for j in plan(args.skin):
+            r = results.get(j["id"])
+            if r and not r.get("error") and (OUT / f"{j['id']}.png").exists():
+                lay = sg.layout_of(j["sheet"])
+                r["consistency"] = sg.consistency(Image.open(OUT / f"{j['id']}.png"), lay)["mean"]
+                r["consistency_original"] = sg.consistency(Image.open(sg.skin_folder(j["skin"]) / f"{j['sheet']}.png"), lay)["mean"]
+        save()
+        print(f"Re-measured. Open {OUT / 'report.html'}")
+        return
 
     log = OUT / "comfy_log.txt"
     for server, extra in (("default", []), ("fp32", ["--force-fp32"])):
