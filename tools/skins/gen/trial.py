@@ -74,6 +74,12 @@ def plan(skin: str) -> list[dict]:
         dict(id=f"k2_style85__{anchor}", model="klein2", sheet=anchor, mode="frames", group=12, target=300, steps=8, denoise=0.85, card="match", cardonly=True, label="FLUX.2 klein, start from frames 85%, card only"),
         dict(id=f"k2_style95__{anchor}", model="klein2", sheet=anchor, mode="frames", group=12, target=300, steps=8, denoise=0.95, card="match", cardonly=True, label="FLUX.2 klein, start from frames 95%, card only"),
         dict(id=f"k2_style85__{other}", model="klein2", sheet=other, mode="frames", group=12, target=300, steps=8, denoise=0.85, card="match", cardonly=True, label="FLUX.2 klein, start from frames 85%, card only"),
+        # round 5: as round 4, but the frames are first pre-coloured from the matching camp render (a colour match that
+        # keeps their shading), so every frame starts from the same answer (dark armour, not bare skin)
+        dict(id=f"k2_pre60__{anchor}", model="klein2", sheet=anchor, mode="frames", group=12, target=300, steps=8, denoise=0.6, card="match", cardonly=True, precolour=True, label="FLUX.2 klein, pre-coloured, 60%, card only"),
+        dict(id=f"k2_pre70__{anchor}", model="klein2", sheet=anchor, mode="frames", group=12, target=300, steps=8, denoise=0.7, card="match", cardonly=True, precolour=True, label="FLUX.2 klein, pre-coloured, 70%, card only"),
+        dict(id=f"k2_pre78__{anchor}", model="klein2", sheet=anchor, mode="frames", group=12, target=300, steps=8, denoise=0.78, card="match", cardonly=True, precolour=True, label="FLUX.2 klein, pre-coloured, 78%, card only"),
+        dict(id=f"k2_pre70__{other}", model="klein2", sheet=other, mode="frames", group=12, target=300, steps=8, denoise=0.7, card="match", cardonly=True, precolour=True, label="FLUX.2 klein, pre-coloured, 70%, card only"),
         # precision: the same render in full fp32 (ComfyUI restarted with --force-fp32)
         dict(id=f"k2_fp32__{anchor}", model="klein2", sheet=anchor, mode="whole", steps=4, server="fp32", label="FLUX.2 klein 4B, forced fp32"),
     ]
@@ -83,6 +89,7 @@ def plan(skin: str) -> list[dict]:
         j.setdefault("card", None)
         j.setdefault("denoise", 1.0)
         j.setdefault("cardonly", False)
+        j.setdefault("precolour", False)
         j["skin"] = skin
     return jobs
 
@@ -112,9 +119,10 @@ def render(comfy: sg.Comfy, job: dict, results: dict) -> dict:
         if not src.exists():  # render the matching camp sheet first (whole sheet: the mode that works for big figures)
             print(f"      rendering the camp sheet {camp} for the look card ...", flush=True)
             cj = dict(id=f"k2_whole__{camp}", model="klein2", sheet=camp, mode="whole", steps=4, skin=skin,
-                      anchor=None, card=None, denoise=1.0, cardonly=False, server="default", label="FLUX.2 klein 4B, whole sheet")
+                      anchor=None, card=None, denoise=1.0, cardonly=False, precolour=False, server="default", label="FLUX.2 klein 4B, whole sheet")
             results[cj["id"]] = render(comfy, cj, results)
-        card = sg.card_from(Image.open(src).convert("RGB"), sg.layout_of(camp))
+        camp_render = Image.open(src).convert("RGB")
+        card = sg.card_from(camp_render, sg.layout_of(camp))
         card.save(OUT / f"card__{camp}.png")
         refs = [comfy.upload(card, f"card_{camp}.png")]
         ref_from = f"card from k2_whole__{camp}"
@@ -129,8 +137,12 @@ def render(comfy: sg.Comfy, job: dict, results: dict) -> dict:
         seconds, peak = stats["seconds"], stats["peak_vram_gb"]
     elif job["mode"] == "frames":  # groups of frames of one facing, scaled up, rendered, shrunk back
         raw = Image.new("RGB", original.size, (0, 0, 0))
+        start = original
+        if job["precolour"]:
+            start = sg.colour_match(original, camp_render)
+            start.save(OUT / f"{job['id']}_precoloured.png")
         for k, cells in enumerate(sg.frame_groups(layout, job["group"])):
-            packed, packing = sg.pack_frames(original, layout, cells, job["target"])
+            packed, packing = sg.pack_frames(start, layout, cells, job["target"])
             if k == 0:
                 packed.save(OUT / f"{job['id']}_group0_in.png")
             name = comfy.upload(packed, f"{sheet}_g{k}.png")
