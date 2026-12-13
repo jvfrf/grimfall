@@ -67,6 +67,8 @@ export const nav = {
   onlinePick: false,
   /** ...and that online run is today's Daily Run. */
   dailyPick: false,
+  /** ...or a Hardcore run (picked on the road: Hardcore or Normal). */
+  hardcorePick: false,
   fight: null as WatchedFight | null,
   /** Set by main.ts: redraws the current screen. */
   render: (): void => {},

@@ -246,7 +246,10 @@ function dashboardHtml(me: Me, cur: RunState | null, keep: string): string {
       <h3>The road</h3>
       <div class="dash-buttons">
         ${cur ? `<button class="primary big" data-action="acc-continue">Continue online run<span class="small muted">${esc(CLASSES[cur.classId]?.name ?? cur.classId)} · Round ${cur.round} (cycle ${cycleOf(cur.round)}) · Level ${cur.level}${cur.hardcore ? ' · Hardcore' : ''}</span></button>` : ''}
-        <button class="${cur ? '' : 'primary '}big" data-action="acc-new">New online run${me.hardcoreOpen ? '<span class="small muted">Normal or Hardcore</span>' : ''}</button>
+        ${me.hardcoreOpen
+          ? `<button class="${cur ? '' : 'primary '}big" data-action="acc-new" data-hardcore="1"><span class="tt-red">New Hardcore run</span><span class="small muted">One soul stone, its own throne and leaderboards, twice the Ash</span></button>
+        <button class="big" data-action="acc-new">New normal run</button>`
+          : `<button class="${cur ? '' : 'primary '}big" data-action="acc-new">New online run</button>`}
       </div>
       ${campStage(me, cur)}
       <div class="dash-stats">${tile(me.stats.runs, 'runs')}${tile(me.stats.crowns, me.stats.crowns === 1 ? 'crown' : 'crowns')}${tile(me.stats.bestRound || '–', 'best round')}${tile(me.stats.codex, 'runewords')}</div>
@@ -516,6 +519,7 @@ export async function onOnlineClick(target: HTMLElement): Promise<boolean> {
     case 'acc-daily':
       nav.onlinePick = true;
       nav.dailyPick = true;
+      nav.hardcorePick = false;
       nav.go('classPick');
       return true;
     case 'acc-daily-continue':
@@ -531,12 +535,15 @@ export async function onOnlineClick(target: HTMLElement): Promise<boolean> {
     case 'acc-daily-board':
       await openBoards(() => nav.render(), 'daily');
       return true;
-    case 'acc-new':
-      if (view.current && !(await confirm('Start a new online run?', '<p>Your online run in progress will be abandoned.</p>', 'Abandon it'))) return true;
+    case 'acc-new': {
+      const hardcore = target.closest<HTMLElement>('[data-action]')?.dataset.hardcore === '1' && online.me?.hardcoreOpen === true;
+      if (view.current && !(await confirm(hardcore ? 'Start a new Hardcore run?' : 'Start a new online run?', '<p>Your online run in progress will be abandoned.</p>', 'Abandon it'))) return true;
       nav.onlinePick = true;
       nav.dailyPick = false;
+      nav.hardcorePick = hardcore;
       nav.go('classPick');
       return true;
+    }
     default:
       return false;
   }

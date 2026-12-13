@@ -67,7 +67,9 @@ export function classPickHtml(): string {
       ${nav.onlinePick
         ? nav.dailyPick
           ? '<span class="muted small">Today\'s Daily Run: the same seed for everyone, one attempt, Ash only</span>'
-          : `<span class="muted small">Online run: the server picks the seed</span>${online.me?.hardcoreOpen ? '<label class="small hardcore-pick"><input id="hardcore-input" type="checkbox" /> <b class="tt-red">Hardcore</b>: one soul stone, its own throne and leaderboards, twice the Ash</label>' : ''}`
+          : nav.hardcorePick
+            ? '<span class="small"><b class="tt-red">Hardcore run</b>: one soul stone, its own throne and leaderboards, twice the Ash</span>'
+            : '<span class="muted small">Online run: the server picks the seed</span>'
         : '<label class="muted small">Seed (optional, for testing) <input id="seed-input" type="number" min="1" placeholder="random" /></label>'}
     </div>
   </div>`;
@@ -90,6 +92,7 @@ export async function onMenuClick(target: HTMLElement): Promise<boolean> {
       store.abandonRun();
       nav.onlinePick = false;
       nav.dailyPick = false;
+      nav.hardcorePick = false;
       nav.go('classPick');
       return true;
     }
@@ -104,7 +107,7 @@ export async function onMenuClick(target: HTMLElement): Promise<boolean> {
         // Online, the server picks the seed and starts the run.
         try {
           action.setAttribute('disabled', '');
-          const hardcore = (document.getElementById('hardcore-input') as HTMLInputElement | null)?.checked === true;
+          const hardcore = nav.hardcorePick && !nav.dailyPick;
           const classId = action.dataset.class ?? 'reaver';
           store.enterOnline(nav.dailyPick ? await startDaily(classId) : await startOnlineRun(classId, true, hardcore));
         } catch (err) {
