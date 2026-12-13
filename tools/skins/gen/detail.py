@@ -11,6 +11,7 @@ pixel stays where Blender put it. Back, side and front frames get their own prom
   detail.py skin_000 --only=reaver_medium     some figures
   detail.py skin_000 --strength=0.3,0.4,0.5   several strengths, each in its own trial folder
   detail.py skin_000 --anims=idle,attack      only these animations (a quick trial)
+  detail.py skin_000 --sharpen=80             also a copy sharpened after the shrink (<strength>_sharp)
   detail.py skin_000 --apply --strength=0.4   write into art/renders/ (the plain frames are kept in art/renders_plain/),
                                               then pack with: npm run skins:add -- skin_000 --skin-palette
 
@@ -26,7 +27,7 @@ import sys
 import time
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 import skingen as sg
 
@@ -76,10 +77,13 @@ def on_black(path: Path) -> Image.Image:
     return bg.convert("RGB")
 
 
-def into_outline(painted: Image.Image, plain_path: Path) -> Image.Image:
-    """The painted frame shrunk to game size, with the plain Blender frame's own alpha: no pixel moves."""
+def into_outline(painted: Image.Image, plain_path: Path, sharpen: int = 0) -> Image.Image:
+    """The painted frame shrunk to game size, with the plain Blender frame's own alpha: no pixel moves.
+    sharpen: an unsharp mask (percent) after the shrink, so the painted detail survives at game size."""
     plain = Image.open(plain_path).convert("RGBA")
     small = painted.convert("RGB").resize(plain.size, Image.LANCZOS)
+    if sharpen:
+        small = small.filter(ImageFilter.UnsharpMask(radius=1.0, percent=sharpen, threshold=2))
     out = small.convert("RGBA")
     out.putalpha(plain.getchannel("A"))
     return out
@@ -112,6 +116,8 @@ def main() -> None:
     ap.add_argument("--batch", type=int, default=2)
     ap.add_argument("--steps", type=int, default=24)
     ap.add_argument("--control", type=float, default=0.8, help="ControlNet strength (edges of the Blender frame)")
+    ap.add_argument("--sharpen", type=int, default=0, help="unsharp mask after the shrink (percent, e.g. 80); in a trial, "
+                    "a sharpened copy is written beside the plain one (<strength>_sharp)")
     ap.add_argument("--apply", action="store_true")
     a = ap.parse_args()
     if not sg.model_ready("sdxl"):
@@ -158,13 +164,24 @@ def main() -> None:
                                                     cn_end=1.0, negative=neg)
                         imgs, _ = comfy.run(graph)
                         for f, img in zip(chunk, imgs):
+                            if a.apply:
+                                into_outline(img, plain_dir / f, a.sharpen).save(out_dir / f)
+                                continue
                             into_outline(img, plain_dir / f).save(out_dir / f)
+                            if a.sharpen:
+                                sharp_dir = DETAIL / f"{strength:.2f}_sharp" / name
+                                sharp_dir.mkdir(parents=True, exist_ok=True)
+                                into_outline(img, plain_dir / f, a.sharpen).save(sharp_dir / f)
                         done += len(chunk)
                         print(f"  {name} @ {strength:.2f}: {done}/{len(files)} frames  ({(time.time() - t0) / 60:.0f} min)", flush=True)
                 if not a.apply:
                     meta = json.load(open(RENDERS / name / "meta.json"))
                     json.dump(meta, open(out_dir / "meta.json", "w"), indent=1)
                     compare(name, files, out_dir, plain_dir)
+                    if a.sharpen:
+                        sharp_dir = DETAIL / f"{strength:.2f}_sharp" / name
+                        json.dump(meta, open(sharp_dir / "meta.json", "w"), indent=1)
+                        compare(name, files, sharp_dir, plain_dir)
     finally:
         comfy.stop()
     print(f"done in {(time.time() - t0) / 60:.0f} min" + ("" if a.apply else f": see {DETAIL}"))
