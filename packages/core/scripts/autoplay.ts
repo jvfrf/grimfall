@@ -3,12 +3,21 @@
  * Run with: npm run autoplay                       (the Reaver, 300 runs per strategy)
  *           npm run autoplay -- 1000
  *           npm run autoplay -- 300 pyromancer     (one class; "all" for every class)
+ *           npm run autoplay -- 300 all hardcore   (Hardcore runs: one soul stone)
  */
 import { ROUNDS } from '../src/run.js';
 import { CLASS_PLANS, play } from './bot.js';
 
 const RUNS = Number(process.argv[2] ?? 300);
 const which = process.argv[3] ?? 'reaver';
+const HARDCORE = process.argv[4] === 'hardcore';
+// experiments: --stones=2 --fortune=0.2 --rerolls=2
+const flag = (k: string): number | undefined => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? Number(a.split('=')[1]) : undefined; };
+const EXTRA = { stones: flag('stones'), fortune: flag('fortune'), rerolls: flag('rerolls') };
+// --ward=K: a second stone that only protects rounds 1..K (it fades after round K if unbroken)
+const WARD = flag('ward');
+if (WARD) EXTRA.stones = 2;
+const wardHook = WARD ? (run: { round: number; soulStones: number }): void => { if (run.round > WARD && run.soulStones > 1) run.soulStones = 1; } : undefined;
 const classes = which === 'all' ? Object.keys(CLASS_PLANS) : [which];
 const PLANS: Record<string, string[]> = {};
 const CLASS_OF: Record<string, string> = {};
@@ -22,12 +31,12 @@ for (const c of classes) {
 if (Object.keys(PLANS).length === 0) throw new Error(`No bot plans for ${which}`);
 
 const pct = (n: number, of: number): string => `${((n / of) * 100).toFixed(0)}%`.padStart(5);
-console.log(`\n${RUNS} runs per strategy.`);
+console.log(`\n${RUNS} runs per strategy${HARDCORE ? ', Hardcore (one soul stone)' : ''}.`);
 console.log('Cycle 1: % of runs that won each round (of runs that got there), then % that beat the first King.\n');
 console.log('plan               ' + Array.from({ length: ROUNDS }, (_, i) => `r${i + 1}`.padStart(5)).join('') + '  King 1');
 const all: Record<string, ReturnType<typeof play>[]> = {};
 for (const [name, plan] of Object.entries(PLANS)) {
-  const outcomes = Array.from({ length: RUNS }, (_, i) => play(i + 1, plan, CLASS_OF[name]));
+  const outcomes = Array.from({ length: RUNS }, (_, i) => play(i + 1, plan, CLASS_OF[name], wardHook as never, { hardcore: HARDCORE, ...EXTRA }));
   all[name] = outcomes;
   const cells = Array.from({ length: ROUNDS }, (_, r) => {
     const reached = outcomes.filter((o) => o.reached >= r + 1).length;

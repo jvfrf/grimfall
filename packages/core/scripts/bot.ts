@@ -240,9 +240,10 @@ export interface Outcome {
 /** Runs are endless; this caps a bot run so a broken balance can't loop forever. */
 const MAX_FIGHTS = 400;
 
-export function play(seed: number, plan: string[], classId = 'reaver', beforeFight?: (run: RunState) => void): Outcome {
+export function play(seed: number, plan: string[], classId = 'reaver', beforeFight?: (run: RunState) => void, options: { hardcore?: boolean; stones?: number; fortune?: number; rerolls?: number } = {}): Outcome {
   weights = { ...WEIGHTS, ...CLASS_WEIGHTS[classId] };
-  const run = newRun(seed, classId);
+  const run = newRun(seed, classId, { hardcore: options.hardcore, fortune: options.fortune, rerolls: options.rerolls });
+  if (options.stones) run.soulStones = options.stones;
   const zones = { ...run.zones };
   openChest(run, brightest(run));
   const wins: boolean[] = [];
