@@ -16,7 +16,7 @@ blender --background --python art/blender/render_skin.py -- --skin=skin_000 [--o
   --no-camp   skip the camp versions
   --preview   a few big frames to art/renders/preview/ to check the look first
   --gpu       render on the graphics card (OptiX, else CUDA, else HIP/Metal); the CPU otherwise
-  --skip-done skip figures whose render folder already has its meta.json (to resume a long run)
+  --skip-done skip figures already rendered since the look last changed (to resume a long run)
 
 Renders to art/renders/skin_NNN_<figure>/ and art/renders/skin_NNN_<figure>_camp/. Then import them:
 node tools/skins/add-skins.mjs skin_NNN
@@ -154,7 +154,13 @@ def prepare():
 
 
 def done(name):
-    return os.path.exists(os.path.join(G.ROOT, 'art', 'renders', name, 'meta.json'))
+    """Rendered already, and after the last change to the look (the recipe or the kit), so it can be skipped."""
+    meta = os.path.join(G.ROOT, 'art', 'renders', name, 'meta.json')
+    if not os.path.exists(meta):
+        return False
+    looks = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'looks')
+    changed = max(os.path.getmtime(os.path.join(looks, f)) for f in (f'{SKIN}.py', 'kit.py') if os.path.exists(os.path.join(looks, f)))
+    return os.path.getmtime(meta) > changed
 
 
 skins = json.load(open(os.path.join(G.ROOT, 'data', 'skins.json'), encoding='utf-8'))
