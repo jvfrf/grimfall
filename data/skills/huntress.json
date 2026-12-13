@@ -274,7 +274,7 @@
       "maxRank": 5,
       "description": "Your arrows and javelins carry venom.",
       "statsPerRank": {
-        "poisonDamage": 2
+        "poisonDamage": 1.8
       }
     },
     {
@@ -285,7 +285,7 @@
       "maxRank": 5,
       "description": "Your Poison eats deeper.",
       "statsPerRank": {
-        "poisonPower": 8
+        "poisonPower": 7
       }
     },
     {
@@ -332,12 +332,12 @@
         "effect": {
           "do": "damage",
           "type": "poison",
-          "amount": 10,
+          "amount": 9,
           "area": true
         },
         "text": "Every 7 seconds: {amount} Poison damage to every enemy",
         "perRank": {
-          "amount": 4
+          "amount": 3.7
         }
       },
       "synergies": [
@@ -358,8 +358,8 @@
       ],
       "description": "Your Poison lasts in the blood; you shrug off theirs.",
       "statsPerRank": {
-        "poisonPower": 10,
-        "poisonResist": 4
+        "poisonPower": 9,
+        "poisonResist": 3.5
       }
     },
     {
@@ -406,7 +406,7 @@
         "effect": {
           "do": "curse",
           "stat": "armor",
-          "amount": 15,
+          "amount": 14,
           "seconds": 4
         },
         "text": "Every {every}th hit: the target loses {amount} armour for {seconds} seconds",
@@ -433,12 +433,12 @@
         "effect": {
           "do": "damage",
           "type": "poison",
-          "amount": 25,
+          "amount": 23,
           "area": true
         },
         "text": "Every 9 seconds: {amount} Poison damage to every enemy",
         "perRank": {
-          "amount": 8
+          "amount": 7
         }
       },
       "synergies": [
@@ -488,8 +488,8 @@
       ],
       "description": "Master of every poison of the wild.",
       "statsPerRank": {
-        "poisonDamage": 3,
-        "elementalBonus": 6
+        "poisonDamage": 2.6,
+        "elementalBonus": 5
       }
     },
     {

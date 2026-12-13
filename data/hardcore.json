@@ -1,0 +1,16 @@
+{
+  "_doc": "Hardcore runs (online, after a first crown): one soul stone, their own throne and boards, twice the Ash. To stay hard but go further, a Hardcore hero is fed better: every chest (starter chests too) holds one extra scroll, charm or relic; chests sparkle more and roll rarer gear; wins pay more gold. 'sparkle': every sparkle level above Dull this much likelier (relative, like a season twist, and on top of Fortune and the twist). 'rarity': multiplies how often chest gear rolls each rarity. 'gold': multiplies the gold from fights. 'bonus': the extra item's kind, by weight; a bonus charm is at least magic.",
+  "soulStones": 1,
+  "sparkle": 0.2,
+  "rarity": {
+    "rare": 1.1,
+    "set": 1.1,
+    "unique": 1.1
+  },
+  "gold": 1.3,
+  "bonus": {
+    "scroll": 40,
+    "charm": 35,
+    "relic": 25
+  }
+}

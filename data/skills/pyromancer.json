@@ -327,7 +327,7 @@
         "effect": {
           "do": "damage",
           "type": "cold",
-          "amount": 12
+          "amount": 13
         },
         "text": "Every {every}th hit: {amount} Cold damage",
         "perRank": {
@@ -357,11 +357,11 @@
         },
         "effect": {
           "do": "barrier",
-          "percent": 8
+          "percent": 9
         },
         "text": "Fight start: a barrier worth {percent}% of max HP",
         "perRank": {
-          "percent": 2
+          "percent": 2.2
         }
       },
       "synergies": [
@@ -414,11 +414,11 @@
         },
         "effect": {
           "do": "barrier",
-          "percent": 10
+          "percent": 11
         },
         "text": "Below 50% HP: a barrier worth {percent}% of max HP",
         "perRank": {
-          "percent": 2
+          "percent": 2.2
         }
       }
     },
@@ -455,12 +455,12 @@
         "effect": {
           "do": "damage",
           "type": "cold",
-          "amount": 30,
+          "amount": 33,
           "area": true
         },
         "text": "Every 9 seconds: {amount} Cold damage to every enemy",
         "perRank": {
-          "amount": 10
+          "amount": 11
         }
       },
       "synergies": [
@@ -491,11 +491,11 @@
         },
         "effect": {
           "do": "barrier",
-          "percent": 6
+          "percent": 7
         },
         "text": "Every 12 seconds: a barrier worth {percent}% of max HP",
         "perRank": {
-          "percent": 1.5
+          "percent": 1.7
         }
       },
       "synergies": [
@@ -545,12 +545,12 @@
         "effect": {
           "do": "damage",
           "type": "lightning",
-          "amount": 10,
+          "amount": 12,
           "area": true
         },
         "text": "Every {every}th hit: {amount} Lightning damage to every enemy",
         "perRank": {
-          "amount": 4
+          "amount": 5
         }
       },
       "synergies": [
@@ -577,11 +577,11 @@
         "effect": {
           "do": "damage",
           "type": "lightning",
-          "amount": 8
+          "amount": 9
         },
         "text": "On a critical hit: {amount} Lightning damage",
         "perRank": {
-          "amount": 3
+          "amount": 3.4
         }
       }
     },
@@ -603,11 +603,11 @@
         "effect": {
           "do": "damage",
           "type": "lightning",
-          "amount": 18
+          "amount": 21
         },
         "text": "Every 5 seconds: {amount} Lightning damage",
         "perRank": {
-          "amount": 6
+          "amount": 7
         }
       },
       "synergies": [
@@ -648,13 +648,13 @@
         "effect": {
           "do": "curse",
           "stat": "lightningResist",
-          "amount": 10,
+          "amount": 12,
           "seconds": 15,
           "area": true
         },
         "text": "Fight start: every enemy loses {amount}% Lightning resistance for {seconds} seconds",
         "perRank": {
-          "amount": 4
+          "amount": 5
         }
       }
     },
@@ -691,12 +691,12 @@
         "effect": {
           "do": "damage",
           "type": "lightning",
-          "amount": 28,
+          "amount": 32,
           "area": true
         },
         "text": "Every 8 seconds: {amount} Lightning damage to every enemy",
         "perRank": {
-          "amount": 9
+          "amount": 10
         }
       },
       "synergies": [
@@ -727,12 +727,12 @@
         "effect": {
           "do": "buff",
           "stat": "attackSpeed",
-          "amount": 0.4,
+          "amount": 0.5,
           "seconds": 8
         },
         "text": "Fight start: +{amount} attacks per second for {seconds} seconds",
         "perRank": {
-          "amount": 0.05
+          "amount": 0.1
         }
       }
     }

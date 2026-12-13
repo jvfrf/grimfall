@@ -4,6 +4,7 @@
  * point, and choose 1 of 3 chests. The whole run is plain JSON (save it after
  * every round, resume anywhere) and every random roll comes from the run's seed.
  */
+import hardcoreJson from '../../../data/hardcore.json';
 import { BUILD_DEFS, CLASSES, DEV_KINGS, MONSTERS, RELICS, COSMETICS, SKILL_TREES, SKINS, TWISTS, ZONES, classStats, encounter, exampleBuildAtLevel, packName, monsterBuild, monsterTraits, type ThroneTier, type Twist } from './content.js';
 import { backpackCharms, emptyInventory, equip, equippedGear, addToBackpack, removeFromBackpack, setRelicSlots, unequip, type EquipResult, type EquipSlot, type Inventory } from './inventory.js';
 import { BASES, RUNES, RUNEWORDS, SCROLLS, generateGear, gearToItem, makeRelic, makeRune, makeScroll, mergeDuplicateAffixes, pick, setBonusItems, skillBonuses, type GearInstance, type Loot } from './items.js';
@@ -234,8 +235,16 @@ export interface RunState {
   dye?: string;
 }
 
+/** Hardcore's rules and boons (data/hardcore.json): one soul stone (bible §3), and a better-fed hero. */
+export const HARDCORE = hardcoreJson as {
+  soulStones: number;
+  sparkle: number;
+  rarity: Partial<Record<Rarity, number>>;
+  gold: number;
+  bonus: Record<'scroll' | 'charm' | 'relic', number>;
+};
 /** Soul stones a Hardcore run starts with (bible §3). */
-export const HARDCORE_SOUL_STONES = 1;
+export const HARDCORE_SOUL_STONES = HARDCORE.soulStones;
 
 export type ActionResult = { ok: true } | { ok: false; reason: string };
 
@@ -386,7 +395,9 @@ function starterChests(state: RunState, draw = 0): Chest[] {
       loot.push(generateGear(rng, { itemLevel: 1, rarity: rarity(), slot, classId: state.classId, uid: uid(state) }));
     }
     const magic = loot.filter((l) => l.kind === 'gear' && l.rarity === 'magic').length;
-    chests.push({ sparkle: Math.min(magic, 2) as Sparkle, loot });
+    const sparkle = Math.min(magic, 2) as Sparkle;
+    if (state.hardcore) loot.push(hardcoreBonus(state, `${state.seed}:hardcore-starter:${draw}:${c}`, sparkle, [['magic', 1]]));
+    chests.push({ sparkle, loot });
   }
   return chests;
 }
@@ -664,6 +675,20 @@ function weighted<T>(rng: Rng, options: [T, number][]): T {
 /** Chance that a chest also holds a torn recipe, by sparkle (dull and glimmer never do). */
 export const TORN_RECIPE_CHANCE = [0, 0, 0.15, 0.3, 0.5];
 
+/** Hardcore's extra chest item: a scroll, a charm (at least magic) or a relic, by data/hardcore.json's weights. */
+function hardcoreBonus(state: RunState, stream: string, sparkle: Sparkle, rarities: [Rarity, number][]): Loot {
+  const rng = new Rng(seedFromString(stream));
+  const kind = weighted(rng, Object.entries(HARDCORE.bonus) as [keyof typeof HARDCORE.bonus, number][]);
+  const relicIds = Object.keys(RELICS);
+  if (kind === 'relic' && relicIds.length > 0) return makeRelic(pick(rng, relicIds), uid(state));
+  if (kind === 'charm') {
+    const rarity = weighted(rng, rarities.map(([r, w]): [Rarity, number] => [r === 'common' ? 'magic' : r, w]));
+    return generateGear(rng, { itemLevel: state.level, rarity, slot: 'charm', classId: state.classId, uid: uid(state) });
+  }
+  const power = weighted(rng, SCROLLS.powers.map((p): [number, number] => [p.power, p.weights[sparkle] ?? 1]));
+  return makeScroll(rng.chance(0.5) ? 'protection' : 'destruction', power, uid(state));
+}
+
 /** The three chests after a fight; `bonus` brightens every chest (beating a champion or unique). */
 export function rollChests(state: RunState, roundFought: number, bonus = 0): Chest[] {
   const level = state.level;
@@ -673,9 +698,10 @@ export function rollChests(state: RunState, roundFought: number, bonus = 0): Che
   for (let c = 0; c < 3; c++) {
     const rng = new Rng(seedFromString(`${state.seed}:chest:${roundFought}:${c}`));
     const twist = state.twist ? TWISTS[state.twist] : undefined;
-    const sparkleW = sparkleWeights(state.fortune).map((w, i) => (i === 0 ? w : w * (1 + (twist?.sparkle ?? 0))));
+    const hc = state.hardcore ? HARDCORE : undefined;
+    const sparkleW = sparkleWeights(state.fortune).map((w, i) => (i === 0 ? w : w * (1 + (twist?.sparkle ?? 0)) * (1 + (hc?.sparkle ?? 0))));
     const sparkle = Math.min(4, weighted(rng, sparkleW.map((w, i): [Sparkle, number] => [i as Sparkle, w])) + bonus) as Sparkle;
-    const rarities = twistedRarities(sparkle, twist);
+    const rarities = twistedRarities(sparkle, twist).map(([r, w]): [Rarity, number] => [r, w * (hc?.rarity[r] ?? 1)]);
     const [min, max] = pileSize(roundFought);
     const count = min + Math.floor(rng.next() * (max - min + 1));
     const loot: Loot[] = [];
@@ -711,6 +737,8 @@ export function rollChests(state: RunState, roundFought: number, bonus = 0): Che
       const power = weighted(scrollRng, SCROLLS.powers.map((p): [number, number] => [p.power, p.weights[sparkle] ?? 1]));
       loot.push(makeScroll(scrollRng.chance(0.5) ? 'protection' : 'destruction', power, uid(state)));
     }
+    // Hardcore: one extra scroll, charm or relic in every chest (its own stream).
+    if (state.hardcore) loot.push(hardcoreBonus(state, `${state.seed}:hardcore:${roundFought}:${c}`, sparkle, rarities));
     // Bright chests sometimes hold a torn recipe (its own random stream, so loot doesn't shift).
     const hintRng = new Rng(seedFromString(`${state.seed}:recipe:${roundFought}:${c}`));
     const recipe = sparkle >= 2 && hintRng.chance(TORN_RECIPE_CHANCE[sparkle] ?? 0) ? pickHintTarget(hintRng, state.codex, state.hints, 'torn', level) : undefined;
@@ -814,7 +842,7 @@ export function fightRound(state: RunState): { ok: true; result: FightResult; re
   state.history.push(record);
   // Beating a champion pack or a unique pays more and brightens every chest.
   const special = won && !!opponent.rank;
-  state.gold += Math.round(fightGold(state.round, won) * (special ? MODIFIER_DATA.reward.gold : 1));
+  state.gold += Math.round(fightGold(state.round, won) * (special ? MODIFIER_DATA.reward.gold : 1) * (won && state.hardcore ? HARDCORE.gold : 1));
   if (state.merchant) state.merchant.buyback = [];
   if (!won) state.soulStones -= 1;
 

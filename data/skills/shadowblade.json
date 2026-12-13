@@ -57,11 +57,11 @@
         "effect": {
           "do": "damage",
           "type": "physical",
-          "amount": 8
+          "amount": 12
         },
         "text": "On a critical hit: {amount} extra damage",
         "perRank": {
-          "amount": 3
+          "amount": 4.6
         }
       },
       "synergies": [
@@ -89,11 +89,11 @@
         "effect": {
           "do": "damage",
           "type": "physical",
-          "amount": 10
+          "amount": 14
         },
         "text": "Every {every}th hit: {amount} damage",
         "perRank": {
-          "amount": 4
+          "amount": 6
         }
       }
     },
@@ -115,12 +115,12 @@
         "effect": {
           "do": "damage",
           "type": "fire",
-          "amount": 12,
+          "amount": 18,
           "area": true
         },
         "text": "Every {every}th hit: {amount} Fire damage to every enemy",
         "perRank": {
-          "amount": 4
+          "amount": 6
         }
       },
       "synergies": [
@@ -176,12 +176,12 @@
         "effect": {
           "do": "damage",
           "type": "physical",
-          "amount": 25,
+          "amount": 37,
           "area": true
         },
         "text": "Every 8 seconds: {amount} damage to every enemy",
         "perRank": {
-          "amount": 8
+          "amount": 12
         }
       },
       "synergies": [
@@ -212,12 +212,12 @@
         "effect": {
           "do": "buff",
           "stat": "critChance",
-          "amount": 30,
+          "amount": 46,
           "seconds": 5
         },
         "text": "Fight start: +{amount}% critical chance for {seconds} seconds",
         "perRank": {
-          "amount": 5
+          "amount": 7
         }
       }
     },
@@ -239,11 +239,11 @@
         "effect": {
           "do": "damage",
           "type": "poison",
-          "amount": 20
+          "amount": 30
         },
         "text": "Every {every}th hit: {amount} Poison damage",
         "perRank": {
-          "amount": 6
+          "amount": 10
         }
       },
       "synergies": [
@@ -306,13 +306,13 @@
         "effect": {
           "do": "curse",
           "stat": "critChance",
-          "amount": 10,
+          "amount": 12,
           "seconds": 8,
           "area": true
         },
         "text": "Fight start: every enemy loses {amount}% critical chance for {seconds} seconds",
         "perRank": {
-          "amount": 3
+          "amount": 3.4
         }
       }
     },
@@ -359,11 +359,11 @@
         "effect": {
           "do": "damage",
           "type": "physical",
-          "amount": 10
+          "amount": 12
         },
         "text": "On a dodge: {amount} damage",
         "perRank": {
-          "amount": 4
+          "amount": 5
         }
       },
       "synergies": [
@@ -395,7 +395,7 @@
         },
         "text": "On a dodge: +{amount} attacks per second for {seconds} seconds",
         "perRank": {
-          "amount": 0.04
+          "amount": 0.0
         }
       }
     },
@@ -416,12 +416,12 @@
         "effect": {
           "do": "buff",
           "stat": "critChance",
-          "amount": 25,
+          "amount": 29,
           "seconds": 3
         },
         "text": "On a dodge: +{amount}% critical chance for {seconds} seconds",
         "perRank": {
-          "amount": 5
+          "amount": 6
         }
       }
     },
@@ -443,12 +443,12 @@
         "effect": {
           "do": "buff",
           "stat": "dodgeChance",
-          "amount": 20,
+          "amount": 23,
           "seconds": 6
         },
         "text": "Below 50% HP: +{amount}% dodge for {seconds} seconds",
         "perRank": {
-          "amount": 3
+          "amount": 3.4
         }
       }
     },

@@ -479,7 +479,7 @@
       "maxRank": 5,
       "description": "More health.",
       "statsPerRank": {
-        "maxHp": 15
+        "maxHp": 13
       }
     },
     {
@@ -490,7 +490,7 @@
       "maxRank": 5,
       "description": "Block more often.",
       "statsPerRank": {
-        "blockChance": 2
+        "blockChance": 1.8
       }
     },
     {
@@ -504,7 +504,7 @@
       ],
       "description": "Attackers cut themselves on you.",
       "statsPerRank": {
-        "thorns": 1
+        "thorns": 0.9
       }
     },
     {
@@ -518,7 +518,7 @@
       ],
       "description": "Harder to hurt.",
       "statsPerRank": {
-        "armor": 8
+        "armor": 7
       }
     },
     {
@@ -538,11 +538,11 @@
         "effect": {
           "do": "damage",
           "type": "physical",
-          "amount": 8
+          "amount": 7
         },
         "text": "On block: deal {amount} damage",
         "perRank": {
-          "amount": 4
+          "amount": 3.6
         }
       },
       "synergies": [
@@ -563,10 +563,10 @@
       ],
       "description": "Resist fire, cold, lightning and poison.",
       "statsPerRank": {
-        "fireResist": 5,
-        "coldResist": 5,
-        "lightningResist": 5,
-        "poisonResist": 5
+        "fireResist": 4,
+        "coldResist": 4,
+        "lightningResist": 4,
+        "poisonResist": 4
       }
     },
     {
@@ -586,11 +586,11 @@
         },
         "effect": {
           "do": "heal",
-          "percent": 10
+          "percent": 9
         },
         "text": "Below 40% HP: heal {percent}% of max HP",
         "perRank": {
-          "percent": 3
+          "percent": 2.7
         }
       }
     },
@@ -610,11 +610,11 @@
         },
         "effect": {
           "do": "heal",
-          "percent": 1.5
+          "percent": 1.4
         },
         "text": "On block: heal {percent}% of max HP",
         "perRank": {
-          "percent": 0.25
+          "percent": 0.2
         }
       }
     },
@@ -636,12 +636,12 @@
         "effect": {
           "do": "damage",
           "type": "physical",
-          "amount": 10,
+          "amount": 9,
           "area": true
         },
         "text": "Every 5 seconds: deal {amount} damage to all enemies",
         "perRank": {
-          "amount": 5
+          "amount": 4
         }
       },
       "synergies": [

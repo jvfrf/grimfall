@@ -247,7 +247,7 @@ function dashboardHtml(me: Me, cur: RunState | null, keep: string): string {
       <div class="dash-buttons">
         ${cur ? `<button class="primary big" data-action="acc-continue">Continue online run<span class="small muted">${esc(CLASSES[cur.classId]?.name ?? cur.classId)} · Round ${cur.round} (cycle ${cycleOf(cur.round)}) · Level ${cur.level}${cur.hardcore ? ' · Hardcore' : ''}</span></button>` : ''}
         ${me.hardcoreOpen
-          ? `<button class="${cur ? '' : 'primary '}big" data-action="acc-new" data-hardcore="1"><span class="tt-red">New Hardcore run</span><span class="small muted">One soul stone, its own throne and leaderboards, twice the Ash</span></button>
+          ? `<button class="${cur ? '' : 'primary '}big" data-action="acc-new" data-hardcore="1"><span class="tt-red">New Hardcore run</span><span class="small muted">One soul stone, richer chests, its own throne, twice the Ash</span></button>
         <button class="big" data-action="acc-new">New normal run</button>`
           : `<button class="${cur ? '' : 'primary '}big" data-action="acc-new">New online run</button>`}
       </div>

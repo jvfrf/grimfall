@@ -43,11 +43,11 @@
         },
         "effect": {
           "do": "barrier",
-          "percent": 8
+          "percent": 9
         },
         "text": "Fight start: a barrier worth {percent}% of max HP",
         "perRank": {
-          "percent": 2
+          "percent": 2.3
         }
       }
     },
@@ -69,11 +69,11 @@
         "effect": {
           "do": "damage",
           "type": "physical",
-          "amount": 13
+          "amount": 15
         },
         "text": "Every {every}th hit: {amount} damage",
         "perRank": {
-          "amount": 5
+          "amount": 6
         }
       },
       "synergies": [
@@ -116,12 +116,12 @@
         "effect": {
           "do": "damage",
           "type": "physical",
-          "amount": 12,
+          "amount": 14,
           "area": true
         },
         "text": "Every 5 seconds: {amount} damage to every enemy",
         "perRank": {
-          "amount": 4
+          "amount": 5
         }
       },
       "synergies": [
@@ -190,11 +190,11 @@
         "effect": {
           "do": "damage",
           "type": "physical",
-          "amount": 35
+          "amount": 40
         },
         "text": "Every 8 seconds: {amount} damage",
         "perRank": {
-          "amount": 10
+          "amount": 12
         }
       },
       "synergies": [
@@ -239,11 +239,11 @@
         },
         "effect": {
           "do": "barrier",
-          "percent": 15
+          "percent": 17
         },
         "text": "Below 40% HP: a barrier worth {percent}% of max HP",
         "perRank": {
-          "percent": 3
+          "percent": 3.4
         }
       },
       "synergies": [
@@ -267,12 +267,12 @@
         "effect": {
           "do": "curse",
           "stat": "armor",
-          "amount": 20,
+          "amount": 24,
           "seconds": 20
         },
         "text": "Fight start: the target loses {amount} armour for {seconds} seconds",
         "perRank": {
-          "amount": 6
+          "amount": 7
         }
       }
     },
@@ -291,12 +291,12 @@
         "effect": {
           "do": "damage",
           "type": "physical",
-          "amount": 11,
+          "amount": 13,
           "drain": 50
         },
         "text": "Every {every}nd hit: {amount} damage, half of it healing you",
         "perRank": {
-          "amount": 3
+          "amount": 3.6
         }
       }
     },
@@ -317,12 +317,12 @@
         "effect": {
           "do": "curse",
           "stat": "damageBonus",
-          "amount": 15,
+          "amount": 18,
           "seconds": 20
         },
         "text": "Fight start: the target deals {amount}% less attack damage for {seconds} seconds",
         "perRank": {
-          "amount": 3
+          "amount": 3.6
         }
       }
     },
@@ -363,7 +363,7 @@
         },
         "text": "Every 10 seconds: the target attacks {amount} times per second slower for {seconds} seconds",
         "perRank": {
-          "amount": 0.03
+          "amount": 0.0
         }
       }
     },
@@ -384,13 +384,13 @@
         "effect": {
           "do": "curse",
           "stat": "poisonResist",
-          "amount": 15,
+          "amount": 18,
           "seconds": 15,
           "area": true
         },
         "text": "Fight start: every enemy loses {amount}% Poison resistance for {seconds} seconds",
         "perRank": {
-          "amount": 4
+          "amount": 5
         }
       }
     },
@@ -412,13 +412,13 @@
         "effect": {
           "do": "curse",
           "stat": "critChance",
-          "amount": 10,
+          "amount": 12,
           "seconds": 5,
           "area": true
         },
         "text": "Every 8 seconds: every enemy loses {amount}% critical chance for {seconds} seconds",
         "perRank": {
-          "amount": 2
+          "amount": 2.4
         }
       }
     },
@@ -482,12 +482,12 @@
         "effect": {
           "do": "damage",
           "type": "physical",
-          "amount": 15,
+          "amount": 18,
           "drain": 60
         },
         "text": "Every 6 seconds: {amount} damage, most of it healing you",
         "perRank": {
-          "amount": 5
+          "amount": 6
         }
       },
       "synergies": [
@@ -537,12 +537,12 @@
         "effect": {
           "do": "damage",
           "type": "poison",
-          "amount": 9,
+          "amount": 8,
           "area": true
         },
         "text": "Every {every}th hit: {amount} Poison damage to every enemy",
         "perRank": {
-          "amount": 3
+          "amount": 2.8
         }
       },
       "synergies": [
@@ -596,7 +596,7 @@
         "effect": {
           "do": "damage",
           "type": "poison",
-          "amount": 16,
+          "amount": 15,
           "area": true
         },
         "text": "Every 7 seconds: {amount} Poison damage to every enemy",
@@ -670,12 +670,12 @@
         "effect": {
           "do": "damage",
           "type": "poison",
-          "amount": 35,
+          "amount": 33,
           "area": true
         },
         "text": "Every 10 seconds: {amount} Poison damage to every enemy",
         "perRank": {
-          "amount": 10
+          "amount": 9
         }
       },
       "synergies": [
@@ -720,7 +720,7 @@
         },
         "text": "Below 50% HP: heal {percent}% of max HP",
         "perRank": {
-          "percent": 2
+          "percent": 1.9
         }
       }
     }

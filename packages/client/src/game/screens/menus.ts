@@ -68,7 +68,7 @@ export function classPickHtml(): string {
         ? nav.dailyPick
           ? '<span class="muted small">Today\'s Daily Run: the same seed for everyone, one attempt, Ash only</span>'
           : nav.hardcorePick
-            ? '<span class="small"><b class="tt-red">Hardcore run</b>: one soul stone, its own throne and leaderboards, twice the Ash</span>'
+            ? '<span class="small"><b class="tt-red">Hardcore run</b>: one soul stone; every chest holds an extra scroll, charm or relic, chests sparkle more and wins pay more gold; its own throne and leaderboards; twice the Ash</span>'
             : '<span class="muted small">Online run: the server picks the seed</span>'
         : '<label class="muted small">Seed (optional, for testing) <input id="seed-input" type="number" min="1" placeholder="random" /></label>'}
     </div>

@@ -107,6 +107,34 @@ describe('Hardcore', () => {
     expect(run.phase).toBe('ended');
     expect(newRun('77777777777777777777777777777777', 'pyromancer').hardcore).toBeUndefined();
   });
+
+  it('feeds the hero better: an extra scroll, charm or relic in every chest, and more gold for a win', async () => {
+    const { HARDCORE, rollChests, fightGold } = await import('../src/run.js');
+    const seed = '12121212121212121212121212121212';
+    const extra = (l: { kind: string; slot?: string }): boolean => l.kind === 'scroll' || l.kind === 'relic' || (l.kind === 'gear' && l.slot === 'charm');
+    const hc = newRun(seed, 'reaver', { hardcore: true });
+    expect(hc.chests.every((c) => c.loot.some(extra))).toBe(true); // starter chests too
+    hc.level = 5;
+    const chests = rollChests(hc, 4);
+    const plain = newRun(seed, 'reaver');
+    plain.level = 5;
+    const before = rollChests(plain, 4);
+    chests.forEach((c, i) => {
+      expect(c.loot.some(extra)).toBe(true);
+      expect(c.loot.length).toBeGreaterThanOrEqual(before[i]!.loot.length);
+    });
+    // a won round pays Hardcore's share more gold
+    for (const run of [hc, plain]) {
+      run.phase = 'camp';
+      run.round = 1;
+      run.level = 30; // strong enough to win round 1
+    }
+    const g0 = [hc.gold, plain.gold];
+    fightRound(hc);
+    fightRound(plain);
+    expect(hc.gold - g0[0]!).toBe(Math.round(fightGold(1, true) * HARDCORE.gold));
+    expect(plain.gold - g0[1]!).toBe(fightGold(1, true));
+  });
 });
 
 describe('Fortune and the starter reroll', () => {
