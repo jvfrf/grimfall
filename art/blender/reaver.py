@@ -100,7 +100,7 @@ def mace(fig, nm='R', pivot='Mace', pre=''):
     """A flanged mace in the fist (mace, morning star or flail): the Templar's, on the Reaver's grip."""
     h = grip_point(nm)
     fig.add_pivot(pivot, h, f'Hand.{nm}')
-    fig.part(pre + 'MaceHaft', limb(0.66, 0.021, 0.025), 'wood', pivot, h + V(0, 0, 0.48))
+    fig.part(pre + 'MaceHaft', limb(0.57, 0.021, 0.025), 'wood', pivot, h + V(0, 0, 0.48))
     fig.part(pre + 'MaceGrip', limb(0.15, 0.027, 0.027), 'leather', pivot, h + V(0, 0, 0.08))
     fig.part(pre + 'MaceHead', sphere(0.065, (1, 1, 1.15)), 'iron', pivot, h + V(0, 0, 0.51))
     for k in range(6):
@@ -110,15 +110,15 @@ def mace(fig, nm='R', pivot='Mace', pre=''):
 
 
 def axe(fig, nm='R', pivot='Axe', pre=''):
-    """A bearded axe in the fist; the blade faces forward (-Y)."""
+    """A bearded axe in the fist; the blade faces forward (-Y). Held near the butt: the haft ends just below the fist."""
     h = grip_point(nm)
     fig.add_pivot(pivot, h, f'Hand.{nm}')
-    fig.part(pre + 'Haft', limb(0.92, 0.021, 0.025), 'wood', pivot, h + V(0, 0, 0.62))
+    fig.part(pre + 'Haft', limb(0.72, 0.021, 0.025), 'wood', pivot, h + V(0, 0, 0.62))
     fig.part(pre + 'Grip', limb(0.16, 0.027, 0.027), 'leather', pivot, h + V(0, 0, 0.08))
     pts = [(0, 0, 0.10), (0, -0.10, 0.13), (0, -0.25, 0.21), (0, -0.28, 0.02), (0, -0.23, -0.17), (0, -0.12, -0.12), (0, -0.05, -0.05), (0, 0, -0.06)]
     fig.part(pre + 'AxeHead', slab(pts, 0.03), 'iron', pivot, h + V(0, -0.01, 0.52), smooth=False, bevel=0.004)
     fig.part(pre + 'AxeSpike', cone(0.03, 0.002, 0.10, segs=6), 'rust', pivot, h + V(0, 0.07, 0.54), rot=(-90, 0, 0))
-    fig.part(pre + 'Pommel', sphere(0.03), 'iron', pivot, h + V(0, 0, -0.32))
+    fig.part(pre + 'Pommel', sphere(0.03), 'iron', pivot, h + V(0, 0, -0.12))
 
 
 def sword(fig, nm='R', pivot='Axe', pre='', length=0.80, width=0.034):
@@ -141,7 +141,7 @@ def great_axe(fig):
     """A long haft with a crescent blade each side, held low in the right fist (the left hand holds it higher)."""
     h = grip_point('R')
     fig.add_pivot('Axe', h, 'Hand.R')
-    fig.part('Haft', limb(1.50, 0.024, 0.028), 'wood', 'Axe', h + V(0, 0, 1.0))
+    fig.part('Haft', limb(1.16, 0.024, 0.028), 'wood', 'Axe', h + V(0, 0, 1.0))
     for k in range(4):
         fig.part(f'Wrap.{k}', limb(0.05, 0.031, 0.031), 'leather', 'Axe', h + V(0, 0, 0.06 + 0.35 * k / 3))
     for side in (1, -1):
@@ -155,7 +155,7 @@ def maul(fig):
     """A long haft with an iron-banded block for a head."""
     h = grip_point('R')
     fig.add_pivot('Axe', h, 'Hand.R')
-    fig.part('Haft', limb(1.32, 0.025, 0.029), 'wood', 'Axe', h + V(0, 0, 0.86))
+    fig.part('Haft', limb(1.01, 0.025, 0.029), 'wood', 'Axe', h + V(0, 0, 0.86))
     for k in range(4):
         fig.part(f'Wrap.{k}', limb(0.05, 0.032, 0.032), 'leather', 'Axe', h + V(0, 0, 0.06 + 0.35 * k / 3))
     fig.part('MaulHead', box((0.17, 0.34, 0.19)), 'blackiron', 'Axe', h + V(0, 0, 0.86), smooth=False, bevel=0.02)

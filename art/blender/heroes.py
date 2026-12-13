@@ -295,7 +295,7 @@ def mace(fig):
     (a real grip) instead of lying along the forearm: up in the guard, cocked behind on the wind-up."""
     p = at_hand(fig, 'R', 'Mace')
     fig.grip['Mace'] = (90, 0, 0)
-    fig.part('MaceHaft', limb(0.62, 0.02, 0.024), 'wood', 'Mace', p + V(0, 0, 0.44))
+    fig.part('MaceHaft', limb(0.53, 0.02, 0.024), 'wood', 'Mace', p + V(0, 0, 0.44))
     fig.part('MaceGrip', limb(0.14, 0.027, 0.027), 'leather', 'Mace', p + V(0, 0, 0.07))
     fig.part('MaceHead', sphere(0.06, (1, 1, 1.15)), 'iron', 'Mace', p + V(0, 0, 0.47))
     for k in range(6):
@@ -315,7 +315,7 @@ def javelin(fig):
 def rod(fig):
     """A short one-handed rod with a burning gem in its iron claw, raised like the staff."""
     p = at_hand(fig, 'R', 'Rod')
-    fig.part('RodShaft', limb(0.58, 0.016, 0.022), 'wood', 'Rod', p + V(0, 0, 0.40))
+    fig.part('RodShaft', limb(0.49, 0.016, 0.022), 'wood', 'Rod', p + V(0, 0, 0.40))
     fig.part('RodBand', limb(0.03, 0.026, 0.026), 'gold', 'Rod', p + V(0, 0, 0.12))
     fig.part('RodClaw', cone(0.045, 0.026, 0.09, segs=6), 'blackiron', 'Rod', p + V(0, 0, 0.44))
     fig.part('RodGem', sphere(0.04, (0.85, 0.85, 1.3), segs=8, rings=6), 'ember', 'Rod', p + V(0, 0, 0.52))
@@ -325,7 +325,7 @@ def scepter(fig):
     """A holy scepter: a gilded haft and a winged head with a cross, gripped across the fist like the mace."""
     p = at_hand(fig, 'R', 'Scepter')
     fig.grip['Scepter'] = (90, 0, 0)
-    fig.part('ScepHaft', limb(0.56, 0.018, 0.022), 'white_steel', 'Scepter', p + V(0, 0, 0.40))
+    fig.part('ScepHaft', limb(0.49, 0.018, 0.022), 'white_steel', 'Scepter', p + V(0, 0, 0.40))
     fig.part('ScepGrip', limb(0.14, 0.025, 0.025), 'leather', 'Scepter', p + V(0, 0, 0.07))
     fig.part('ScepBand', limb(0.03, 0.03, 0.03), 'gold', 'Scepter', p + V(0, 0, 0.30))
     fig.part('ScepHead', sphere(0.05, (1, 1, 1.1)), 'gold', 'Scepter', p + V(0, 0, 0.43))
@@ -345,7 +345,7 @@ def generic_weapon(fig, kind):
     p = at_hand(fig, 'R', 'Blade')
     fig.grip['Blade'] = (90, 0, 0)
     if kind == 'mace':   # the Templar's flanged mace
-        fig.part('BMaceHaft', limb(0.62, 0.02, 0.024), 'wood', 'Blade', p + V(0, 0, 0.44))
+        fig.part('BMaceHaft', limb(0.53, 0.02, 0.024), 'wood', 'Blade', p + V(0, 0, 0.44))
         fig.part('BMaceGrip', limb(0.14, 0.027, 0.027), 'leather', 'Blade', p + V(0, 0, 0.07))
         fig.part('BMaceHead', sphere(0.06, (1, 1, 1.15)), 'iron', 'Blade', p + V(0, 0, 0.47))
         for k in range(6):
@@ -354,12 +354,12 @@ def generic_weapon(fig, kind):
                      rot=(0, 0, 60 * k + 90), smooth=False, bevel=0.003)
         return
     if kind == 'axe':
-        fig.part('BHaft', limb(0.80, 0.020, 0.024), 'wood', 'Blade', p + V(0, 0, 0.54))
+        fig.part('BHaft', limb(0.63, 0.020, 0.024), 'wood', 'Blade', p + V(0, 0, 0.54))
         fig.part('BGrip', limb(0.15, 0.026, 0.026), 'leather', 'Blade', p + V(0, 0, 0.07))
         pts = [(0, 0, 0.10), (0, -0.09, 0.12), (0, -0.22, 0.19), (0, -0.25, 0.02), (0, -0.20, -0.15), (0, -0.11, -0.11), (0, -0.05, -0.05), (0, 0, -0.06)]
         fig.part('BAxeHead', slab(pts, 0.028), 'iron', 'Blade', p + V(0, -0.01, 0.46), smooth=False, bevel=0.004)
         fig.part('BAxeSpike', cone(0.028, 0.002, 0.09, segs=6), 'rust', 'Blade', p + V(0, 0.07, 0.48), rot=(-90, 0, 0))
-        fig.part('BPommel', sphere(0.028), 'iron', 'Blade', p + V(0, 0, -0.26))
+        fig.part('BPommel', sphere(0.028), 'iron', 'Blade', p + V(0, 0, -0.11))
         return
     length, width = (0.74, 0.032) if kind == 'sword' else (0.30, 0.028)
     fig.part('BBlade', slab([(0, width, 0), (0, width * 0.9, length * 0.85), (0, 0, length), (0, -width * 0.9, length * 0.85), (0, -width, 0)], 0.014),

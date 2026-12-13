@@ -1,0 +1,243 @@
+"""
+Layered heroes (D2-style): renders a hero figure as separate pieces, each with a depth image, so the
+game can stack any combination of pieces by depth (nearest pixel wins) instead of rendering every
+combination of gear as a whole figure.
+
+blender --background --python art/blender/pieces.py -- --blend=reaver_medium [--anims=idle,attack]
+        [--facings=ur,dl,front] [--pieces=head,helm,...] [--full] [--depth-only] [--threads=N]
+
+Opens art/blender/<blend>.blend (made by reaver.py / heroes.py) and writes, for every piece,
+art/renders/pieces/<blend>/<piece>/<facing>_<anim>_<nn>.png (colour) and ..._<nn>_d.png (depth:
+16-bit, red = distance from the camera mapped over DEPTH_RANGE, 0 = nearest; alpha = covered or not, one
+sample at the pixel's centre).
+
+Stacking rule (tested against whole-figure renders, tools in PROGRESS.md): a pixel takes its colour from the
+piece nearest the camera at the pixel's centre, and its coverage from all pieces together; pixels on the
+soft outer edge that no piece covers at the centre are layered far to near with each piece's nearest depth.
+--full also renders the whole figure as today, to compare against (art/renders/pieces/<blend>/_full/).
+
+How a figure is cut into pieces:
+  - The skin body (one mesh skinned to the pivots) stays whole, so it shades and casts shadows exactly as
+    on the whole figure. Each face belongs to the piece of the pivot that moves most of its corners, and a
+    face attribute hides every other face from camera rays only (they turn transparent to the camera but
+    still cast shadows). Each piece also shows one ring of faces past its edge, so neighbouring pieces
+    overlap a little instead of leaving a soft seam (the depth test hides the overlap).
+  - Every other object goes to the piece of the pivot it hangs from, except names matched by NAME_RULES
+    (helm parts are their own piece over the bare head; belt parts are the belt). Objects that hang from a
+    pivot of their own under a hand (the weapon's) are the main hand.
+While one piece renders, every other object is hidden from the camera but still casts shadows and shows
+in reflections, so each piece is lit as it is on the whole figure.
+"""
+import math
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import grim as G  # noqa: E402
+import bpy  # noqa: E402
+from mathutils import Euler  # noqa: E402
+
+args = G.script_args()
+
+
+def opt(name, default):
+    for a in args:
+        if a.startswith(f'--{name}='):
+            return a.split('=', 1)[1].split(',')
+    return default
+
+
+PIECE_OF_PIVOT = {'Neck': 'head', 'Spine': 'torso', 'Shoulder.L': 'arms', 'Shoulder.R': 'arms',
+                  'Elbow.L': 'hands', 'Elbow.R': 'hands', 'Hand.L': 'hands', 'Hand.R': 'hands',
+                  'Hips': 'legs', 'Thigh.L': 'legs', 'Thigh.R': 'legs', 'Knee.L': 'feet', 'Knee.R': 'feet'}
+NAME_RULES = [(r'^(Helm|HelmRim|HelmCrest|Horn|NoseGuard|Coif|Visor|Slit|Gorget|Crest)', 'helm'),
+              (r'^(Belt|Buckle|Pouch)', 'belt')]
+# pieces that may be left off: while the piece under them renders, they cast no shadow (a bare head must not
+# carry the shadow of a helm that isn't there; under a worn helm the difference is hidden)
+UNLIT_BY = {'head': ('helm',)}
+OFF_PIVOTS = ('Shield', 'Off', 'Orb', 'Skull', 'Quiver')
+# fixed animation frames (grim.Animator lays them out like this for heroes)
+ANIM_FRAMES = {'idle': (1, 8), 'attack': (19, 28), 'hit': (39, 42), 'death': (53, 62)}
+DEPTH_RANGE = (38.0, 42.0)     # metres from the camera (it sits 40 m from the figure's middle)
+DEPTH_SCALE = 1               # depth renders at this many times the size (1: one sample at each pixel's centre is enough)
+HIDE = 'pc_hide'               # face attribute: 1 = this face is hidden from the camera in the piece being drawn
+
+
+def piece_of(ob):
+    for rx, piece in NAME_RULES:
+        if re.match(rx, ob.name):
+            return piece
+    p = ob.parent
+    while p is not None:
+        if p.name in PIECE_OF_PIVOT:
+            return PIECE_OF_PIVOT[p.name]
+        if p.name.startswith(OFF_PIVOTS):
+            return 'off'
+        if p.name != 'Facing' and p.parent is not None and p.parent.name in PIECE_OF_PIVOT:
+            return 'main'        # a pivot of its own under a hand: the weapon's
+        p = p.parent
+    return None
+
+
+def body_faces(body):
+    """{piece: set of face indices it shows}: its own faces plus one ring around them."""
+    me = body.data
+    names = {g.index: g.name for g in body.vertex_groups}
+    dom = []
+    for v in me.vertices:
+        best = max(v.groups, key=lambda g: g.weight, default=None)
+        dom.append(PIECE_OF_PIVOT.get(names.get(best.group)) if best else None)
+    owner = []
+    for p in me.polygons:
+        counts = {}
+        for vi in p.vertices:
+            counts[dom[vi]] = counts.get(dom[vi], 0) + 1
+        owner.append(max(counts, key=counts.get))
+    faces = {}
+    for piece in sorted(set(o for o in owner if o)):
+        owned = set()
+        for p, o in zip(me.polygons, owner):
+            if o == piece:
+                owned.update(p.vertices)
+        faces[piece] = {p.index for p in me.polygons if owned.intersection(p.vertices)}
+    return faces
+
+
+def camera_mask(nt, surface_socket, out_socket):
+    """Between a shader and the output: transparent to camera rays where the face attribute says hidden."""
+    attr = nt.nodes.new('ShaderNodeAttribute')
+    attr.attribute_name = HIDE
+    path = nt.nodes.new('ShaderNodeLightPath')
+    mul = nt.nodes.new('ShaderNodeMath')
+    mul.operation = 'MULTIPLY'
+    clear = nt.nodes.new('ShaderNodeBsdfTransparent')
+    mix = nt.nodes.new('ShaderNodeMixShader')
+    nt.links.new(attr.outputs['Fac'], mul.inputs[0])
+    nt.links.new(path.outputs['Is Camera Ray'], mul.inputs[1])
+    nt.links.new(mul.outputs[0], mix.inputs['Fac'])
+    nt.links.new(surface_socket, mix.inputs[1])
+    nt.links.new(clear.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out_socket)
+
+
+def mask_material(mat):
+    nt = mat.node_tree
+    out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL' and n.is_active_output)
+    link = next(l for l in nt.links if l.to_socket == out.inputs['Surface'])
+    src = link.from_socket
+    nt.links.remove(link)
+    camera_mask(nt, src, out.inputs['Surface'])
+
+
+def depth_material():
+    mat = bpy.data.materials.new('_Depth')
+    mat.use_nodes = True
+    nt = mat.node_tree
+    for n in list(nt.nodes):
+        nt.nodes.remove(n)
+    cam = nt.nodes.new('ShaderNodeCameraData')
+    mr = nt.nodes.new('ShaderNodeMapRange')
+    mr.inputs['From Min'].default_value, mr.inputs['From Max'].default_value = DEPTH_RANGE
+    em = nt.nodes.new('ShaderNodeEmission')
+    out = nt.nodes.new('ShaderNodeOutputMaterial')
+    nt.links.new(cam.outputs['View Z Depth'], mr.inputs['Value'])
+    nt.links.new(mr.outputs['Result'], em.inputs['Color'])
+    camera_mask(nt, em.outputs['Emission'], out.inputs['Surface'])
+    return mat
+
+
+def main():
+    blend = opt('blend', ['reaver_medium'])[0]
+    anims = opt('anims', ['idle', 'attack'])
+    facings = opt('facings', ['ur', 'dl', 'front'])
+    want = opt('pieces', None)
+    threads = int(opt('threads', ['0'])[0])
+    depth_only = '--depth-only' in args
+    bpy.ops.wm.open_mainfile(filepath=os.path.join(G.ROOT, 'art', 'blender', f'{blend}.blend'))
+    sc = bpy.context.scene
+    if threads:
+        sc.render.threads_mode, sc.render.threads = 'FIXED', threads
+    out = os.path.join(G.ROOT, 'art', 'renders', 'pieces', blend)
+    facing = bpy.data.objects['Facing']
+    body = bpy.data.objects['Body']
+    others = [o for o in bpy.data.objects if o.type in ('MESH', 'META', 'CURVE') and not o.hide_render and o is not body]
+    pieces = {}
+    for o in others:
+        p = piece_of(o)
+        if p:
+            pieces.setdefault(p, []).append(o)
+    faces = body_faces(body)
+    for p in faces:
+        pieces.setdefault(p, [])
+    obs_all = [o for obs in pieces.values() for o in obs]
+    print('pieces:', {p: [o.name for o in obs] + ([f'body {len(faces[p])} faces'] if p in faces else []) for p, obs in pieces.items()})
+
+    me = body.data
+    hide = me.attributes.new(HIDE, 'FLOAT', 'FACE')
+    for slot in body.material_slots:
+        if slot.material and slot.material.use_nodes:
+            mask_material(slot.material)
+    color = dict(samples=sc.cycles.samples, denoise=sc.cycles.use_denoising, view=sc.view_settings.view_transform,
+                 filt=sc.render.filter_size)
+    dmat = depth_material()
+
+    def show_body(face_set):
+        hide.data.foreach_set('value', [0.0 if i in face_set else 1.0 for i in range(len(me.polygons))])
+        me.update()
+
+    def shoot(folder, depth):
+        os.makedirs(folder, exist_ok=True)
+        for f_name in facings:
+            facing.rotation_euler = Euler((0, 0, math.radians(G.FACING_DEG[f_name])))
+            for anim in anims:
+                s, e = ANIM_FRAMES[anim]
+                for f in range(s, e + 1):
+                    sc.frame_set(f)
+                    sc.render.filepath = os.path.join(folder, f'{f_name}_{anim}_{f - s:02d}{"_d" if depth else ""}.png')
+                    bpy.ops.render.render(write_still=True)
+
+    def set_mode(depth):
+        vl = bpy.context.view_layer
+        if depth:
+            vl.material_override = dmat
+            # depth is sampled at the pixel's centre, not averaged over it: an average of a near and a far
+            # surface is a depth nothing is at, and loses the test against the piece in between
+            sc.cycles.samples, sc.cycles.use_denoising = 1, False
+            sc.render.filter_size = 0.01
+            sc.view_settings.view_transform = 'Raw'
+            sc.render.image_settings.color_depth = '16'
+            sc.render.resolution_percentage = 100 * DEPTH_SCALE
+        else:
+            vl.material_override = None
+            sc.cycles.samples, sc.cycles.use_denoising = color['samples'], color['denoise']
+            sc.render.filter_size = color['filt']
+            sc.view_settings.view_transform = color['view']
+            sc.render.image_settings.color_depth = '8'
+            sc.render.resolution_percentage = 100
+
+    if '--full' in args and not depth_only:
+        for o in obs_all:
+            o.visible_camera, o.hide_render = True, False
+        show_body(set(range(len(me.polygons))))
+        set_mode(False)
+        shoot(os.path.join(out, '_full'), False)
+
+    for piece, obs in sorted(pieces.items()):
+        if want and piece not in want:
+            continue
+        show_body(faces.get(piece, set()))
+        for depth in ((True,) if depth_only else (False, True)):
+            set_mode(depth)
+            unlit = {o for q in UNLIT_BY.get(piece, ()) for o in pieces.get(q, ())}
+            for o in obs_all:
+                o.visible_camera = o in obs
+                # depth: objects outside the piece are left out entirely (no shadows to draw)
+                o.hide_render = (depth and o not in obs) or o in unlit
+            shoot(os.path.join(out, piece), depth)
+        for o in obs_all:
+            o.hide_render = False
+    print('DONE', blend)
+
+
+main()
