@@ -139,6 +139,11 @@ def main() -> None:
         comfy.start()
         for name in names:
             files = frames_of(name, anims)
+            if a.apply and (PLAIN / name / "meta.json").exists() and \
+                    (RENDERS / name / "meta.json").stat().st_mtime > (PLAIN / name / "meta.json").stat().st_mtime + 1:
+                # Blender rendered this figure again since it was painted: start over from the new plain frames
+                shutil.rmtree(PLAIN / name)
+                (RENDERS / name / "detail.json").unlink(missing_ok=True)
             plain_dir = (PLAIN / name) if (a.apply and (PLAIN / name).exists()) else (RENDERS / name)
             missing = [f for f in files if not (plain_dir / f).exists()]
             if missing:
@@ -150,9 +155,22 @@ def main() -> None:
             for strength in strengths:
                 out_dir = (RENDERS / name) if a.apply else (DETAIL / f"{strength:.2f}" / name)
                 out_dir.mkdir(parents=True, exist_ok=True)
-                done = 0
+                # with --apply, detail.json in the render folder lists the frames already painted (and how), so a
+                # stopped run picks up where it left off
+                log_path = out_dir / "detail.json"
+                how = {"strength": strength, "sharpen": a.sharpen, "control": a.control, "steps": a.steps}
+                painted = set()
+                if a.apply and log_path.exists():
+                    log = json.load(open(log_path))
+                    if log.get("how") == how:
+                        painted = set(log.get("frames", []))
+                todo_files = [f for f in files if f not in painted]
+                if a.apply and not todo_files:
+                    print(f"  {name}: already painted")
+                    continue
+                done = len(files) - len(todo_files)
                 for facing in ("ur", "dl", "front"):
-                    fs = [f for f in files if f.startswith(facing + "_")]
+                    fs = [f for f in todo_files if f.startswith(facing + "_")]
                     if not fs:
                         continue
                     pos, neg = prompt_for(a.skin, name, facing)
@@ -166,6 +184,7 @@ def main() -> None:
                         for f, img in zip(chunk, imgs):
                             if a.apply:
                                 into_outline(img, plain_dir / f, a.sharpen).save(out_dir / f)
+                                painted.add(f)
                                 continue
                             into_outline(img, plain_dir / f).save(out_dir / f)
                             if a.sharpen:
@@ -173,6 +192,8 @@ def main() -> None:
                                 sharp_dir.mkdir(parents=True, exist_ok=True)
                                 into_outline(img, plain_dir / f, a.sharpen).save(sharp_dir / f)
                         done += len(chunk)
+                        if a.apply:
+                            json.dump({"how": how, "frames": sorted(painted)}, open(log_path, "w"), indent=0)
                         print(f"  {name} @ {strength:.2f}: {done}/{len(files)} frames  ({(time.time() - t0) / 60:.0f} min)", flush=True)
                 if not a.apply:
                     meta = json.load(open(RENDERS / name / "meta.json"))
@@ -186,7 +207,13 @@ def main() -> None:
         comfy.stop()
     print(f"done in {(time.time() - t0) / 60:.0f} min" + ("" if a.apply else f": see {DETAIL}"))
     if a.apply:
-        print(f"now pack:  npm run skins:add -- {a.skin} --skin-palette")
+        npm = shutil.which("npm")
+        if npm:
+            import subprocess
+            print("packing the sprites...")
+            subprocess.run([npm, "run", "skins:add", "--", a.skin, "--skin-palette"], cwd=sg.REPO, check=False)
+        else:
+            print(f"now pack:  npm run skins:add -- {a.skin} --skin-palette")
 
 
 if __name__ == "__main__":
