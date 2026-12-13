@@ -84,8 +84,13 @@ def apply(fig):
         fig.swap('Fur', M['fur'])
         fig.dress('Pauldron*', M['studded'])
         fig.dress('Belt', M['oxblood_leather'])
-        if not fig.has('Horn.1'):  # the horned black-iron helm: the light tier's horns on the medium helm
-            fig.dress(fig.borrow('reaver_light', ['Horn.1', 'Horn.-1']), M['horn'])
+        if not fig.has('Horn.1'):  # the horned black-iron helm: the light tier's horns, moved onto the narrower medium helm
+            for ob in fig.dress(fig.borrow('reaver_light', ['Horn.1', 'Horn.-1']), M['horn']):
+                side = 1 if ob.name.startswith('Horn.1') else -1
+                # made at (0.14 * side, -0.02, 1.86) on the light helm; the medium helm is a cone, narrower up there
+                ob.location += K.Vector((-0.045 * side, 0.0, -0.035))
+                ob.rotation_euler = (0.0, K.math.radians(55 * side), 0.0)
+                ob.scale = (1.7, 1.7, 1.6)
     elif fig.tier == 'heavy':
         fig.dress(fig.find('Cuirass', 'Ridge', 'Helm', 'Pauldron.*', 'Fauld.*'), M['lacquer'])
         fig.swap('Steel plate', M['plate'])

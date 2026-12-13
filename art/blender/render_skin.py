@@ -9,7 +9,7 @@ The recipe wins when a skin has both. Each figure is rendered exactly as its ori
 camera, frames and facings), plus its camp version, so the game can swap the skin in.
 
 blender --background --python art/blender/render_skin.py -- --skin=skin_000 [--only=reaver_light,...]
-        [--no-camp] [--preview] [--gpu] [--skip-done]
+        [--no-camp] [--preview] [--gpu] [--skip-done] [--hd] [--anims=idle,attack]
 
   --skin      which skin (its number in data/skins.json)
   --only      just these figures (names without the skin_NNN_ prefix)
@@ -17,6 +17,9 @@ blender --background --python art/blender/render_skin.py -- --skin=skin_000 [--o
   --preview   a few big frames to art/renders/preview/ to check the look first
   --gpu       render on the graphics card (OptiX, else CUDA, else HIP/Metal); the CPU otherwise
   --skip-done skip figures already rendered since the look last changed (to resume a long run)
+  --hd        also the same frames large (each cell about 768 px) in art/renders_hd/, for the detail pass
+              (tools/skins/gen/detail.py), which paints detail on them and shrinks them back into the outline
+  --anims=... only these animations (a quick trial); such a render isn't counted as done
 
 Renders to art/renders/skin_NNN_<figure>/ and art/renders/skin_NNN_<figure>_camp/. Then import them:
 node tools/skins/add-skins.mjs skin_NNN
@@ -91,17 +94,36 @@ def facings_of(js):
     return seen
 
 
+HD = '--hd' in args
+ANIMS = [x for x in (opt('anims') or '').split(',') if x]
+HD_CELL = 768
+
+
 def render(name, facings, anims, cell, anchor, angles=None):
-    """Renders the open figure's frames to art/renders/<name>/ with meta.json, like grim.render_sprite."""
-    out = os.path.join(G.ROOT, 'art', 'renders', 'preview' if PREVIEW else '', name)
+    """Renders the open figure's frames to art/renders/<name>/ with meta.json, like grim.render_sprite;
+    with --hd, also to art/renders_hd/<name>/ at about 768 px a cell."""
+    passes = [] if (HD and ANIMS) else [('renders', 100, None)]  # a trial with --hd --anims: only the large frames
+    if HD and not PREVIEW:
+        passes.append(('renders_hd', 100 * max(1, round(HD_CELL / cell)), 48))
+    for root, percent, samples in passes:
+        render_pass(os.path.join(G.ROOT, 'art', root, 'preview' if PREVIEW else '', name), name, facings, anims, cell, anchor, angles, percent, samples)
+
+
+def render_pass(out, name, facings, anims, cell, anchor, angles, percent, samples):
     os.makedirs(out, exist_ok=True)
     sc = bpy.context.scene
     facing = bpy.data.objects['Facing']
+    keep = (sc.render.resolution_percentage, sc.cycles.samples)
+    sc.render.resolution_percentage = percent
+    if samples:
+        sc.cycles.samples = samples
     if PREVIEW:
         sc.cycles.samples = 24
         sc.render.resolution_percentage = 400
     for f_name in facings:
         for anim, (s, e) in anims.items():
+            if ANIMS and anim not in ANIMS:
+                continue
             for f in range(s, e + 1):
                 if PREVIEW and (f - s) not in ((0,) if anim == 'idle' else (0, (e - s) // 2)):
                     continue
@@ -109,8 +131,13 @@ def render(name, facings, anims, cell, anchor, angles=None):
                 facing.rotation_euler = Euler((0, 0, math.radians((angles or {}).get(f_name, G.FACING_DEG.get(f_name, 0.0)))))
                 sc.render.filepath = os.path.join(out, f'{f_name}_{anim}_{f - s:02d}.png')
                 bpy.ops.render.render(write_still=True)
+    sc.render.resolution_percentage, sc.cycles.samples = keep
+    meta = {'cell': cell, 'anchor': anchor, 'facings': list(facings), 'anims': {a: e - s + 1 for a, (s, e) in anims.items()},
+            'scale': percent / 100}
+    if ANIMS:
+        meta['partial'] = ANIMS
     with open(os.path.join(out, 'meta.json'), 'w') as fh:
-        json.dump({'cell': cell, 'anchor': anchor, 'facings': list(facings), 'anims': {a: e - s + 1 for a, (s, e) in anims.items()}}, fh, indent=1)
+        json.dump(meta, fh, indent=1)
     print('rendered', name, '->', out)
 
 
@@ -154,10 +181,14 @@ def prepare():
 
 
 def done(name):
-    """Rendered already, and after the last change to the look (the recipe or the kit), so it can be skipped."""
-    meta = os.path.join(G.ROOT, 'art', 'renders', name, 'meta.json')
-    if not os.path.exists(meta):
+    """Rendered already (large too, with --hd), completely, and after the last change to the look (the recipe
+    or the kit), so it can be skipped."""
+    metas = [os.path.join(G.ROOT, 'art', root, name, 'meta.json') for root in (('renders', 'renders_hd') if HD else ('renders',))]
+    if not all(os.path.exists(m) for m in metas):
         return False
+    if any('partial' in json.load(open(m)) for m in metas):
+        return False
+    meta = min(metas, key=os.path.getmtime)
     looks = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'looks')
     changed = max(os.path.getmtime(os.path.join(looks, f)) for f in (f'{SKIN}.py', 'kit.py') if os.path.exists(os.path.join(looks, f)))
     return os.path.getmtime(meta) > changed

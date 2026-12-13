@@ -7,6 +7,9 @@ dist-share/
 .DS_Store
 Thumbs.db
 art/renders/
+art/renders_hd/
+art/renders_detail/
+art/renders_plain/
 __pycache__/
 *.blend1
 dist-web/
