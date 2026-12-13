@@ -1,9 +1,9 @@
 # Grimfall — Implementation Progress
 
-**Last updated:** 2026-12-12
+**Last updated:** 2026-12-13
 **Current phase:** 2 gate (playtests) running alongside 3. Art pipeline
 **Phase gate:** Does "one more run" kick in? / Does it look like Grimfall?
-**Next up:** The user runs the full Bloodforged detail pass on the PC (`.\tools\skins\gen\detail.bat skin_000 --apply --strength=0.3`, about 6 hours, resumable); then I check all 36 packed sprites (frames, outlines, flicker, palette) and the user judges them; then Bloodforged into the game (not for sale until all skins are done unless the user says otherwise) and recipes for the other 17 skins. Skin Studio to queue skins overnight. Then music and voice remakes, the itch.io move.
+**Next up:** Proposed (waiting on the user): layered hero sprites, D2-style: one body sheet per class x tier x *stance* (the weapon's animation: Reaver one-handed and two-handed) with the main weapon as its own layer, rendered from the same rig with the body as holdout; skins and the detail pass then cover bodies only (Reaver skin: 12 sheets instead of 36, about a third of the detail time). Test on 2026-12-13: a weapon layer over the body matched the baked frame except 4-26 px (the weapon's shadow). Before that: The user runs the full Bloodforged detail pass on the PC (`.\tools\skins\gen\detail.bat skin_000 --apply --strength=0.3`, about 6 hours, resumable); then I check all 36 packed sprites (frames, outlines, flicker, palette) and the user judges them; then Bloodforged into the game (not for sale until all skins are done unless the user says otherwise) and recipes for the other 17 skins. Skin Studio to queue skins overnight. Then music and voice remakes, the itch.io move.
 
 Design source of truth: *Grimfall — Game Design Bible* (Claude Doc: https://claude.ai/artifact/1han3GQbGAP2C7tPaLLNKz; a Markdown export is in `Docs/`). Overview deck: https://claude.ai/artifact/KPsW2CTjTZhPDjWakrNcdT
 
@@ -389,3 +389,4 @@ Legend: `[x]` done · `[~]` started or partial · `[ ]` not started
 | 2026-12-12 | The user wants Blender frames plus a light diffusion detail pass: `render_skin.py --hd`, `detail.py`/`detail.bat` built; medium horns fixed. |
 | 2026-12-12 | Checked all 36 skin_000 sprites (render correctly); skins now get 48 accent colours of their own on top of the shared palette; Bloodforged recipe tuned (oxblood plate and cape, jerkin panels, stronger war paint). |
 | 2026-12-12 | Round 8 read: SDXL over the Blender render at 45% keeps poses and adds detail but flickers and paints faces on back views; the Blender recipe rendered all of skin_000 on the PC in 17 min, identical to the cloud render. Asked the user which route to use for the 18 skins. |
+| 2026-12-13 | Researched D2's layered sprites (COF layers, weapon-class tokens, per-direction draw order) and tested weapon-as-layer on reaver_medium: composite matches the baked frame to within a few pixels. Plan proposed to the user: body per stance + weapon layers, skins and detail on bodies only. |
