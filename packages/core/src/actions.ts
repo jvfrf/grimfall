@@ -13,7 +13,7 @@ import { absorb, applyScroll, buy, buyBack, gamble, gambleRune, identify, mercha
 import { BASES, RUNES, RUNEWORDS, SCROLLS } from './items.js';
 import { CLASSES, MONSTERS, RELICS, SKILL_TREES } from './content.js';
 import { EQUIP_SLOTS, autoSort, moveInBackpack, type EquipSlot } from './inventory.js';
-import { discard, equipItem, fightRound, learnSkill, openChest, pickOpponent, rerollStarters, saveRun, slotRelics, socket, unequipItem, type RunState } from './run.js';
+import { HARDCORE, discard, equipItem, fightRound, learnSkill, openChest, pickOpponent, rerollStarters, saveRun, slotRelics, socket, unequipItem, type RunState } from './run.js';
 import type { Slot } from './types.js';
 
 export type Action =
@@ -166,11 +166,11 @@ export function runFingerprint(state: RunState): string {
  * Bumped by hand whenever a rule in code changes how a run plays out (combat,
  * loot, prices). Changes to the data files are caught on their own by GAME_VERSION.
  */
-export const RULES_VERSION = 2;
+export const RULES_VERSION = 3;
 
 /**
  * Which game a run was started on. The server only accepts actions from a
  * browser on the same version, and records it on every run, so an old run is
  * never checked with new rules.
  */
-export const GAME_VERSION = `${RULES_VERSION}-${fingerprint(JSON.stringify([CLASSES, MONSTERS, SKILL_TREES, BASES, RELICS, RUNES, RUNEWORDS, SCROLLS]))}`;
+export const GAME_VERSION = `${RULES_VERSION}-${fingerprint(JSON.stringify([CLASSES, MONSTERS, SKILL_TREES, BASES, RELICS, RUNES, RUNEWORDS, SCROLLS, HARDCORE]))}`;
