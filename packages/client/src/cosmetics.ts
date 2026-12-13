@@ -1,10 +1,49 @@
 /**
  * Ash shop cosmetics on screen (data/shop.json): armour dyes and camp fires (a colour filter, the same
- * in CSS and in Pixi), chest looks (the chests' colours) and banners (a small heraldic shield drawn here).
+ * in CSS and in Pixi), chest looks and banners. Chests, banners, the fire and the Ash ember are rendered art
+ * (art/blender/cosmetics.py -> src/cosmetics/*.png); the drawn versions below stay as the fallback.
  * Looks only: nothing here touches a rule.
  */
 import { COSMETICS, type ColourFilter } from '@grimfall/core';
 import { ColorMatrixFilter, type ColorMatrix } from 'pixi.js';
+
+/** The rendered cosmetic art by name (chest_plain, chest_gilded_open, banner_crown, fire, ash, ...). */
+const ART: Record<string, string> = Object.fromEntries(
+  Object.entries(import.meta.glob<string>('./cosmetics/*.png', { eager: true, query: '?url', import: 'default' })).map(([path, url]) => [
+    path.slice(path.lastIndexOf('/') + 1, -'.png'.length),
+    url,
+  ]),
+);
+
+/** A chest look's picture (shut or open): the shop id's art, else the plain chest's; '' if neither is rendered. */
+export function chestArt(id: string | undefined, opened = false): string {
+  const look = id && COSMETICS[id]?.kind === 'chest' ? id.replace(/^chest_/, '') : 'plain';
+  const suffix = opened ? '_open' : '';
+  return ART[`chest_${look}${suffix}`] ?? ART[`chest_plain${suffix}`] ?? '';
+}
+
+/** A chest as markup: the rendered chest, shut and open (CSS shows the open one on .opened), or the drawn one
+ * (coloured by chestStyle) when there's no art. */
+export function chestFigure(id: string | undefined): string {
+  const shut = chestArt(id, false);
+  if (!shut) return '<span class="chest-lid"></span><span class="chest-box"></span><span class="chest-lock"></span>';
+  return `<img class="chest-art shut" src="${shut}" alt="" draggable="false"><img class="chest-art open" src="${chestArt(id, true)}" alt="" draggable="false">`;
+}
+
+/** The rendered camp fire's looping flames (a strip of frames), or '' when there's no art. */
+export function fireArt(): string {
+  return ART['fire'] ? `<span class="fire-strip" style="background-image:url('${ART['fire']}')"></span>` : '';
+}
+
+/** The logs under the store's fire preview, or ''. */
+export function fireLogsArt(): string {
+  return ART['fire_logs'] ? `<img class="fire-logs" src="${ART['fire_logs']}" alt="">` : '';
+}
+
+/** The Ash ember (the currency's mark), as an inline style for .ash-mark, or ''. */
+export function ashMarkStyle(): string {
+  return ART['ash'] ? `width:18px;height:18px;background:url('${ART['ash']}') center / contain no-repeat;box-shadow:none;border-radius:0` : '';
+}
 
 /** A colour filter as CSS (`filter:`), in the order the matrix below applies it. */
 export function filterCss(f: ColourFilter | undefined): string {
@@ -97,10 +136,14 @@ const SIGNS: Record<string, string> = {
   tower: '<path d="M13 34V18h2v-3h2.4v3h1.8v-3h1.6v3h1.8v-3H25v3h2v16z"/><path d="M18 34v-5c0-2.6 4-2.6 4 0v5z" fill="FIELD"/>',
 };
 
-/** A banner (Ash shop cosmetic id) as a small heraldic shield, or '' for none. */
+/** A banner (Ash shop cosmetic id) as a small heraldic shield (the rendered one, else drawn), or '' for none. */
 export function bannerSvg(id: string | undefined, size = 18): string {
   const b = id ? COSMETICS[id]?.banner : undefined;
   if (!b) return '';
+  const art = ART[id!];
+  if (art) {
+    return `<img class="banner-icon" src="${art}" width="${size}" height="${Math.round(size * 1.2)}" alt="${COSMETICS[id!]!.name}" draggable="false">`;
+  }
   const sign = (SIGNS[b.sign] ?? '').replace(/FIELD/g, b.field);
   return `<svg class="banner-icon" viewBox="0 0 40 48" width="${size}" height="${Math.round(size * 1.2)}" aria-label="${COSMETICS[id!]!.name}" role="img">
     <path d="M3 3h34v20c0 13-9 19-17 23C12 42 3 36 3 23z" fill="${b.field}" stroke="#0b0806" stroke-width="2"/>
