@@ -324,7 +324,7 @@ function shopFigures(): string {
 function wornLooks(me: Me): string {
   const worn = Object.values(me.cosmetics ?? {}).filter((id) => COSMETICS[id]);
   if (!worn.length) return '';
-  return `<p class="small muted">Wearing: ${worn.map((id) => `<span class="bone">${esc(COSMETICS[id]!.name)}</span>`).join(', ')}</p>`;
+  return `<p class="small muted">In use: ${worn.map((id) => `<span class="bone">${esc(COSMETICS[id]!.name)}</span>`).join(', ')}</p>`;
 }
 
 /** The Daily Run inside the road card. */

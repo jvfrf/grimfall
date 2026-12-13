@@ -137,7 +137,7 @@ function swatches(palette: string[]): string {
 
 /** A card's corner note: worn, owned, locked, coming soon, or the price. */
 function tag(o: { owned: boolean; worn: boolean; locked: string | null; price: number | null; soon?: boolean }): string {
-  if (o.worn) return '<span class="store-tag worn">Worn</span>';
+  if (o.worn) return '<span class="store-tag worn">In use</span>';
   if (o.owned) return '<span class="store-tag owned">Owned</span>';
   if (o.soon) return '<span class="store-tag soon">Coming soon</span>';
   if (o.locked) return `<span class="store-tag locked">🔒 ${o.price ?? ''}</span>`;
@@ -165,9 +165,9 @@ function skinsGrid(): string {
 function skinDetail(k: ShopSkin): string {
   const ready = skinReady(k);
   const action = k.worn
-    ? `<button data-action="store-skin-off" data-class="${esc(k.classId)}">Take it off</button>`
+    ? `<button data-action="store-skin-off" data-class="${esc(k.classId)}">Stop using</button>`
     : k.owned
-      ? `<button class="primary" data-action="store-skin-wear" data-id="${esc(k.id)}" data-class="${esc(k.classId)}">Wear it</button>`
+      ? `<button class="primary" data-action="store-skin-wear" data-id="${esc(k.id)}" data-class="${esc(k.classId)}">Use it</button>`
       : !ready
         ? '<p class="muted small">Its art is still being painted: it goes on sale when it\'s ready.</p>'
         : buyButton(k.id, k.price, k.locked);
@@ -175,7 +175,7 @@ function skinDetail(k: ShopSkin): string {
     <h2 class="store-title">${esc(k.name)}</h2>
     <div class="store-sub">${esc(className(k.classId))} · ${tierOf(k)} skin · ${swatches(k.palette)}</div>
     ${k.look ? `<p class="store-text">${esc(cap(k.look))}.</p>` : ''}
-    <p class="muted small">Worn from your next run as ${esc(className(k.classId))}, in camp and in fights, in every armour, and by the Kings you crown with it.</p>
+    <p class="muted small">In use from your next run as ${esc(className(k.classId))}, in camp and in fights, in every armour, and by the Kings you crown with it.</p>
     <div class="store-actions">${action}</div>`;
 }
 
@@ -218,9 +218,9 @@ function looksGrid(): string {
 
 function lookDetail(c: ShopCosmetic): string {
   const action = c.worn
-    ? `<button data-action="store-look-off" data-kind="${c.kind}">Take it off</button>`
+    ? `<button data-action="store-look-off" data-kind="${c.kind}">Stop using</button>`
     : c.owned
-      ? `<button class="primary" data-action="store-look-wear" data-id="${esc(c.id)}" data-kind="${c.kind}">Wear it</button>`
+      ? `<button class="primary" data-action="store-look-wear" data-id="${esc(c.id)}" data-kind="${c.kind}">Use it</button>`
       : buyButton(c.id, c.price, c.locked);
   const classes = c.kind === 'dye'
     ? `<div class="store-chips">${CLASS_IDS().map((id) => `<button class="mini ${id === shop.dyeClass ? 'on' : ''}" data-action="store-dye-class" data-class="${esc(id)}">${esc(className(id))}</button>`).join('')}</div>`
@@ -228,13 +228,13 @@ function lookDetail(c: ShopCosmetic): string {
   const example = c.kind === 'banner'
     ? `<div class="store-example">${bannerSvg(c.id, 16)}<b>${esc(myName())}</b> <span class="muted">· Round 14</span></div>`
     : '';
-  const when = c.kind === 'dye' ? 'From your next online run.' : c.kind === 'banner' ? 'Shown as soon as you wear it (not while you play as "Anonymous King").' : 'Shown as soon as you wear it.';
+  const when = c.kind === 'dye' ? 'From your next online run.' : c.kind === 'banner' ? 'Shown as soon as it\'s in use (not while you play as "Anonymous King").' : 'Shown as soon as it\'s in use.';
   return `<div class="store-stage look-stage kind-${c.kind}">${lookPreview(c, true)}</div>
     ${classes}
     <h2 class="store-title">${esc(c.name)}</h2>
     <div class="store-sub">${esc(KIND_LABEL[c.kind][0].replace(/s$/, ''))}</div>
     <p class="store-text">${esc(c.text)}</p>${example}
-    <p class="muted small">${KIND_LABEL[c.kind][1]} ${when} One of each kind is worn at a time.</p>
+    <p class="muted small">${KIND_LABEL[c.kind][1]} ${when} One of each kind is in use at a time.</p>
     <div class="store-actions">${action}</div>`;
 }
 
@@ -252,14 +252,14 @@ function titlesGrid(): string {
 function titleDetail(t: ShopTitle): string {
   const worn = shop.worn === t.id;
   const action = worn
-    ? '<button data-action="store-title-wear" data-id="">Take it off</button>'
+    ? '<button data-action="store-title-wear" data-id="">Stop using</button>'
     : t.owned
-      ? `<button class="primary" data-action="store-title-wear" data-id="${esc(t.id)}">Wear it</button>`
+      ? `<button class="primary" data-action="store-title-wear" data-id="${esc(t.id)}">Use it</button>`
       : buyButton(t.id, t.price ?? 0, t.locked);
   return `<div class="store-stage title-stage"><div class="store-example big">${bannerSvg(online.me?.cosmetics?.banner, 22)}<b>${esc(titled(t.name))}</b></div></div>
     <h2 class="store-title">${esc(t.name)}</h2>
     <div class="store-sub">${t.price === null ? 'Earned with a season placement' : 'Title'}</div>
-    <p class="muted small">Shown after your name on the leaderboards and to players who challenge your Kings. One is worn at a time.</p>
+    <p class="muted small">Shown after your name on the leaderboards and to players who challenge your Kings. One is in use at a time.</p>
     <div class="store-actions">${action}</div>`;
 }
 
@@ -367,11 +367,11 @@ export async function onShopAction(action: string | undefined, target: HTMLEleme
         render();
         return true;
       }
-      if (shop.tab === 'skins') await call('/shop/buy-skin', { id }, 'Bought: you\'ll wear it from your next run with that class');
+      if (shop.tab === 'skins') await call('/shop/buy-skin', { id }, 'Bought: in use from your next run with that class');
       else if (shop.tab === 'looks') {
-        await call('/shop/buy-cosmetic', { id }, 'Bought, and you are wearing it');
+        await call('/shop/buy-cosmetic', { id }, 'Bought, and it\'s in use');
         await refreshMe().catch(() => null);
-      } else await call('/shop/buy', { id }, 'Bought, and you are wearing it');
+      } else await call('/shop/buy', { id }, 'Bought, and it\'s in use');
       await after();
       return true;
     }
