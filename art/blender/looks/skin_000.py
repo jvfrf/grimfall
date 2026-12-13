@@ -10,26 +10,26 @@ braided beard.
 """
 import kit as K
 
-BLACK_LEATHER = '#2a221d'
+BLACK_LEATHER = '#30261f'
 BLACK_IRON = '#2e2c2e'
-OXBLOOD = '#5a1414'
-BLOOD = '#6e100d'      # dried blood war paint
+OXBLOOD = '#6a1712'
+BLOOD = '#8a140f'      # dried blood war paint
 CRIMSON = '#a01818'
-BRONZE = '#8a6a3a'
+BRONZE = '#a47c3e'
 HAIR = '#3b1a10'
 
 
 def apply(fig):
     M = {}
     M['leather'] = K.material('Bloodforged leather', BLACK_LEATHER, rough=0.7, grit=0.45, bump=0.35)
-    M['studded'] = K.studs(K.material('Bloodforged studded leather', BLACK_LEATHER, rough=0.7, grit=0.45, bump=0.35), BRONZE, density=40)
+    M['studded'] = K.studs(K.material('Bloodforged studded leather', BLACK_LEATHER, rough=0.7, grit=0.45, bump=0.35), BRONZE, density=28, size=0.24)
     M['oxblood_leather'] = K.material('Oxblood leather', OXBLOOD, rough=0.65, grit=0.4, bump=0.3)
     M['iron'] = K.material('Bloodforged iron', BLACK_IRON, rough=0.5, metal=0.8, grit=0.4, bump=0.25, scale=30)
     M['mail'] = K.material('Blackened mail', '#3a3838', rough=0.6, metal=0.7, grit=0.75, bump=1.0, scale=260)
     M['bronze'] = K.material('Dull bronze', BRONZE, rough=0.45, metal=0.85, grit=0.4, bump=0.2, scale=30)
     M['cloth'] = K.material('Oxblood cloth', OXBLOOD, rough=0.9, grit=0.45, bump=0.3, scale=70)
     M['fur'] = K.material('Oxblood fur', '#4a1612', rough=0.95, grit=0.6, bump=0.9, scale=120)
-    M['lacquer'] = K.patches(K.material('Oxblood lacquer', '#4a1111', rough=0.5, metal=0.45, grit=0.35, bump=0.15, scale=20),
+    M['lacquer'] = K.patches(K.material('Oxblood lacquer', '#5c1512', rough=0.5, metal=0.45, grit=0.35, bump=0.15, scale=20),
                              BLACK_IRON, scale=7, amount=0.3, rough=0.5, metal=0.8)
     M['plate'] = K.material('Blackened plate', '#38363a', rough=0.42, metal=0.8, grit=0.35, bump=0.15, scale=20)
     M['horn'] = K.tip(K.material('Black horn', '#2a2420', rough=0.45, grit=0.35, bump=0.2, scale=40), CRIMSON, start=0.6)
@@ -73,7 +73,10 @@ def apply(fig):
         fig.swap('Strap', M['leather'])
         fig.dress('Horn*', M['horn'])
     elif fig.tier == 'medium':
-        fig.dress('Hauberk', M['studded'])
+        # blackened studded leather with oxblood panels: vertical bands around the jerkin
+        panels = K.stripes(K.studs(K.material('Bloodforged jerkin', BLACK_LEATHER, rough=0.7, grit=0.45, bump=0.35), BRONZE, density=28, size=0.24),
+                           OXBLOOD, scale=2.5, width=0.6, axis='X', twist=0)
+        fig.dress('Hauberk', panels)
         fig.dress('MailSkirt', M['leather'])
         fig.dress('Sleeve*', M['leather'])
         fig.dress('Coif', M['mail'])
@@ -87,7 +90,7 @@ def apply(fig):
         fig.dress(fig.find('Cuirass', 'Ridge', 'Helm', 'Pauldron.*', 'Fauld.*'), M['lacquer'])
         fig.swap('Steel plate', M['plate'])
         fig.dress('Horn*', M['horn'])
-        fig.swap('Royal cloth', K.material('Black-red cloth', '#2c0b0a', rough=0.9, grit=0.45, bump=0.3, scale=70))
+        fig.swap('Royal cloth', M['cloth'])
         fig.swap('Old gold', M['bronze'])
         fig.dress('Spike.[LR]', M['iron'])
 

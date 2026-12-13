@@ -3,13 +3,20 @@
 //   node tools/sprites/pack.mjs                 pack every sprite in art/sprites.json
 //   node tools/sprites/pack.mjs --new-palette   rebuild art/palette.json from all renders first
 //   node tools/sprites/pack.mjs --only=a,b      pack just these (keeps the palette)
+//   node tools/sprites/pack.mjs --only=skin_000_x,... --skin-palette   also rebuild the skins' accent colours
+//
+// Skins (sprites named skin_NNN_*) get the shared palette plus up to ACCENTS colours of their own
+// (art/palettes/skin_NNN.json), picked from the skin's renders where the shared palette matches worst, so
+// a skin's oxblood or teal survives without changing anyone else's sprites. --skin-palette rebuilds those
+// from every render the skin has (do it after changing the skin's look); otherwise a skin without one gets
+// one built the first time it's packed.
 //
 // Each sprite's frames are read from art/renders/<name>/<facing>_<anim>_<nn>.png (with meta.json
 // written by its Blender script); a backdrop ("type": "backdrop") is art/renders/<name>/backdrop.png.
 // Every pixel is matched to the shared palette with a light ordered dither (the gritty D2 texture);
 // soft sprite edges become solid pixels darkened by their coverage, like D2's renders over black.
 // Output: packages/client/src/sprites/<name>.png and <name>.json.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readPng, writePng } from './png.mjs';
 
@@ -20,6 +27,9 @@ const OUT = join(ROOT, 'packages', 'client', 'src', 'sprites');
 const ALPHA_CUT = 0.4;      // coverage below this is transparent
 const DITHER = 10;          // ordered-dither strength, in 0-255 colour steps
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16 - 0.5);
+
+const ACCENTS = 48;          // extra colours a skin may add to the shared palette
+const PALETTES = join(ROOT, 'art', 'palettes');
 
 const BACKDROP_WEIGHT = 0.15; // backdrops have far more pixels than sprites; don't let them take the palette
 
@@ -101,6 +111,52 @@ function buildPalette(all) {
   return [[0, 0, 0], ...palette];   // index 0 = transparent
 }
 
+const readHex = (list) => list.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+const toHex = (c) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+
+/** A skin's accent colours: median cut over the render pixels the shared palette matches worst. */
+function buildAccents(skin, shared) {
+  const dirs = readdirSync(join(ROOT, 'art', 'renders')).filter((d) => d.startsWith(`${skin}_`) && existsSync(join(ROOT, 'art', 'renders', d, 'meta.json')));
+  const samples = [];
+  let k = 0;
+  for (const d of dirs) {
+    const dir = join(ROOT, 'art', 'renders', d);
+    for (const f of readdirSync(dir).filter((f) => f.endsWith('.png'))) {
+      const img = readPng(readFileSync(join(dir, f)));
+      for (let i = 0; i < img.data.length; i += 4) {
+        const c = shade(img.data, i);
+        if (c && (k++ % 7 === 0)) samples.push(c);
+      }
+    }
+  }
+  if (!samples.length) return [];
+  const cache = new Map();
+  const err = samples.map((c) => {
+    const p = shared[nearest(shared, c[0], c[1], c[2], cache)];
+    return 2 * (p[0] - c[0]) ** 2 + 4 * (p[1] - c[1]) ** 2 + 3 * (p[2] - c[2]) ** 2;
+  });
+  const cut = [...err].sort((a, b) => a - b)[Math.floor(err.length * 0.7)];
+  const bad = samples.filter((_, i) => err[i] > cut);
+  let boxes = [bad];
+  while (boxes.length < ACCENTS) {
+    let best = -1, bestScore = -1, bestCh = 0;
+    boxes.forEach((box, bi) => {
+      if (box.length < 2) return;
+      for (let ch = 0; ch < 3; ch++) {
+        let lo = 255, hi = 0;
+        for (const c of box) [lo, hi] = [Math.min(lo, c[ch]), Math.max(hi, c[ch])];
+        const score = (hi - lo) * Math.sqrt(box.length);
+        if (score > bestScore) [bestScore, best, bestCh] = [score, bi, ch];
+      }
+    });
+    if (best < 0) break;
+    const box = boxes[best].sort((a, b) => a[bestCh] - b[bestCh]);
+    const h = box.length >> 1;
+    boxes.splice(best, 1, box.slice(0, h), box.slice(h));
+  }
+  return boxes.filter((b) => b.length).map((b) => [0, 1, 2].map((ch) => Math.round(b.reduce((s, c) => s + c[ch], 0) / b.length)));
+}
+
 function nearest(palette, r, g, b, cache) {
   const key = ((r >> 1) << 14) | ((g >> 1) << 7) | (b >> 1);
   const hit = cache.get(key);
@@ -131,15 +187,36 @@ if (process.argv.includes('--new-palette') || !existsSync(PALETTE_FILE)) {
 }
 
 mkdirSync(OUT, { recursive: true });
-const cache = new Map();
+const shared = palette;
+const palettes = new Map();   // skin id -> { palette, cache }
+function paletteOf(name) {
+  const skin = name.match(/^(skin_\d{3})_/)?.[1];
+  if (!skin) return palettes.get('') ?? palettes.set('', { palette: shared, cache: new Map() }).get('');
+  if (!palettes.has(skin)) {
+    const file = join(PALETTES, `${skin}.json`);
+    let accents;
+    if (process.argv.includes('--skin-palette') || !existsSync(file)) {
+      accents = buildAccents(skin, shared);
+      mkdirSync(PALETTES, { recursive: true });
+      writeFileSync(file, JSON.stringify({ note: `Accent colours of ${skin}, added to the shared palette for its sprites. Built by tools/sprites/pack.mjs from the skin's renders.`, colors: accents.map(toHex) }, null, 1) + '\n');
+      console.log(`${skin}: ${accents.length} accent colours -> art/palettes/${skin}.json`);
+    } else {
+      accents = readHex(JSON.parse(readFileSync(file, 'utf8')).colors);
+    }
+    palettes.set(skin, { palette: [...shared, ...accents], cache: new Map() });
+  }
+  return palettes.get(skin);
+}
+let current = paletteOf('');
 
 function quantize(c, x, y) {
   const t = BAYER[(y & 3) * 4 + (x & 3)] * DITHER;
   const clamp = (v) => Math.max(0, Math.min(255, Math.round(v + t)));
-  return palette[nearest(palette, clamp(c[0]), clamp(c[1]), clamp(c[2]), cache)];
+  return current.palette[nearest(current.palette, clamp(c[0]), clamp(c[1]), clamp(c[2]), current.cache)];
 }
 
 for (const { name, meta, rows } of all) {
+  current = paletteOf(name);
   if (!meta) {
     const f = rows[0].frames[0];
     const img = { width: f.width, height: f.height, data: Buffer.alloc(f.width * f.height * 4) };

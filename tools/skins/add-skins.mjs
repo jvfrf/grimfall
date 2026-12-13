@@ -4,11 +4,12 @@
 //
 //   npm run skins:add                    every skin that has Blender renders in art/renders/skin_NNN_*/
 //   npm run skins:add -- skin_000        just these skins
+//   npm run skins:add -- skin_000 --skin-palette   also rebuild the skin's accent colours (after a look change)
 //   npm run skins:status                 only the list of what each skin still lacks
 //
 // For each render folder art/renders/skin_NNN_<sprite>/ it adds skin_NNN_<sprite> to art/sprites.json
 // (with the same frame rates as <sprite>) and packs it with the shared palette into
-// packages/client/src/sprites/. Afterwards it lists which sprites of each skin are still missing:
+// packages/client/src/sprites/, with the skin's accent colours (art/palettes/skin_NNN.json). Afterwards it lists which sprites of each skin are still missing:
 // a skin should have all of them before it's put up for sale (forSale in data/skins.json).
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -50,7 +51,8 @@ for (const id of wanted) {
 }
 if (toPack.length) {
   writeFileSync(SPRITES_FILE, compact(sprites));
-  execFileSync(process.execPath, [join(ROOT, 'tools', 'sprites', 'pack.mjs'), `--only=${toPack.join(',')}`], { stdio: 'inherit' });
+  const extra = process.argv.includes('--skin-palette') ? ['--skin-palette'] : [];
+  execFileSync(process.execPath, [join(ROOT, 'tools', 'sprites', 'pack.mjs'), `--only=${toPack.join(',')}`, ...extra], { stdio: 'inherit' });
 } else if (!STATUS) {
   console.log('No Blender renders of skins to import (art/renders/skin_NNN_*/).');
 }

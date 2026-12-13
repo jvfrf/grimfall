@@ -46,5 +46,5 @@ where npm >nul 2>nul || (
   exit /b 0
 )
 pushd "%ROOT%"
-call npm run skins:add -- %SKIN%
+call npm run skins:add -- %SKIN% --skin-palette
 popd
