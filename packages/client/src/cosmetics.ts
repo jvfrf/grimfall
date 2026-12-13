@@ -35,6 +35,15 @@ export function fireArt(): string {
   return ART['fire'] ? `<span class="fire-strip" style="background-image:url('${ART['fire']}')"></span>` : '';
 }
 
+/** A camp fire on its logs in a fire cosmetic's colours (the store's previews, the dashboard's camp):
+ * the rendered fire when there's art (only the flames take the colour), else the drawn one. */
+export function fireScene(id: string | undefined, cls = ''): string {
+  const css = cosmeticCss(id) || 'none';
+  return fireArt()
+    ? `<span class="store-fire art ${cls}"><span class="fire-glow"></span>${fireLogsArt()}<span class="fire-flames" style="filter:${css}">${fireArt()}</span></span>`
+    : `<span class="store-fire ${cls}" style="filter:${css}"><span class="fire-glow"></span><span class="flame f1"></span><span class="flame f2"></span><span class="flame f3"></span><span class="logs"></span></span>`;
+}
+
 /** The logs under the store's fire preview, or ''. */
 export function fireLogsArt(): string {
   return ART['fire_logs'] ? `<img class="fire-logs" src="${ART['fire_logs']}" alt="">` : '';

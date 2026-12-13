@@ -4,7 +4,7 @@
  * online run. The free offline game never needs any of it.
  */
 import { CLASSES, COSMETICS, SKINS, cycleOf, loadRun, type RunState } from '@grimfall/core';
-import { ashMarkStyle, bannerSvg, cosmeticCss } from '../../cosmetics';
+import { ashMarkStyle, bannerSvg, cosmeticCss, fireScene } from '../../cosmetics';
 import { esc } from '../format';
 import { nav } from '../nav';
 import {
@@ -306,9 +306,8 @@ function dashboardHtml(me: Me, cur: RunState | null, keep: string): string {
 function campStage(me: Me, cur: RunState | null): string {
   const classId = cur?.classId ?? 'reaver';
   const dye = cosmeticCss(me.cosmetics?.dye);
-  const fire = cosmeticCss(me.cosmetics?.fire);
   return `<div class="dash-camp">
-      <span class="store-fire big-ish" style="filter:${fire || 'none'}"><span class="fire-glow"></span><span class="flame f1"></span><span class="flame f2"></span><span class="flame f3"></span><span class="logs"></span></span>
+      ${fireScene(me.cosmetics?.fire, 'big-ish')}
       ${figure(`${classId}_medium_camp`, 1.7, dye)}
     </div>`;
 }
