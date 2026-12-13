@@ -224,7 +224,13 @@ class Comfy:
                     raise RuntimeError("timed out")
                 if self.proc and self.proc.poll() is not None:
                     raise RuntimeError("ComfyUI stopped while rendering (out of memory?); see its log")
-                hist = self.get_json(f"/history/{pid}", timeout=30)
+                try:
+                    hist = self.get_json(f"/history/{pid}", timeout=30)
+                except (TimeoutError, OSError, urllib.error.URLError):
+                    # ComfyUI can stop answering for a while when it's busy (decoding, swapping a model in or
+                    # out of VRAM): keep waiting while its process is alive, up to the overall timeout
+                    time.sleep(5.0)
+                    continue
                 if pid in hist:
                     h = hist[pid]
                     status = h.get("status", {})
@@ -244,7 +250,15 @@ class Comfy:
         for node_out in h.get("outputs", {}).values():
             for im in node_out.get("images", []):
                 q = urllib.parse.urlencode({"filename": im["filename"], "subfolder": im.get("subfolder", ""), "type": im.get("type", "output")})
-                images.append(Image.open(io.BytesIO(self.get(f"/view?{q}"))).convert("RGB"))
+                for attempt in range(4):  # the server can be slow to answer while it's busy
+                    try:
+                        data = self.get(f"/view?{q}", timeout=120)
+                        break
+                    except (TimeoutError, OSError, urllib.error.URLError):
+                        if attempt == 3:
+                            raise
+                        time.sleep(5.0)
+                images.append(Image.open(io.BytesIO(data)).convert("RGB"))
         return images, {"seconds": round(time.time() - start, 1), "peak_vram_gb": round(peak[0] / 2**30, 2)}
 
 

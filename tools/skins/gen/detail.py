@@ -107,6 +107,22 @@ def compare(name: str, files: list[str], out_dir: Path, plain_dir: Path) -> None
     sheet.save(out_dir.parent / f"_compare_{name}.png")
 
 
+def run_with_retries(comfy, graph, tries: int = 3):
+    """One batch, tried up to 3 times; if ComfyUI died, it's started again first (an overnight run shouldn't stop
+    for one hiccup)."""
+    for attempt in range(1, tries + 1):
+        try:
+            return comfy.run(graph)[0]
+        except Exception as e:  # noqa: BLE001 - any failure of one batch
+            if attempt == tries:
+                raise
+            print(f"  (a batch failed: {str(e)[:200]}; trying again, {attempt}/{tries - 1})", flush=True)
+            time.sleep(10)
+            if comfy.proc and comfy.proc.poll() is not None:
+                print("  (ComfyUI stopped; starting it again)", flush=True)
+                comfy.start()
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("skin")
@@ -180,7 +196,7 @@ def main() -> None:
                         graph = sg.graph_sdxl_batch(ups, pos, SEED, [], a.steps, prefix=f"skingen/detail_{name}",
                                                     denoise=strength, same_noise=True, controls=ups, cn_strength=a.control,
                                                     cn_end=1.0, negative=neg)
-                        imgs, _ = comfy.run(graph)
+                        imgs = run_with_retries(comfy, graph)
                         for f, img in zip(chunk, imgs):
                             if a.apply:
                                 into_outline(img, plain_dir / f, a.sharpen).save(out_dir / f)
