@@ -420,7 +420,7 @@ function codexPanel(run: RunState): string {
   return panel(
     'Codex',
     `<h3>Runewords <span class="muted small">${found} of ${all.length} discovered${hinted ? ` · ${hinted} hinted` : ''}</span></h3>
-    <p class="muted small">The right runes, in the right order, in a white item with exactly that many sockets. Rune lore, the merchant's rumors and torn recipes from bright chests point the way. Everything learned stays for future runs.</p>
+    <p class="muted small">The right runes, in the right order, in an item (any rarity) with exactly that many sockets. Rune lore, the merchant's rumors and torn recipes from bright chests point the way. Everything learned stays for future runs.</p>
     ${wordRows}
     <h3>Runes</h3>
     <table class="runes">${runeRows}</table>`,

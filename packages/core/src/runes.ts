@@ -1,8 +1,9 @@
 /**
  * Socketing runes, and runewords. A rune works on its own as soon as it is
  * socketed (its bonus depends on weapon or armor). The right runes, in the right
- * order, in a white item with exactly that many sockets, form a runeword: the
- * item takes the runeword's name and gains its power. Recipes are hidden; a
+ * order, in an item with exactly that many sockets, form a runeword: the item
+ * gains the runeword's power (on top of its own affixes, unique or set powers), and a white item also takes
+ * the runeword's name (any rarity can hold one since 2026-12-13; it used to be white items only). Recipes are hidden; a
  * discovered runeword goes into the Codex, which shows its recipe from then on.
  */
 import { RUNES, RUNEWORDS, socketCategory, type GearInstance, type RuneInstance, type RunewordDef } from './items.js';
@@ -26,15 +27,16 @@ export function socketRune(gear: GearInstance, rune: RuneInstance, codex: string
 }
 
 /**
- * If the item's runes now complete a runeword, it becomes one: it takes the
- * runeword's name and power, and a first discovery goes into the Codex.
+ * If the item's runes now complete a runeword, it becomes one: it gains the runeword's power (a white
+ * item also its name), and a first discovery goes into the Codex.
  */
 export function formRuneword(gear: GearInstance, codex: string[]): { runeword?: RunewordDef; newDiscovery: boolean } {
   if (gear.runeword) return { newDiscovery: false };
   const word = completedRuneword(gear);
   if (!word) return { newDiscovery: false };
   gear.runeword = word.id;
-  gear.name = word.name;
+  // A white item becomes the runeword; a magic, rare, set or unique one keeps its own name (set pieces count by name).
+  if (gear.rarity === 'common') gear.name = word.name;
   gear.levelReq = Math.max(gear.levelReq, word.levelReq);
   gear.value += 40;
   const newDiscovery = !codex.includes(word.id);
@@ -42,9 +44,9 @@ export function formRuneword(gear: GearInstance, codex: string[]): { runeword?: 
   return { runeword: word, newDiscovery };
 }
 
-/** The runeword these runes complete, if any. Only white (common) items can hold a runeword. */
+/** The runeword these runes complete, if any. Any item can hold one (white, magic, rare, set, unique, corrupted). */
 export function completedRuneword(gear: GearInstance): RunewordDef | undefined {
-  if (gear.rarity !== 'common' || (gear.runes ?? []).length !== gear.sockets) return undefined;
+  if ((gear.runes ?? []).length !== gear.sockets) return undefined;
   const category = socketCategory(gear.slot);
   return Object.values(RUNEWORDS).find(
     (w) => w.category === category && w.runes.length === gear.sockets && w.runes.every((r, i) => gear.runes[i] === r),
@@ -56,10 +58,10 @@ export function knownRecipes(codex: string[]): RunewordDef[] {
   return codex.flatMap((id) => (RUNEWORDS[id] ? [RUNEWORDS[id]!] : []));
 }
 
-/** How far the runes in a white item are along a known recipe ("2 of 3 runes in place"). */
+/** How far the runes in an item are along a known recipe ("2 of 3 runes in place"). */
 export function runewordProgress(gear: GearInstance, codex: string[]): { word: RunewordDef; placed: number }[] {
   const category = socketCategory(gear.slot);
-  if (gear.rarity !== 'common' || !category || gear.runeword) return [];
+  if (!category || gear.runeword) return [];
   return knownRecipes(codex)
     .filter((w) => w.category === category && w.runes.length === gear.sockets && (gear.runes ?? []).every((r, i) => w.runes[i] === r))
     .map((word) => ({ word, placed: (gear.runes ?? []).length }));

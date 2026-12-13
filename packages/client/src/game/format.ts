@@ -11,6 +11,7 @@ import {
   SKILL_TREES,
   RELICS,
   RUNES,
+  RUNEWORDS,
   SCROLLS,
   gearStats,
   gearToItem,
@@ -61,7 +62,7 @@ export function lootClass(loot: Loot): string {
   if (loot.kind === 'relic') return 'r-relic';
   if (loot.kind === 'rune') return 'r-rune';
   if (loot.kind === 'scroll') return `r-scroll r-${loot.family}`;
-  if (loot.runeword) return 'r-runeword';
+  if (loot.runeword && loot.rarity === 'common') return 'r-runeword'; // a magic, rare, set or unique runeword keeps its colour
   return `r-${loot.rarity}`;
 }
 
@@ -242,7 +243,8 @@ function req(levelReq: number, level: number): string {
 function gearLines(gear: GearInstance, level: number, worn: readonly GearInstance[]): string[] {
   const parts: string[] = [];
   if (gear.runeword || gear.baseName !== gear.name) parts.push(`<div class="tt-sub">${esc(gear.baseName)}</div>`);
-  if (gear.rarity !== 'common' || gear.runeword) parts.push(`<div class="tt-muted">${esc(RARITY_LABEL[gear.rarity])} ${esc(SLOT_LABEL[gear.slot])}${gear.runeword ? ' · Runeword' : ''}</div>`);
+  if (gear.rarity !== 'common' || gear.runeword) parts.push(`<div class="tt-muted">${esc(RARITY_LABEL[gear.rarity])} ${esc(SLOT_LABEL[gear.slot])}${gear.runeword ? (gear.rarity === 'common' ? ' · Runeword' : '') : ''}</div>`);
+  if (gear.runeword && gear.rarity !== 'common') parts.push(`<div class="r-runeword">Runeword: ${esc(RUNEWORDS[gear.runeword]?.name ?? gear.runeword)}</div>`);
   else parts.push(`<div class="tt-muted">${esc(SLOT_LABEL[gear.slot])}</div>`);
   if (!gear.identified && gear.affixes.length > 0) parts.push(`<div class="tt-red">Unidentified</div>`);
 
@@ -287,7 +289,7 @@ function gearLines(gear: GearInstance, level: number, worn: readonly GearInstanc
   if (gear.slot === 'charm') parts.push(`<div class="tt-muted">Works from your backpack.</div>`);
   if (gear.twoHanded) parts.push(`<div class="tt-muted">${leavesOffHand(gear) ? 'Two-handed: a quiver still fits beside it.' : 'Two-handed: no shield.'}</div>`);
   if (socketCategory(gear.slot) && gear.sockets > gear.runes.length && !gear.runeword) {
-    parts.push(`<div class="tt-muted">${gear.rarity === 'common' ? 'White items with free sockets can hold a runeword.' : 'Free sockets take runes for their bonus (runewords only form in white items).'}</div>`);
+    parts.push(`<div class="tt-muted">Free sockets take runes for their bonus; the right runes in the right order make a runeword.</div>`);
   }
   return parts;
 }

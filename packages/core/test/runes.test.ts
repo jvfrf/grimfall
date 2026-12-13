@@ -62,7 +62,7 @@ describe('socketing', () => {
     expect(gearStats(sword).fireDamage).toBe(2 + 4); // the Ash rune plus the runeword
   });
 
-  it('wrong order, wrong socket count, or a magic item: no runeword', () => {
+  it('wrong order or wrong socket count: no runeword', () => {
     const wrongOrder = white('mainHand', 2);
     socketRune(wrongOrder, makeRune('vor', 'a'), []);
     socketRune(wrongOrder, makeRune('ash', 'b'), []);
@@ -73,10 +73,21 @@ describe('socketing', () => {
     socketRune(tooMany, makeRune('vor', 'b'), []);
     expect(completedRuneword(tooMany)).toBeUndefined();
 
-    const magic: GearInstance = { ...white('mainHand', 2), rarity: 'magic' };
+  });
+
+  it('any rarity can hold a runeword; a non-white item keeps its name and its own powers', () => {
+    const magic: GearInstance = { ...white('mainHand', 2), rarity: 'magic', name: 'Burning Sword' };
     socketRune(magic, makeRune('ash', 'a'), []);
-    socketRune(magic, makeRune('vor', 'b'), []);
-    expect(magic.runeword).toBeUndefined();
+    const result = socketRune(magic, makeRune('vor', 'b'), []);
+    expect(result).toMatchObject({ ok: true });
+    expect(magic.runeword).toBe('kindling');
+    expect(magic.name).toBe('Burning Sword');
+    expect(gearToItem(magic).triggers?.length).toBe(1);
+    const unique: GearInstance = { ...white('mainHand', 2), rarity: 'unique', name: 'Some Unique' };
+    socketRune(unique, makeRune('ash', 'a'), []);
+    socketRune(unique, makeRune('vor', 'b'), []);
+    expect(unique.runeword).toBe('kindling');
+    expect(unique.name).toBe('Some Unique');
   });
 
   it('a rediscovered runeword is not a new discovery', () => {
