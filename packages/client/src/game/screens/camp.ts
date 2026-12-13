@@ -15,7 +15,7 @@ import { store } from '../store';
 import { barHtml, mapTextHtml } from './hud';
 import { leftPanelHtml, onLeftPanelClick } from './panels';
 import { skillsHtml } from './skills';
-import { cosmeticCss } from '../../cosmetics';
+import { cosmeticCss, fireArt } from '../../cosmetics';
 import { online } from '../online';
 
 interface Npc {
@@ -93,7 +93,7 @@ function sceneHtml(run: RunState): string {
     // the rendered camp: palisade, waypoint, tents, the wagon, the Gambler's table, the lectern and the fire
     return `<div class="scene town has-art">
       <img class="camp-art" src="${backdrop.url}" alt="" style="left:${CAMP_LEFT}px;width:${backdrop.json.width}px;height:${backdrop.json.height}px">
-      <div class="campfire art" style="${campFireStyle()}"><span class="fire-glow"></span><span class="flame f1"></span><span class="flame f2"></span><span class="flame f3"></span></div>
+      <div class="campfire art ${fireArt() ? 'rendered' : ''}" style="${campFireStyle()}"><span class="fire-glow"></span>${fireArt() || '<span class="flame f1"></span><span class="flame f2"></span><span class="flame f3"></span>'}</div>
       <div class="wp-glow"></div>
       <button class="player-figure cls-${run.classId} ${player ? 'has-sprite' : ''}" data-npc="character" title="Character (C)"><span class="npc-shadow"></span>${player || '<span class="npc-figure"></span>'}</button>
       ${figures}

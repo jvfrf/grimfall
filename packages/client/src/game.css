@@ -971,3 +971,21 @@ button.ash-purse { font-weight: 400; }
 .dash-keep summary .button { padding: 4px 12px; font-size: 13px; }
 .dash-keep-panel { position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); width: 520px; z-index: 6; padding: 12px 16px; text-align: center;
   background: rgba(21, 17, 14, 0.98); border: 1px solid var(--gold); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.8); }
+
+/* ---- rendered cosmetic art (art/blender/cosmetics.py -> src/cosmetics/) ---- */
+/* chests: 200 x 180 renders, the chest's feet near the bottom edge; .opened swaps to the open one */
+.chest-body .chest-art { position: absolute; left: 50%; bottom: -10px; width: 200px; height: 180px; margin-left: -100px; pointer-events: none; user-select: none; }
+.chest-body .chest-art.open, .chest.opened .chest-body .chest-art.shut { display: none; }
+.chest.opened .chest-body .chest-art.open { display: block; }
+.store-chest .chest-body { width: 170px; height: 130px; }
+/* the fire: 8 frames of 64 x 80 side by side, played as a loop */
+.fire-strip { position: absolute; left: 50%; bottom: 0; width: 40px; height: 50px; margin-left: -20px; background-repeat: no-repeat;
+  background-size: 320px 50px; animation: fire-strip 0.8s steps(8) infinite; pointer-events: none; }
+@keyframes fire-strip { from { background-position: 0 0; } to { background-position: -320px 0; } }
+.has-art .campfire.art.rendered .fire-strip { width: 36px; height: 45px; margin-left: -18px; bottom: 5px; background-size: 288px 45px; animation-name: fire-strip-camp; }
+@keyframes fire-strip-camp { from { background-position: 0 0; } to { background-position: -288px 0; } }
+.store-fire.art .fire-logs { position: absolute; left: 50%; bottom: 0; width: 48px; height: 30px; margin-left: -24px; }
+.store-fire.art .fire-flames { position: absolute; inset: 0; }
+.store-fire.art .fire-strip { bottom: 9px; }
+/* the Ash ember and the banners: smooth when scaled down */
+.ash-mark, .banner-icon { image-rendering: auto; }

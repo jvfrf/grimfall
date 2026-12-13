@@ -11,7 +11,7 @@ import { store } from '../store';
 import { report } from '../ui';
 import { panelsHtml } from './camp';
 import { mapTextHtml } from './hud';
-import { chestStyle } from '../../cosmetics';
+import { chestFigure, chestStyle } from '../../cosmetics';
 import { online } from '../online';
 
 /** Sparkle particles per sparkle level. */
@@ -27,7 +27,7 @@ function chestHtml(sparkle: number, index: number, opened = false, locked = fals
   }).join('');
   return `<button class="chest sparkle-${sparkle}${opened ? ' opened' : ''}" data-action="${opened || locked ? '' : 'open-chest'}" data-index="${index}" ${opened || locked ? 'disabled' : ''}>
     <div class="chest-glow"></div>
-    <div class="chest-body"><div class="chest-lid"></div><div class="chest-box"></div><div class="chest-lock"></div></div>
+    <div class="chest-body">${chestFigure(online.me?.cosmetics?.chest)}</div>
     <div class="particles">${particles}</div>
     <div class="chest-label">${esc(SPARKLE_NAMES[sparkle] ?? '')}</div>
   </button>`;

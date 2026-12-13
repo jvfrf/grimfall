@@ -4,7 +4,7 @@
  * online run. The free offline game never needs any of it.
  */
 import { CLASSES, COSMETICS, SKINS, cycleOf, loadRun, type RunState } from '@grimfall/core';
-import { bannerSvg, cosmeticCss } from '../../cosmetics';
+import { ashMarkStyle, bannerSvg, cosmeticCss } from '../../cosmetics';
 import { esc } from '../format';
 import { nav } from '../nav';
 import {
@@ -238,7 +238,7 @@ function dashboardHtml(me: Me, cur: RunState | null, keep: string): string {
       <div class="dash-who"><div class="dash-name">${bannerSvg(me.cosmetics?.banner, 20)}${name}<span class="gold">${title}</span></div>
         <div class="muted small">${me.user.guest ? 'Guest account' : me.anonymous ? 'Shown to others as "Anonymous King"' : 'Signed in'}</div></div>
       ${renown}
-      <button class="ash-purse" data-action="acc-shop" title="Ash: earned online, spent in the Ash shop"><span class="ash-mark"></span><b>${me.stats.ash}</b><span class="small">Ash</span></button>
+      <button class="ash-purse" data-action="acc-shop" title="Ash: earned online, spent in the Ash shop"><span class="ash-mark" style="${ashMarkStyle()}"></span><b>${me.stats.ash}</b><span class="small">Ash</span></button>
     </header>`;
 
   const tile = (n: number | string, label: string): string => `<div class="dash-stat"><b>${n}</b><span>${label}</span></div>`;

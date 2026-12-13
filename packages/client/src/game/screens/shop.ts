@@ -5,7 +5,7 @@
  * the picked item large on the right with what it does and its button; buying takes a second click.
  */
 import { CLASSES } from '@grimfall/core';
-import { bannerSvg, chestStyle, cosmeticCss } from '../../cosmetics';
+import { ashMarkStyle, bannerSvg, chestFigure, chestStyle, cosmeticCss, fireArt, fireLogsArt } from '../../cosmetics';
 import { artInfo } from '../../sprites';
 import { esc } from '../format';
 import { api, online, refreshMe } from '../online';
@@ -196,9 +196,11 @@ export function lookPreview(c: { id: string; kind: Kind }, big = false): string 
     case 'dye':
       return figure(`${shop.dyeClass}_medium_camp`, big ? 2 : 0.8, cosmeticCss(c.id));
     case 'fire':
-      return `<span class="store-fire ${big ? 'big' : ''}" style="filter:${cosmeticCss(c.id) || 'none'}"><span class="fire-glow"></span><span class="flame f1"></span><span class="flame f2"></span><span class="flame f3"></span><span class="logs"></span></span>`;
+      return fireArt()
+        ? `<span class="store-fire art ${big ? 'big' : ''}"><span class="fire-glow"></span>${fireLogsArt()}<span class="fire-flames" style="filter:${cosmeticCss(c.id) || 'none'}">${fireArt()}</span></span>`
+        : `<span class="store-fire ${big ? 'big' : ''}" style="filter:${cosmeticCss(c.id) || 'none'}"><span class="fire-glow"></span><span class="flame f1"></span><span class="flame f2"></span><span class="flame f3"></span><span class="logs"></span></span>`;
     case 'chest':
-      return `<span class="store-chest ${big ? 'big' : ''}" style="${chestStyle(c.id)}"><span class="chest-body"><span class="chest-lid"></span><span class="chest-box"></span><span class="chest-lock"></span></span></span>`;
+      return `<span class="store-chest ${big ? 'big' : ''}" style="${chestStyle(c.id)}"><span class="chest-body">${chestFigure(c.id)}</span></span>`;
     case 'banner':
       return bannerSvg(c.id, big ? 110 : 44);
   }
@@ -311,7 +313,7 @@ export function shopHtml(): string {
     <header class="store-top">
       <h1 class="logo small-logo">THE ASH SHOP</h1>
       <nav class="store-tabs">${tabs.map(([id, label, n]) => `<button class="store-tab ${shop.tab === id ? 'active' : ''}" data-action="store-tab" data-tab="${id}">${label} <span class="muted small">${n}</span></button>`).join('')}</nav>
-      <div class="ash-purse" title="Ash: earned in online play, spent here"><span class="ash-mark"></span><b>${shop.ash}</b><span class="small">Ash</span></div>
+      <div class="ash-purse" title="Ash: earned in online play, spent here"><span class="ash-mark" style="${ashMarkStyle()}"></span><b>${shop.ash}</b><span class="small">Ash</span></div>
     </header>
     <div class="store-body">
       <section class="store-grid">${grid}</section>
