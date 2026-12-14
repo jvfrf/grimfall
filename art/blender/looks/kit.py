@@ -77,6 +77,122 @@ class Figure:
                 s.material = mat
         return obs
 
+    # ---- held things
+    HELD = ('Axe', 'Mace', 'Off', 'Bow', 'Javelin', 'Blade', 'Orb', 'Staff', 'Skull', 'Wand', 'Shield',
+            'Katar.L', 'Katar.R', 'Rod', 'Scepter')
+
+    def held(self):
+        """The weapon and off-hand meshes (everything hanging on a held thing's pivot)."""
+        return [o for o in self.objects if o.type == 'MESH' and o.parent and o.parent.name in self.HELD]
+
+    def dress_held(self, wood, metal, grip, accent=None, blade=None, glow=None, string=None):
+        """Recolour every held thing by its build material: wood, metal (iron, black iron), grip (leather, strap),
+        accent (gold, brass, cloth), blade (steel, the edged parts), glow (ember, soul fire), string (linen).
+        Do this before the recipe's general swaps so they don't reach the weapon."""
+        table = {'Wood': wood, 'Iron': metal, 'Black iron': metal, 'Rusted iron': metal, 'Bright plate': blade or metal,
+                 'Steel plate': blade or metal, 'Leather': grip, 'Strap': grip, 'Old gold': accent or metal,
+                 'Brass': accent or metal, 'Crimson coat': accent or grip, 'Royal cloth': accent or grip,
+                 'White tabard': accent or grip, 'Ember': glow, 'Soul fire': glow, 'Linen': string or grip,
+                 'Bone': None, 'Old bone': None}
+        for ob in self.held():
+            for sl in ob.material_slots:
+                new = table.get(sl.material.name) if sl.material else None
+                if new is not None:
+                    sl.material = new
+
+    # ---- adding new pieces
+    def antler(self, name, mat, pivot, base, side, size=1.0, tines=2):
+        """A small antler on a head (a circlet, a hood): a curved main beam rising and leaning out from `base`
+        (rest coordinates) on `side` (+1 left of the figure, -1 right), with `tines` short points off it."""
+        made = []
+        b = Vector(base)
+        beam = [b, b + Vector((0.035 * side, 0.01, 0.05)) * size, b + Vector((0.06 * side, 0.03, 0.11)) * size,
+                b + Vector((0.07 * side, 0.06, 0.16)) * size]
+        made.append(self.add(f'{name}.beam', G.tube([p - b for p in beam], 0.009 * size, r_end=0.003 * size), mat, pivot, b, subsurf=1))
+        for t in range(tines):
+            p0 = beam[1 + t]
+            tip = p0 + Vector((0.015 * side, -0.02, 0.05)) * size
+            made.append(self.add(f'{name}.tine{t}', G.tube([Vector((0, 0, 0)), tip - p0], 0.006 * size, r_end=0.002 * size), mat, pivot, p0, subsurf=1))
+        return made
+
+    def rest_of(self, pivot):
+        """Where a pivot sits with the figure at rest (the coordinates the build scripts use)."""
+        ob = self.objects[pivot]
+        p = Vector((0, 0, 0))
+        while ob is not None:
+            p += Vector(ob.get('rest_loc', ob.location))
+            ob = ob.parent
+        return p
+
+    def rest_box(self, name):
+        """(min, max) corners of an object's box with the figure at rest, in the coordinates `add` takes."""
+        ob = self.objects[name]
+        base = self.rest_of(ob.parent.name) if ob.parent else Vector((0, 0, 0))
+        m = ob.matrix_parent_inverse @ ob.matrix_basis
+        cs = [base + m @ Vector(c) for c in ob.bound_box]
+        return (Vector([min(c[i] for c in cs) for i in range(3)]), Vector([max(c[i] for c in cs) for i in range(3)]))
+
+    def add(self, name, bm, mat, pivot, loc, rot=(0, 0, 0), smooth=True, subsurf=0, bevel=0.0, scale=None):
+        """A new part made from a grim mesh (G.sphere, G.cone, G.slab, ...) with material `mat`, hung on a pivot,
+        placed in rest coordinates like the build scripts' parts (loc in metres, rot in degrees). It moves with
+        the pivot in every frame. Returns the object."""
+        me = bpy.data.meshes.new(name)
+        bm.to_mesh(me)
+        bm.free()
+        if smooth:
+            for poly in me.polygons:
+                poly.use_smooth = True
+        ob = bpy.data.objects.new(name, me)
+        bpy.context.scene.collection.objects.link(ob)
+        me.materials.append(mat)
+        ob.rotation_euler = [math.radians(a) for a in rot]
+        if scale:
+            ob.scale = scale
+        ob.parent = self.objects[pivot]
+        ob.location = Vector(loc) - self.rest_of(pivot)
+        if bevel:
+            m = ob.modifiers.new('bevel', 'BEVEL')
+            m.width, m.segments = bevel, 2
+        if subsurf:
+            m = ob.modifiers.new('subsurf', 'SUBSURF')
+            m.levels = m.render_levels = subsurf
+        return ob
+
+    def runes(self, target, mat, count=3, prefix='Rune'):
+        """Small glowing dashes laid on both flat faces of a blade (an axe bit, a sword), stacked along its
+        length. They hang on the blade itself, so they follow it however it is turned. Returns them."""
+        ob = self.objects[target]
+        cs = [Vector(c) for c in ob.bound_box]
+        lo = Vector([min(c[i] for c in cs) for i in range(3)])
+        hi = Vector([max(c[i] for c in cs) for i in range(3)])
+        size = hi - lo
+        thin = min(range(3), key=lambda i: size[i])
+        rest = sorted((i for i in range(3) if i != thin), key=lambda i: -size[i])
+        long_, wide = rest
+        made = []
+        for side in (0, 1):
+            for k in range(count):
+                dims = [0.0, 0.0, 0.0]
+                dims[thin] = 0.004
+                dims[wide] = size[wide] * (0.32 - 0.07 * abs(k - (count - 1) / 2))
+                dims[long_] = size[long_] * 0.035
+                loc = (lo + hi) / 2
+                loc[thin] = hi[thin] + 0.001 if side else lo[thin] - 0.001
+                loc[long_] += size[long_] * 0.16 * (k - (count - 1) / 2)
+                me = bpy.data.meshes.new(f'{prefix}.{target}.{side}.{k}')
+                bm = G.box(tuple(dims))
+                bm.to_mesh(me)
+                bm.free()
+                r = bpy.data.objects.new(me.name, me)
+                bpy.context.scene.collection.objects.link(r)
+                me.materials.append(mat)
+                r.parent = ob
+                r.location = loc
+                if ob.get('piece'):
+                    r['piece'] = ob['piece']
+                made.append(r)
+        return made
+
     # ---- borrowing pieces from another figure with the same rig
     def borrow(self, blend, names):
         """Copy objects (by name) from another of the class's .blend files and hang them on our pivots of the
@@ -97,6 +213,9 @@ class Figure:
                 ob.parent = self.objects[pivot]
                 ob.matrix_parent_inverse = inv
                 ob.matrix_basis = basis
+            for mod in ob.modifiers:       # skinned cloth (a cape): bend with our rig, not the copy that came along
+                if mod.type == 'ARMATURE' and mod.object is not None:
+                    mod.object = self.objects.get(re.sub(r'\.\d{3}$', '', mod.object.name), mod.object)
             made.append(ob)
         # the pivot copies that came along as parents aren't wanted
         for ob in set(bpy.data.objects) - before - set(made):
@@ -226,20 +345,146 @@ def _mix_in(nt, bsdf, mask, color, rough=None, metal=None):
         nt.links.new(m2.outputs[0], inp)
 
 
-def tip(m, color, start=0.65, axis='Z'):
-    """Colour the end of a piece (a horn's tip): a blend along the object's own box, from `start` (0-1) up."""
+def cracks(m, color, scale=14.0, width=0.035, strength=4.0):
+    """Glowing seams (ember cracks, molten joins) over a material: thin lines along the edges of a Voronoi
+    pattern in object space, coloured and emitting light."""
+    nt = m.node_tree
+    bsdf = nt.nodes['Principled BSDF']
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    warp = _node(nt, 'ShaderNodeTexNoise', Scale=scale * 0.6, Detail=3.0)
+    nt.links.new(tc.outputs['Object'], warp.inputs['Vector'])
+    mixv = nt.nodes.new('ShaderNodeMix')
+    mixv.data_type = 'VECTOR'
+    mixv.inputs['Factor'].default_value = 0.12
+    nt.links.new(tc.outputs['Object'], mixv.inputs[4])
+    nt.links.new(warp.outputs['Color'], mixv.inputs[5])
+    vor = _node(nt, 'ShaderNodeTexVoronoi', Scale=scale)
+    vor.feature = 'DISTANCE_TO_EDGE'
+    nt.links.new(mixv.outputs[1], vor.inputs['Vector'])
+    ramp = nt.nodes.new('ShaderNodeValToRGB')
+    ramp.color_ramp.elements[0].position = width * 0.4
+    ramp.color_ramp.elements[0].color = (1, 1, 1, 1)
+    ramp.color_ramp.elements[1].position = width
+    ramp.color_ramp.elements[1].color = (0, 0, 0, 1)
+    nt.links.new(vor.outputs['Distance'], ramp.inputs['Fac'])
+    c = rgb(color)
+    _mix_in(nt, bsdf, ramp.outputs['Color'], c, rough=0.9, metal=0.0)
+    em = bsdf.inputs['Emission Color']
+    mul = nt.nodes.new('ShaderNodeMix')
+    mul.data_type = 'RGBA'
+    nt.links.new(ramp.outputs['Color'], mul.inputs['Factor'])
+    if em.links:
+        nt.links.new(em.links[0].from_socket, mul.inputs[6])
+    else:
+        mul.inputs[6].default_value = em.default_value if bsdf.inputs['Emission Strength'].default_value > 0 else (0, 0, 0, 1)
+    mul.inputs[7].default_value = (*c, 1)
+    nt.links.new(mul.outputs[2], em)
+    if bsdf.inputs['Emission Strength'].default_value <= 0:
+        bsdf.inputs['Emission Strength'].default_value = strength
+    return m
+
+
+class _Ex:
+    """Tiny builder for shader math: wraps a float socket so a + b, a * b, etc. make Math nodes."""
+    def __init__(self, nt, sock):
+        self.nt, self.s = nt, sock
+
+    def _op(self, op, other=None, rev=False):
+        n = self.nt.nodes.new('ShaderNodeMath')
+        n.operation = op
+        ins = [self, other] if not rev else [other, self]
+        for i, v in enumerate(ins[:2] if other is not None else ins[:1]):
+            if isinstance(v, _Ex):
+                self.nt.links.new(v.s, n.inputs[i])
+            else:
+                n.inputs[i].default_value = v
+        return _Ex(self.nt, n.outputs[0])
+
+    def __add__(self, o): return self._op('ADD', o)
+    def __radd__(self, o): return self._op('ADD', o, True)
+    def __sub__(self, o): return self._op('SUBTRACT', o)
+    def __rsub__(self, o): return self._op('SUBTRACT', o, True)
+    def __mul__(self, o): return self._op('MULTIPLY', o)
+    def __rmul__(self, o): return self._op('MULTIPLY', o, True)
+    def __truediv__(self, o): return self._op('DIVIDE', o)
+    def lt(self, o): return self._op('LESS_THAN', o)
+    def gt(self, o): return self._op('GREATER_THAN', o)
+    def abs(self): return self._op('ABSOLUTE')
+    def cos(self): return self._op('COSINE')
+    def sqrt(self): return self._op('SQRT')
+    def max(self, o): return self._op('MAXIMUM', o)
+    def min(self, o): return self._op('MINIMUM', o)
+    def atan2(self, o): return self._op('ARCTAN2', o)
+
+
+def emblem(m, ob, kind, color, center=(0.5, 0.5), radius=0.06, plane='XY', second=None):
+    """Paint a heraldic emblem on a flat piece (a tabard, a shield face) in its own undeformed coordinates:
+    kind 'sunburst', 'eye' (with a `second`-coloured pupil), 'flame' or 'cross'. center is in 0-1 over the
+    piece's box on `plane` (two of X, Y, Z; the first runs across, the second up), radius in metres."""
+    nt = m.node_tree
+    bsdf = nt.nodes['Principled BSDF']
+    cs = [v.co for v in ob.data.vertices]            # the undeformed mesh (bound_box is the deformed one)
+    size = [max(c[i] for c in cs) - min(c[i] for c in cs) for i in range(3)]
+    ia, ib = 'XYZ'.index(plane[0]), 'XYZ'.index(plane[1])
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    sep = nt.nodes.new('ShaderNodeSeparateXYZ')
+    nt.links.new(tc.outputs['Generated'], sep.inputs['Vector'])
+    u = (_Ex(nt, sep.outputs[plane[0]]) - center[0]) * (size[ia] / radius)      # in units of the radius
+    v = (_Ex(nt, sep.outputs[plane[1]]) - center[1]) * (size[ib] / radius)
+    r = (u * u + v * v).sqrt()
+    if kind == 'sunburst':
+        ang = v.atan2(u)
+        rays = ((ang * 12.0).cos() * 0.5 + 0.5)                                 # 0-1, 12 rays
+        mask = r.lt(0.38).max(r.lt(rays * 0.55 + 0.45) * (rays.gt(0.35)))
+    elif kind == 'eye':
+        w = (1.0 - (u * u)) * 0.48
+        mask = v.abs().lt(w) * u.abs().lt(1.0)
+    elif kind == 'flame':
+        # a teardrop: round at the bottom, drawn to a point at the top, with a lick to one side
+        body = ((u * u) + ((v + 0.35) * (v + 0.35))).sqrt().lt(0.5)
+        t = (v + 0.35) / 1.35
+        half = (1.0 - t) * 0.5
+        lick = u - (t * t * 0.25)
+        upper = lick.abs().lt(half) * v.gt(-0.35) * v.lt(1.0)
+        mask = body.max(upper)
+    else:  # cross
+        mask = (u.abs().lt(0.18) * v.abs().lt(1.0)).max(v.abs().lt(0.18) * u.abs().lt(0.65))
+    _mix_in(nt, bsdf, mask.s, rgb(color), rough=0.35)
+    if kind == 'eye' and second:
+        pupil = r.lt(0.22)
+        _mix_in(nt, bsdf, pupil.s, rgb(second))
+    if kind == 'flame' and second:
+        inner = ((u * u) + ((v + 0.3) * (v + 0.3))).sqrt().lt(0.22)
+        _mix_in(nt, bsdf, inner.s, rgb(second))
+    return m
+
+
+def tip(m, color, start=0.65, axis='Z', invert=False, glow=0.0):
+    """Colour the end of a piece (a horn's tip): a blend along the object's own box, from `start` (0-1) up
+    (down from 1 - start with invert). glow > 0 also makes the tip emit light of that colour at that strength."""
     nt = m.node_tree
     bsdf = nt.nodes['Principled BSDF']
     tc = nt.nodes.new('ShaderNodeTexCoord')
     sep = nt.nodes.new('ShaderNodeSeparateXYZ')
     nt.links.new(tc.outputs['Generated'], sep.inputs['Vector'])
     ramp = nt.nodes.new('ShaderNodeValToRGB')
-    ramp.color_ramp.elements[0].position = start
-    ramp.color_ramp.elements[0].color = (0, 0, 0, 1)
+    lo, hi = (0, 0, 0, 1), (1, 1, 1, 1)
+    if invert:
+        start, lo, hi = 1 - start - 0.12, hi, lo
+    ramp.color_ramp.elements[0].position = max(0.0, start)
+    ramp.color_ramp.elements[0].color = lo
     ramp.color_ramp.elements[1].position = min(1.0, start + 0.12)
-    ramp.color_ramp.elements[1].color = (1, 1, 1, 1)
+    ramp.color_ramp.elements[1].color = hi
     nt.links.new(sep.outputs[axis], ramp.inputs['Fac'])
-    _mix_in(nt, bsdf, ramp.outputs['Color'], rgb(color))
+    c = rgb(color)
+    _mix_in(nt, bsdf, ramp.outputs['Color'], c)
+    if glow:
+        bsdf.inputs['Emission Color'].default_value = (*c, 1)
+        mulnode = nt.nodes.new('ShaderNodeMath')
+        mulnode.operation = 'MULTIPLY'
+        mulnode.inputs[1].default_value = glow
+        nt.links.new(ramp.outputs['Color'], mulnode.inputs[0])
+        nt.links.new(mulnode.outputs[0], bsdf.inputs['Emission Strength'])
     return m
 
 

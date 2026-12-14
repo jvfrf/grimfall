@@ -51,7 +51,7 @@ function quantize(r, g, b, x, y) {
 
 function poseInfo(pose) {
   const camp = pose.endsWith('_camp');
-  const base = camp ? pose.slice(0, -5) : pose;
+  const base = (camp ? pose.slice(0, -5) : pose).replace(/^skin_\d+_/, '');   // a skin's pieces time like the class's own
   const [cls, ...rest] = base.split('_');
   const spec = PLAN[cls]?.poses?.[rest.join('_')];
   const sheet = spec?.sheet && SPRITES[camp ? `${spec.sheet}_camp` : spec.sheet];

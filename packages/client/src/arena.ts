@@ -9,7 +9,7 @@
 import { MONSTERS, computeStats, monsterBuild, type Build, type DamageType, type FightResult, type SimEvent, type Team } from '@grimfall/core';
 import { AnimatedSprite, Application, Container, Graphics, Sprite, Text } from 'pixi.js';
 import { heroSheets, weaponLook } from './looks';
-import { buildLayered, layeredLook, layeredSheet } from './layered';
+import { buildLayered, layeredLook, layeredSheet, skinIsLayered } from './layered';
 import { play as playSound, swingCue } from './audio';
 import { loadSkin, loadSprites, skinIsLoaded, type Art, type Facing, type SpriteSheet } from './sprites';
 import { dyeFilter } from './cosmetics';
@@ -206,7 +206,7 @@ export class Arena {
   play(result: FightResult, left: Build, right: Team, options: PlayOptions = {}): void {
     // A skin's sheets load the first time someone wears it; the fight starts once they're in.
     const skins = [...new Set([left, ...(Array.isArray(right) ? right : [right])].flatMap((b) => (b.skin ? [b.skin] : [])))];
-    const missing = skins.filter((k) => !skinIsLoaded(k));
+    const missing = skins.filter((k) => !skinIsLoaded(k) && !skinIsLayered(k));
     // Layered heroes (D2-style pieces) are stacked the first time a set of gear is seen; the fight starts once they're in.
     const looks = [left, ...(Array.isArray(right) ? right : [right])].flatMap((b) => {
       const look = this.layered(b);
@@ -473,10 +473,11 @@ export class Arena {
     if (id) playSound(`voice.boss.${id}.${which}`, { always: which !== 'phase' });
   }
 
-  /** The pieces a hero is stacked from, when their class has layered art (a skin keeps its whole sheets for now). */
+  /** The pieces a hero is stacked from, when their class has layered art (in their skin's look, if it has pieces). */
   private layered(build: Build): ReturnType<typeof layeredLook> {
-    if (monsterId(build) || build.skin) return undefined;
-    return layeredLook(build.classId, build.items);
+    if (monsterId(build)) return undefined;
+    if (build.skin && !skinIsLayered(build.skin)) return undefined;   // a skin with only whole sheets keeps them
+    return layeredLook(build.classId, build.items, false, build.skin);
   }
 
   /** The sprite sheet for a fighter: a monster's own, a hero stacked from the pieces of what they wear, or (a class

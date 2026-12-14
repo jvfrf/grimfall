@@ -4,6 +4,7 @@ game can stack any combination of pieces by depth (nearest pixel wins) instead o
 combination of gear as a whole figure.
 
 blender --background --python art/blender/pieces.py -- --class=reaver [--pose=1h,2h] [--camp] [--only=torso_heavy,main_sword]
+        [--skin=skin_000]
         [--anims=idle,attack,hit,death] [--samples=N] [--threads=N] [--full]
 
 What to render comes from art/pieces.json: for each class and pose (the body animation a weapon calls for, like
@@ -16,6 +17,8 @@ sample at the pixel's centre).
 Stacking rule (tested against whole-figure renders, tools in PROGRESS.md): a pixel takes its colour from the
 piece nearest the camera at the pixel's centre, and its coverage from all pieces together; pixels on the
 soft outer edge that no piece covers at the centre are layered far to near with each piece's nearest depth.
+--skin=skin_NNN runs the skin's look recipe (art/blender/looks/skin_NNN.py) on each .blend first and writes to
+art/renders/pieces/skin_NNN_<class>_<pose>[_camp]/ (the class comes from data/skins.json): the same pieces in the skin.
 --full also renders each tier's whole figure, to compare against (<dest>/_full_<tier>/). meta.json in <dest> gives the
 cell and where the feet are. --camp renders the camp version (front, idle, the camp's camera) instead.
 
@@ -167,9 +170,13 @@ def frame_meta(sc):
     return cell, [cell / 2, round(target_z * math.cos(el) * px + cell / 2)]
 
 
-def render_blend(path, dest, jobs, anims, facings, camp, samples, threads, full_as=None):
+def render_blend(path, dest, jobs, anims, facings, camp, samples, threads, full_as=None, skin=None):
     """jobs: {piece: look} to render from this .blend into dest/<piece>_<look>/."""
     bpy.ops.wm.open_mainfile(filepath=path)
+    if skin:
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'looks'))
+        import kit as K
+        K.apply(skin, os.path.basename(path)[:-len('.blend')])
     sc = bpy.context.scene
     if threads:
         sc.render.threads_mode, sc.render.threads = 'FIXED', threads
@@ -276,7 +283,10 @@ def render_blend(path, dest, jobs, anims, facings, camp, samples, threads, full_
 
 def main():
     plan = json.load(open(os.path.join(G.ROOT, 'art', 'pieces.json')))
+    skin = opt('skin', [None])[0]
     cls = opt('class', [None])[0]
+    if skin:
+        cls = json.load(open(os.path.join(G.ROOT, 'data', 'skins.json'), encoding='utf-8'))[skin]['class']
     if cls not in plan:
         raise SystemExit(f'--class= one of {[k for k in plan if not k.startswith("_")]}')
     camp = '--camp' in args
@@ -288,7 +298,7 @@ def main():
     for pose, spec in plan[cls]['poses'].items():
         if opt('pose', None) and pose not in opt('pose', None):
             continue
-        dest = os.path.join(G.ROOT, 'art', 'renders', 'pieces', f'{cls}_{pose}{"_camp" if camp else ""}')
+        dest = os.path.join(G.ROOT, 'art', 'renders', 'pieces', f'{skin + "_" if skin else ""}{cls}_{pose}{"_camp" if camp else ""}')
         work = {}                                  # blend -> {piece: look}
         for tier, blend in spec['tiers'].items():
             for piece in BODY_PIECES:
@@ -303,8 +313,8 @@ def main():
                 continue
             full_as = next((t for t, b in spec['tiers'].items() if b == blend), None) if '--full' in args else None
             print(f'{cls}_{pose}: {blend}', flush=True)
-            render_blend(os.path.join(G.ROOT, 'art', 'blender', f'{blend}.blend'), dest, jobs, anims, facings, camp, samples, threads, full_as)
-    print('DONE', cls)
+            render_blend(os.path.join(G.ROOT, 'art', 'blender', f'{blend}.blend'), dest, jobs, anims, facings, camp, samples, threads, full_as, skin)
+    print('DONE', skin or cls)
 
 
 main()

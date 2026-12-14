@@ -35,12 +35,21 @@ function has(pose: string, piece: string): boolean {
   return !!POSES.get(pose)?.pieces.includes(piece);
 }
 
-/** The pieces for a hero in what they wear, or undefined when the class has no layered art yet. */
-export function layeredLook(classId: string, items: Parameters<typeof heroLook>[1], camp = false): (HeroLook & { key: string }) | undefined {
+/** The pieces for a hero in what they wear (and their skin: the same pieces in the skin's look, when it has
+ * them), or undefined when the class has no layered art yet. */
+export function layeredLook(classId: string, items: Parameters<typeof heroLook>[1], camp = false, skin?: string): (HeroLook & { key: string }) | undefined {
   const look = heroLook(classId, items, (pose, piece) => has(`${classId}_${pose}${camp ? '_camp' : ''}`, piece));
   if (!look) return undefined;
-  const pose = `${classId}_${look.pose}${camp ? '_camp' : ''}`;
+  const base = `${classId}_${look.pose}${camp ? '_camp' : ''}`;
+  const skinned = skin ? `${skin}_${base}` : undefined;
+  const pose = skinned && look.pieces.every((p) => has(skinned, p)) ? skinned : base;
   return { ...look, pose, key: `${pose}:${look.pieces.join(',')}` };
+}
+
+/** Whether a skin has layered pieces for a class (so its whole sheets aren't needed). */
+export function skinIsLayered(skin: string): boolean {
+  for (const pose of POSES.keys()) if (pose.startsWith(`${skin}_`)) return true;
+  return false;
 }
 
 const nearestCache = new Map<number, number>();

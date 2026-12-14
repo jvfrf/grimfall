@@ -7,7 +7,7 @@
 import { stockMerchant } from '../act';
 import { BASES, currentOpponent, type RunState } from '@grimfall/core';
 import { heroSheets } from '../../looks';
-import { layeredCampArt, layeredCampReady, layeredLook } from '../../layered';
+import { layeredCampArt, layeredCampReady, layeredLook, skinIsLayered } from '../../layered';
 import { artInfo } from '../../sprites';
 import { esc } from '../format';
 import { inventoryContext, inventoryHtml } from '../inventory';
@@ -70,7 +70,7 @@ function playerSprite(run: RunState): string {
   // an armour dye (Ash shop) recolours the figure the same way it does in fights
   const dye = cosmeticCss(run.dye);
   // a layered hero (D2-style pieces): stacked once for this gear; until then the whole sheet stands in
-  const look = run.skin ? undefined : layeredLook(run.classId, worn, true);
+  const look = run.skin && !skinIsLayered(run.skin) ? undefined : layeredLook(run.classId, worn, true, run.skin);
   if (look) {
     const ready = layeredCampReady(look.key);
     if (ready) {
