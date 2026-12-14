@@ -62,14 +62,16 @@ NAME_RULES = [(r'^(Helm|HelmRim|HelmCrest|Horn|NoseGuard|Coif|Visor|Slit|Gorget|
 # carry the shadow of a helm that isn't there; under a worn helm the difference is hidden)
 UNLIT_BY = {'head': ('helm',)}
 OFF_PIVOTS = ('Shield', 'Off', 'Orb', 'Skull', 'Quiver')
-# fixed animation frames (grim.Animator lays them out like this for heroes)
-ANIM_FRAMES = {'idle': (1, 8), 'attack': (19, 28), 'hit': (39, 42), 'death': (53, 62)}
+# each animation's frames are read from the .blend (grim.render_sprite and rebuild.py store them): attacks differ in
+# length by pose (7 to 10 frames), so the frames after them move too
 DEPTH_RANGE = (38.0, 42.0)     # metres from the camera (it sits 40 m from the figure's middle)
 DEPTH_SCALE = 1               # depth renders at this many times the size (1: one sample at each pixel's centre is enough)
 HIDE = 'pc_hide'               # face attribute: 1 = this face is hidden from the camera in the piece being drawn
 
 
 def piece_of(ob):
+    if ob.get('piece'):            # cloth skinned to the rig (grim.skin_hanging_cloth) says which piece it is
+        return ob['piece']
     for rx, piece in NAME_RULES:
         if re.match(rx, ob.name):
             return piece
@@ -187,6 +189,9 @@ def render_blend(path, dest, jobs, anims, facings, camp, samples, threads, full_
         bpy.data.objects.remove(old, do_unlink=True)
         angles['front'] = -10.0
     cell, anchor = frame_meta(sc)
+    if 'grimfall_anims' not in sc:
+        raise SystemExit(f'{path} has no animation ranges: rebuild it (art/blender/rebuild.py)')
+    frames_of = {k: tuple(v) for k, v in json.loads(sc['grimfall_anims']).items()}
     facing = bpy.data.objects['Facing']
     body = bpy.data.objects['Body']
     others = [o for o in bpy.data.objects if o.type in ('MESH', 'META', 'CURVE') and not o.hide_render and o is not body]
@@ -217,7 +222,7 @@ def render_blend(path, dest, jobs, anims, facings, camp, samples, threads, full_
         for f_name in facings:
             facing.rotation_euler = Euler((0, 0, math.radians(angles[f_name])))
             for anim in anims:
-                s, e = ANIM_FRAMES[anim]
+                s, e = frames_of[anim]
                 for f in range(s, e + 1):
                     sc.frame_set(f)
                     sc.render.filepath = os.path.join(folder, f'{f_name}_{anim}_{f - s:02d}{"_d" if depth else ""}.png')
@@ -243,7 +248,7 @@ def render_blend(path, dest, jobs, anims, facings, camp, samples, threads, full_
     os.makedirs(dest, exist_ok=True)
     with open(os.path.join(dest, 'meta.json'), 'w') as fh:
         json.dump({'cell': cell, 'anchor': anchor, 'facings': list(facings),
-                   'anims': {a: ANIM_FRAMES[a][1] - ANIM_FRAMES[a][0] + 1 for a in anims}}, fh, indent=1)
+                   'anims': {a: frames_of[a][1] - frames_of[a][0] + 1 for a in anims}}, fh, indent=1)
     if full_as:
         for o in obs_all:
             o.visible_camera, o.hide_render = True, False

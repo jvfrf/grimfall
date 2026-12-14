@@ -16,7 +16,7 @@ for path in sys.argv[sys.argv.index('--') + 1:]:
             continue
         side = hand.name[-1]
         angs = {}
-        for anim, (s, e) in {'idle': (1, 8), 'attack': (19, 28)}.items():
+        for anim, (s, e) in {k: tuple(v) for k, v in __import__('json').loads(sc['grimfall_anims']).items() if k in ('idle', 'attack')}.items():
             a = []
             for f in range(s, e + 1):
                 sc.frame_set(f)

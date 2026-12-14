@@ -19,7 +19,7 @@
   },
   "ur:attack": {
    "row": 1,
-   "frames": 10
+   "frames": 7
   },
   "ur:hit": {
    "row": 2,
@@ -35,7 +35,7 @@
   },
   "dl:attack": {
    "row": 5,
-   "frames": 10
+   "frames": 7
   },
   "dl:hit": {
    "row": 6,
@@ -51,7 +51,7 @@
   },
   "front:attack": {
    "row": 9,
-   "frames": 10
+   "frames": 7
   },
   "front:hit": {
    "row": 10,

@@ -487,6 +487,7 @@ def build(tier, weapon=None, off=None):
     fig = G.Figure(J, PARENT)
     body(fig)
     TIER_BUILD[tier](fig)
+    G.skin_hanging_cloth(fig)
     if weapon:
         MAIN[weapon](fig)
     if off:

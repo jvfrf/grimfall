@@ -9,7 +9,6 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 BODY = {'Facing', 'Hips', 'Spine', 'Neck', 'Shoulder.L', 'Elbow.L', 'Hand.L', 'Thigh.L', 'Knee.L', 'Shoulder.R', 'Elbow.R', 'Hand.R', 'Thigh.R', 'Knee.R'}
-ANIMS = {'idle': (1, 8), 'attack': (19, 28), 'hit': (39, 42), 'death': (53, 62)}
 # edge direction in the weapon pivot's own axes, and whether both sides cut
 EDGE = {'AxeHead': (Vector((0, -1, 0)), False), 'OffAxeHead': (Vector((0, -1, 0)), False), 'BAxeHead': (Vector((0, -1, 0)), False),
         'Blade': (Vector((0, 1, 0)), True), 'BBlade': (Vector((0, 1, 0)), True), 'OffBlade': (Vector((0, 1, 0)), True),
@@ -28,6 +27,7 @@ for path in sys.argv[sys.argv.index('--') + 1:]:
     bpy.ops.wm.open_mainfile(filepath=path)
     name = os.path.basename(path)[:-6]
     sc = bpy.context.scene
+    ANIMS = {k: tuple(v) for k, v in __import__('json').loads(sc['grimfall_anims']).items()}
     pivots = [o for o in bpy.data.objects if o.type == 'EMPTY' and o.name not in BODY]
     weps = {p.name: [c for c in p.children_recursive if c.type == 'MESH'] for p in pivots}
     body = bpy.data.objects['Body']

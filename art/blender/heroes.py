@@ -738,6 +738,7 @@ def build(cls, tier, weapon='default'):
     materials()
     fig = G.Figure(joints(**SHAPE[cls]), PARENT)
     BUILD[cls](fig, tier, weapon)
+    G.skin_hanging_cloth(fig)
     an, impact = animate(fig, cls, weapon)
     return fig, an, impact
 

@@ -458,7 +458,45 @@ class Figure:
                     groups[name].add([v.index], wi / total, 'REPLACE')
         mod = body.modifiers.new('Rig', 'ARMATURE')
         mod.object = rig
+        self.rig = rig
+        self.segments = {name: (Vector(a), Vector(b)) for name, (a, b) in segments.items()}
         return body
+
+    def skin_cloth(self, pattern, segments, piece):
+        """Cloth that hangs (robes, skirts, tabards, capes) bends with the legs instead of staying a rigid shape:
+        each matching object is taken off its pivot and skinned to the rig, every vertex weighted to the nearest two
+        of `segments` like the body. Before 2026-12-13 robes were rigid cones (knees came through them in a lunge,
+        a dead caster lay inside a hollow cone) and capes stuck straight out from a corpse's back.
+        `piece` is the layered piece the object belongs to (art/blender/pieces.py reads it)."""
+        import re
+        segs = [(n, *self.segments[n]) for n in segments if n in self.segments]
+        bpy.context.view_layer.update()      # world matrices of parts just made are stale until this
+        for ob in [o for o in bpy.data.objects if o.type == 'MESH' and re.match(pattern, o.name) and o.parent is not None]:
+            mw = ob.matrix_world.copy()
+            ob.parent = None
+            ob.matrix_world = mw
+            groups = {n: ob.vertex_groups.new(name=n) for n, _, _ in segs}
+            for v in ob.data.vertices:
+                p = mw @ v.co
+                d = sorted((_seg_dist(p, a, b), n) for n, a, b in segs)[:2]
+                w = [1 / max(dist, 0.02) ** 4 for dist, _ in d]
+                total = sum(w)
+                for (dist, n), wi in zip(d, w):
+                    groups[n].add([v.index], wi / total, 'REPLACE')
+            mod = ob.modifiers.new('Rig', 'ARMATURE')
+            mod.object = self.rig
+            ob.modifiers.move(len(ob.modifiers) - 1, 0)     # bend first, then smooth (subsurf, bevel)
+            ob['piece'] = piece
+            if piece == 'legs':
+                # a shape the cloth falls into when the figure lies down: drawn in to the legs, so a dead caster's
+                # robe lies along the legs instead of standing open like a cone (keyed in collapse_cloth)
+                ob.shape_key_add(name='Basis', from_mix=False)
+                key = ob.shape_key_add(name='Collapsed', from_mix=False)
+                inv = mw.inverted()
+                for v, kv in zip(ob.data.vertices, key.data):
+                    p = mw @ v.co
+                    kv.co = inv @ Vector((p.x * 0.45, p.y * 0.45, p.z))
+                self.cloth = getattr(self, 'cloth', []) + [ob]
 
 
 def _seg_dist(p, a, b):
@@ -552,6 +590,17 @@ def humanoid_hit_death(an, stance, s=1.0):
     moves = [{'Hips': (0, 0, d * s)} for _, d in frames]
     an.add('death', poses, moves)
     ground_items(an.fig, an.anims['death'])
+    lay_shields_flat(an.fig, an.anims['death'])
+    collapse_cloth(an.fig, an.anims['death'])
+
+
+def collapse_cloth(fig, frames):
+    """Robes and skirts draw in to the legs as the figure falls (death frames 3 to 7), and stay so while it lies."""
+    for ob in getattr(fig, 'cloth', []):
+        key = ob.data.shape_keys.key_blocks['Collapsed']
+        for f, v in ((1, 0.0), (frames[0] + 2, 0.0), (frames[0] + 6, 1.0), (frames[1], 1.0), (frames[1] + 1, 0.0)):
+            key.value = v
+            key.keyframe_insert('value', frame=f)
 
 
 def _lowest(obs, dg=None):
@@ -566,6 +615,53 @@ def _lowest(obs, dg=None):
             mw = ob.matrix_world
             low = min(low, min((mw @ v.co).z for v in ob.data.vertices))
     return low
+
+
+# cloth that hangs from the hips (legs piece) and from the shoulders (torso piece); plates (faulds, tassets) stay rigid
+SKIRTS = r'^(Robe|RobeHem|Skirt|Kilt|Loincloth|MailSkirt|Tabard|TabardCross)'
+CAPES = r'^(Cape|Cloak)'
+
+
+def skin_hanging_cloth(fig):
+    """Robes, skirts, tabards and capes bend with the body (see Figure.skin_cloth)."""
+    if not hasattr(fig, 'rig'):
+        return
+    legs = ('Hips', 'Thigh.L', 'Thigh.R', 'Knee.L', 'Knee.R')
+    fig.skin_cloth(SKIRTS, legs, 'legs')
+    fig.skin_cloth(CAPES, ('Spine',) + legs, 'torso')
+
+
+def lay_shields_flat(fig, frames, last=4):
+    """A shield on a corpse's forearm stood on its edge under him (before 2026-12-13): over the last `last` death
+    frames (lying still) each shield pivot is turned, by the smallest 15-degree steps about x and y, to lie as flat
+    as it can without going through the floor."""
+    shields = [n for n in getattr(fig, 'items', []) if any(c.name.endswith(('Face', 'Disc')) for c in fig.P[n].children)]
+    body = bpy.data.objects.get('Body')
+    if not shields or body is None:
+        return
+    offsets = [(dx, dy) for dx in range(-120, 121, 15) for dy in range(-120, 121, 15)]
+    sc = scene()
+    for f in range(frames[1] - last + 1, frames[1] + 1):
+        sc.frame_set(f)
+        floor = _lowest([body], bpy.context.evaluated_depsgraph_get()) - 0.03
+        for name in shields:
+            piv = fig.P[name]
+            obs = [c for c in piv.children_recursive if c.type == 'MESH']
+            base = piv.rotation_euler.copy()
+            best, best_score = (0, 0), None
+            for dx, dy in offsets:
+                piv.rotation_euler = Euler((base.x + math.radians(dx), base.y + math.radians(dy), base.z))
+                bpy.context.view_layer.update()
+                low = _lowest(obs)
+                if low < floor:
+                    continue
+                top = max(max((c.matrix_world @ v.co).z for v in c.data.vertices) for c in obs)
+                score = (top - low) + 0.0005 * math.hypot(dx, dy)     # flattest; then the smallest turn
+                if best_score is None or score < best_score:
+                    best, best_score = (dx, dy), score
+            piv.rotation_euler = Euler((base.x + math.radians(best[0]), base.y + math.radians(best[1]), base.z))
+            piv.keyframe_insert('rotation_euler', frame=f)
+            bpy.context.view_layer.update()
 
 
 def ground_items(fig, frames, slack=0.03):
@@ -698,6 +794,7 @@ def render_sprite(name, fig, animator, cell, facings=('ur', 'dl', 'front'), prev
     camera(cell, cell, (0, 0, target_z), px)
     render_settings(samples, preview)
     sc = scene()
+    sc['grimfall_anims'] = json.dumps(animator.anims)   # the frame range of each animation (art/blender/pieces.py)
     if blend_name:
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, 'art', 'blender', blend_name))
     for facing in facings:

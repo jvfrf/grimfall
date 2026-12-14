@@ -6,6 +6,7 @@ saves the .blend. For after a model change, before pieces.py renders the pieces.
 blender --background --python art/blender/rebuild.py -- --script=reaver [the script's own options]
   e.g. --script=reaver --tier=light,medium,heavy --weapon=axe,sword,dagger,mace,great_axe,maul
 """
+import json
 import math
 import os
 import runpy
@@ -33,6 +34,9 @@ def save_only(name, fig, animator, cell, facings=('ur', 'dl', 'front'), preview=
     G.lights()
     G.camera(cell, cell, (0, 0, (anchor_y - cell / 2) / (math.cos(el) * px)), px)
     G.render_settings(samples, False)
+    if anims:
+        animator.anims = {k: v for k, v in animator.anims.items() if k in anims}
+    bpy.context.scene['grimfall_anims'] = json.dumps(animator.anims)
     path = os.path.join(OUT, f'{name}.blend') if OUT else os.path.join(G.ROOT, 'art', 'blender', blend_name)
     bpy.ops.wm.save_as_mainfile(filepath=path)
     print('saved', path)
