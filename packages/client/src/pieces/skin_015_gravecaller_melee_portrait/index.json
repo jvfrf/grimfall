@@ -4,7 +4,7 @@
   128,
   256
  ],
- "top": 199,
+ "top": 203,
  "fps": {
   "idle": 1
  },
@@ -26,6 +26,10 @@
   "head_light",
   "head_medium",
   "helm_heavy",
+  "main_axe",
+  "main_dagger",
+  "main_mace",
+  "main_sword",
   "off_head",
   "torso_heavy",
   "torso_light",

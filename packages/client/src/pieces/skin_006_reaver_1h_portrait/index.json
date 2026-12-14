@@ -4,7 +4,7 @@
   128,
   256
  ],
- "top": 218,
+ "top": 222,
  "fps": {
   "idle": 1
  },
@@ -19,17 +19,15 @@
   "arms_heavy",
   "arms_light",
   "arms_medium",
-  "hands_heavy",
-  "hands_light",
-  "hands_medium",
   "head_heavy",
   "head_light",
   "head_medium",
   "helm_heavy",
   "helm_light",
   "helm_medium",
-  "off_buckler",
+  "off_axe",
   "off_kite",
+  "off_mace",
   "off_tower",
   "torso_heavy",
   "torso_light",
