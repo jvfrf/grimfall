@@ -391,6 +391,7 @@ class Figure:
         return e
 
     def add_pivot(self, name, loc, parent):
+        self.items = getattr(self, 'items', []) + [name]     # held things (weapons, shields): see ground_items
         self.P[name] = self._pivot(name, loc, self.P[parent])
         self.J[name] = Vector(loc)
         return self.P[name]
@@ -534,8 +535,7 @@ def humanoid_hit_death(an, stance, s=1.0):
     def lay(hips_x, thigh, knee, spine, drop, arms=-20, neck=-10):
         return {'Hips': (hips_x, 0, 0), 'Spine': (spine, 0, 0), 'Neck': (neck, 0, 0),
                 'Shoulder.L': (arms, 0, 20), 'Shoulder.R': (arms, 0, -20), 'Elbow.L': (-20, 0, 0), 'Elbow.R': (-20, 0, 0),
-                'Thigh.L': (thigh, -4, 0), 'Thigh.R': (thigh, 4, 0), 'Knee.L': (knee, 0, 0), 'Knee.R': (knee, 0, 0),
-                'Axe': (0, 0, 0)}, drop
+                'Thigh.L': (thigh, -4, 0), 'Thigh.R': (thigh, 4, 0), 'Knee.L': (knee, 0, 0), 'Knee.R': (knee, 0, 0)}, drop
     frames = [
         (stance, -0.04),
         (flinch(1.0), -0.05),
@@ -551,6 +551,55 @@ def humanoid_hit_death(an, stance, s=1.0):
     poses = [p for p, _ in frames]
     moves = [{'Hips': (0, 0, d * s)} for _, d in frames]
     an.add('death', poses, moves)
+    ground_items(an.fig, an.anims['death'])
+
+
+def _lowest(obs, dg=None):
+    low = 9.0
+    for ob in obs:
+        if dg is not None:
+            ev = ob.evaluated_get(dg)
+            me = ev.to_mesh()
+            low = min(low, min((ev.matrix_world @ v.co).z for v in me.vertices))
+            ev.to_mesh_clear()
+        else:
+            mw = ob.matrix_world
+            low = min(low, min((mw @ v.co).z for v in ob.data.vertices))
+    return low
+
+
+def ground_items(fig, frames, slack=0.03):
+    """Keeps held things (weapons, shields, bows) out of the ground while the figure falls and lies dead:
+    on each frame where an item reaches more than `slack` below the body's lowest point, its pivot is turned
+    by the smallest amount (in 15-degree steps about x and y) that lifts it clear, and that turn is keyed.
+    Before 2026-12-13 a bow, staff, katar or tower shield could stab 0.3-0.4 m into the floor under a corpse."""
+    items = getattr(fig, 'items', [])
+    body = bpy.data.objects.get('Body')
+    if not items or body is None:
+        return
+    offsets = sorted(((dx, dy) for dx in range(-120, 121, 15) for dy in range(-120, 121, 15)), key=lambda o: math.hypot(*o))
+    sc = scene()
+    for f in range(frames[0], frames[1] + 1):
+        sc.frame_set(f)
+        floor = _lowest([body], bpy.context.evaluated_depsgraph_get()) - slack
+        for name in items:
+            piv = fig.P[name]
+            obs = [c for c in piv.children_recursive if c.type == 'MESH']
+            if not obs or _lowest(obs) >= floor:
+                continue
+            base = piv.rotation_euler.copy()
+            best, best_low = (0, 0), _lowest(obs)
+            for dx, dy in offsets[1:]:
+                piv.rotation_euler = Euler((base.x + math.radians(dx), base.y + math.radians(dy), base.z))
+                bpy.context.view_layer.update()
+                low = _lowest(obs)
+                if low > best_low + 1e-4:
+                    best, best_low = (dx, dy), low
+                if low >= floor:
+                    break
+            piv.rotation_euler = Euler((base.x + math.radians(best[0]), base.y + math.radians(best[1]), base.z))
+            piv.keyframe_insert('rotation_euler', frame=f)
+            bpy.context.view_layer.update()
 
 
 # ---------------------------------------------------------------- camera, lights, render

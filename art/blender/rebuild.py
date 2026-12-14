@@ -16,11 +16,15 @@ import grim as G  # noqa: E402
 import bpy  # noqa: E402
 
 script = next((a.split('=', 1)[1] for a in G.script_args() if a.startswith('--script=')), 'reaver')
+# --out=<dir>: save every figure there as <render name>.blend, those without a .blend of their own too (for checks)
+OUT = next((a.split('=', 1)[1] for a in G.script_args() if a.startswith('--out=')), None)
 
 
 def save_only(name, fig, animator, cell, facings=('ur', 'dl', 'front'), preview=False, samples=96, anchor_frac=0.8, blend_name=None,
               px_per_m=None, anims=None, angles=None):
-    if not blend_name:
+    if OUT:
+        os.makedirs(OUT, exist_ok=True)
+    elif not blend_name:
         print('skipped (no .blend):', name)
         return
     px = px_per_m or G.PX_PER_M
@@ -29,8 +33,9 @@ def save_only(name, fig, animator, cell, facings=('ur', 'dl', 'front'), preview=
     G.lights()
     G.camera(cell, cell, (0, 0, (anchor_y - cell / 2) / (math.cos(el) * px)), px)
     G.render_settings(samples, False)
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(G.ROOT, 'art', 'blender', blend_name))
-    print('saved', blend_name)
+    path = os.path.join(OUT, f'{name}.blend') if OUT else os.path.join(G.ROOT, 'art', 'blender', blend_name)
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    print('saved', path)
 
 
 G.render_sprite = save_only

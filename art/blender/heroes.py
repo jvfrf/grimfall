@@ -272,22 +272,28 @@ def staff(fig, crystal='ember'):
 
 def flame_orb(fig, nm='L'):
     p = at_hand(fig, nm, 'Orb', (0, -0.06, 0.04))
-    fig.part('OrbCore', sphere(0.06), 'ember', 'Orb', p)
+    fig.part('OrbCore', sphere(0.06), 'ember', 'Orb', p + V(0, 0, 0.07))   # floats over the palm, not inside the fist
 
 
 def bone_wand(fig):
     p = at_hand(fig, 'R', 'Wand')
+    # turned so the wand points out past the fist (about 30 degrees off the forearm); with no turn (before
+    # 2026-12-13) it pointed back up the forearm and hid inside the sleeve
+    fig.grip['Wand'] = (150, 0, 0)
     fig.part('WandShaft', limb(0.42, 0.016, 0.022), 'bone', 'Wand', p + V(0, 0, 0.30))
     fig.part('WandHead', sphere(0.04, (1, 1, 1.3)), 'oldbone', 'Wand', p + V(0, 0, 0.32))
     fig.part('WandGem', sphere(0.018), 'soul', 'Wand', p + V(0, -0.03, 0.33))
 
 
 def skull(fig, nm='L'):
+    # the pivot sits in the palm and is kept upright, so the skull rests on top of the open hand (before
+    # 2026-12-13 it sat inside the fist and only its glowing eyes showed)
     p = at_hand(fig, nm, 'Skull', (0, -0.05, 0.03))
-    fig.part('SkullCap', sphere(0.075, (0.9, 1.0, 0.95)), 'bone', 'Skull', p)
-    fig.part('SkullJaw', box((0.08, 0.06, 0.04)), 'bone', 'Skull', p + V(0, -0.025, -0.07), subsurf=1)
+    up = V(0, 0, 0.10)
+    fig.part('SkullCap', sphere(0.075, (0.9, 1.0, 0.95)), 'bone', 'Skull', p + up)
+    fig.part('SkullJaw', box((0.08, 0.06, 0.04)), 'bone', 'Skull', p + up + V(0, -0.025, -0.07), subsurf=1)
     for side in (1, -1):
-        fig.part(f'SkullEye.{side}', sphere(0.016), 'soul', 'Skull', p + V(0.028 * side, -0.065, 0.0))
+        fig.part(f'SkullEye.{side}', sphere(0.016), 'soul', 'Skull', p + up + V(0.028 * side, -0.065, 0.0))
 
 
 def mace(fig):

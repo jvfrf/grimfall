@@ -92,6 +92,13 @@ def forearm_angle(nm):
     return math.degrees(math.atan2((hd - el).x, -(hd - el).z))
 
 
+# One-handed weapons are held across the fist: turned this far about the hand's x axis, so the haft stands out
+# from the fist at about a right angle to the forearm and the edge leads in the chop. With no turn (before
+# 2026-12-13) the haft lay along the forearm and the axe struck with its back spike.
+MAIN_GRIP = (75.0, 0.0, 0.0)
+IDLE_GRIP = (30.0, 0.0, 0.0)   # standing: the weapon more upright, so it reads in the front view and at the camp
+
+
 def grip_point(nm):
     return Vector(J[f'Hand.{nm}']) + V(-0.01 if nm == 'R' else 0.01, 0, -0.04)
 
@@ -100,6 +107,8 @@ def mace(fig, nm='R', pivot='Mace', pre=''):
     """A flanged mace in the fist (mace, morning star or flail): the Templar's, on the Reaver's grip."""
     h = grip_point(nm)
     fig.add_pivot(pivot, h, f'Hand.{nm}')
+    if nm == 'R':
+        fig.grip[pivot] = MAIN_GRIP
     fig.part(pre + 'MaceHaft', limb(0.57, 0.021, 0.025), 'wood', pivot, h + V(0, 0, 0.48))
     fig.part(pre + 'MaceGrip', limb(0.15, 0.027, 0.027), 'leather', pivot, h + V(0, 0, 0.08))
     fig.part(pre + 'MaceHead', sphere(0.065, (1, 1, 1.15)), 'iron', pivot, h + V(0, 0, 0.51))
@@ -113,6 +122,8 @@ def axe(fig, nm='R', pivot='Axe', pre=''):
     """A bearded axe in the fist; the blade faces forward (-Y). Held near the butt: the haft ends just below the fist."""
     h = grip_point(nm)
     fig.add_pivot(pivot, h, f'Hand.{nm}')
+    if nm == 'R':
+        fig.grip[pivot] = MAIN_GRIP
     fig.part(pre + 'Haft', limb(0.72, 0.021, 0.025), 'wood', pivot, h + V(0, 0, 0.62))
     fig.part(pre + 'Grip', limb(0.16, 0.027, 0.027), 'leather', pivot, h + V(0, 0, 0.08))
     pts = [(0, 0, 0.10), (0, -0.10, 0.13), (0, -0.25, 0.21), (0, -0.28, 0.02), (0, -0.23, -0.17), (0, -0.12, -0.12), (0, -0.05, -0.05), (0, 0, -0.06)]
@@ -125,6 +136,8 @@ def sword(fig, nm='R', pivot='Axe', pre='', length=0.80, width=0.034):
     """A straight blade with a crossguard; daggers are the same, short."""
     h = grip_point(nm)
     fig.add_pivot(pivot, h, f'Hand.{nm}')
+    if nm == 'R':
+        fig.grip[pivot] = MAIN_GRIP
     fig.part(pre + 'Blade', slab([(0, width, 0), (0, width * 0.9, length * 0.85), (0, 0, length), (0, -width * 0.9, length * 0.85), (0, -width, 0)], 0.014),
              'steel', pivot, h + V(0, 0, 0.12), smooth=False, bevel=0.003)
     fig.part(pre + 'Fuller', box((0.016, 0.012, length * 0.7)), 'iron', pivot, h + V(0, 0, 0.12 + length * 0.4), smooth=False)
@@ -137,6 +150,9 @@ def dagger(fig, nm='R', pivot='Axe', pre=''):
     sword(fig, nm, pivot, pre, length=0.32, width=0.03)
 
 
+SWING_PLANE = 30.0   # degrees from the Axe pivot's x axis to the plane the two-handed overhead swing travels in
+
+
 def great_axe(fig):
     """A long haft with a crescent blade each side, held low in the right fist (the left hand holds it higher)."""
     h = grip_point('R')
@@ -146,7 +162,9 @@ def great_axe(fig):
         fig.part(f'Wrap.{k}', limb(0.05, 0.031, 0.031), 'leather', 'Axe', h + V(0, 0, 0.06 + 0.35 * k / 3))
     for side in (1, -1):
         pts = [(0, 0, 0.13), (0, 0.14 * side, 0.20), (0, 0.30 * side, 0.26), (0, 0.33 * side, 0.0), (0, 0.30 * side, -0.24), (0, 0.14 * side, -0.16), (0, 0, -0.10)]
-        fig.part(f'Bit.{side}', slab(pts, 0.032), 'iron', 'Axe', h + V(0, 0, 0.82), smooth=False, bevel=0.005)
+        # the bits stand in the swing's plane (measured: the head travels about 30 degrees off the pivot's x axis),
+        # so the overhead chop lands edge first, not flat
+        fig.part(f'Bit.{side}', slab(pts, 0.032), 'iron', 'Axe', h + V(0, 0, 0.82), rot=(0, 0, SWING_PLANE - 90), smooth=False, bevel=0.005)
     fig.part('Socket', limb(0.26, 0.04, 0.04), 'blackiron', 'Axe', h + V(0, 0, 0.95))
     fig.part('Spike', cone(0.03, 0.002, 0.16, segs=6), 'iron', 'Axe', h + V(0, 0, 1.06))
 
@@ -158,11 +176,14 @@ def maul(fig):
     fig.part('Haft', limb(1.01, 0.025, 0.029), 'wood', 'Axe', h + V(0, 0, 0.86))
     for k in range(4):
         fig.part(f'Wrap.{k}', limb(0.05, 0.032, 0.032), 'leather', 'Axe', h + V(0, 0, 0.06 + 0.35 * k / 3))
-    fig.part('MaulHead', box((0.17, 0.34, 0.19)), 'blackiron', 'Axe', h + V(0, 0, 0.86), smooth=False, bevel=0.02)
-    for dy in (-0.11, 0.11):
-        fig.part(f'Band.{dy}', box((0.185, 0.035, 0.205)), 'iron', 'Axe', h + V(0, dy, 0.86), smooth=False, bevel=0.006)
-    for dy in (-0.17, 0.17):
-        fig.part(f'Face.{dy}', box((0.13, 0.02, 0.15)), 'iron', 'Axe', h + V(0, dy * 1.03, 0.86), smooth=False, bevel=0.01)
+    # the head lies along the swing, so it lands face first
+    a = math.radians(SWING_PLANE)
+    along = V(math.cos(a), math.sin(a), 0)
+    fig.part('MaulHead', box((0.34, 0.17, 0.19)), 'blackiron', 'Axe', h + V(0, 0, 0.86), rot=(0, 0, SWING_PLANE), smooth=False, bevel=0.02)
+    for d in (-0.11, 0.11):
+        fig.part(f'Band.{d}', box((0.035, 0.185, 0.205)), 'iron', 'Axe', h + V(0, 0, 0.86) + along * d, rot=(0, 0, SWING_PLANE), smooth=False, bevel=0.006)
+    for d in (-0.17, 0.17):
+        fig.part(f'Face.{d}', box((0.02, 0.13, 0.15)), 'iron', 'Axe', h + V(0, 0, 0.86) + along * d * 1.03, rot=(0, 0, SWING_PLANE), smooth=False, bevel=0.01)
 
 
 MAIN = {'axe': axe, 'sword': sword, 'dagger': dagger, 'mace': mace, 'great_axe': great_axe, 'maul': maul}
@@ -431,25 +452,27 @@ def animate(fig):
     idle, idle_moves = [], []
     for i in range(8):
         s = math.sin(i / 8 * 2 * math.pi)
-        idle.append(merge(STANCE, Spine=(6 + 2 * s, 0, 8), Shoulder_R=(-30 - 3 * s, 0, -10), Shoulder_L=(-20 - 2 * s, -8, 15), Neck=(-6 - 2 * s, 0, 4)))
+        idle.append(merge(STANCE, Spine=(6 + 2 * s, 0, 8), Shoulder_R=(-30 - 3 * s, 0, -10), Shoulder_L=(-20 - 2 * s, -8, 15), Neck=(-6 - 2 * s, 0, 4),
+                          Axe=IDLE_GRIP, Mace=IDLE_GRIP))
         idle_moves.append({'Hips': (0, 0, -0.06 + 0.012 * s)})
     an.add('idle', idle, idle_moves)
+    held = merge(STANCE, Axe=IDLE_GRIP, Mace=IDLE_GRIP)
     attack = [
-        STANCE,
+        held,
         merge(STANCE, Spine=(-4, 0, 22), Shoulder_R=(-120, 0, -10), Elbow_R=(-60, 0, 0), Hand_R=(-20, 0, 0)),
         merge(STANCE, Spine=(-10, 0, 30), Shoulder_R=(-165, 0, -5), Elbow_R=(-55, 0, 0), Hand_R=(-35, 0, 0), Shoulder_L=(-40, -8, 20), Neck=(-14, 0, 0)),
         merge(STANCE, Spine=(-12, 0, 32), Shoulder_R=(-175, 0, -5), Elbow_R=(-70, 0, 0), Hand_R=(-40, 0, 0), Shoulder_L=(-45, -8, 20), Neck=(-15, 0, 0)),
         merge(STANCE, Spine=(10, 0, 10), Shoulder_R=(-120, 0, -8), Elbow_R=(-15, 0, 0), Hand_R=(-10, 0, 0), Thigh_L=(-30, -6, 0), Knee_L=(30, 0, 0)),
-        merge(STANCE, Spine=(28, 0, -10), Shoulder_R=(-60, 0, -8), Elbow_R=(-5, 0, 0), Hand_R=(-25, 0, 0), Shoulder_L=(10, -8, 10), Thigh_L=(-34, -6, 0), Knee_L=(36, 0, 0), Neck=(-20, 0, 0)),
-        merge(STANCE, Spine=(30, 0, -14), Shoulder_R=(-35, 0, -8), Elbow_R=(-10, 0, 0), Hand_R=(-35, 0, 0), Shoulder_L=(15, -8, 10), Thigh_L=(-34, -6, 0), Knee_L=(36, 0, 0), Neck=(-22, 0, 0)),
+        merge(STANCE, Spine=(28, 0, -10), Shoulder_R=(-60, 0, -8), Elbow_R=(-5, 0, 0), Hand_R=(15, 0, 0), Shoulder_L=(10, -8, 10), Thigh_L=(-34, -6, 0), Knee_L=(36, 0, 0), Neck=(-20, 0, 0)),
+        merge(STANCE, Spine=(30, 0, -14), Shoulder_R=(-35, 0, -8), Elbow_R=(-10, 0, 0), Hand_R=(10, 0, 0), Shoulder_L=(15, -8, 10), Thigh_L=(-34, -6, 0), Knee_L=(36, 0, 0), Neck=(-22, 0, 0)),
         merge(STANCE, Spine=(22, 0, -6), Shoulder_R=(-35, 0, -8), Elbow_R=(-30, 0, 0), Hand_R=(-20, 0, 0), Thigh_L=(-28, -6, 0), Knee_L=(30, 0, 0), Neck=(-14, 0, 0)),
         merge(STANCE, Spine=(12, 0, 2), Shoulder_R=(-32, 0, -10), Elbow_R=(-55, 0, 5), Hand_R=(5, 0, 0)),
-        STANCE,
+        held,
     ]
     drop = [-0.06, -0.05, -0.04, -0.04, -0.07, -0.12, -0.13, -0.11, -0.08, -0.06]
     fwd = [0, 0.02, 0.03, 0.03, -0.04, -0.10, -0.11, -0.08, -0.03, 0]
     an.add('attack', attack, [{'Hips': (0, f, d)} for f, d in zip(fwd, drop)])
-    G.humanoid_hit_death(an, STANCE)
+    G.humanoid_hit_death(an, held)
     return an
 
 
