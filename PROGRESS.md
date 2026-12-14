@@ -1,9 +1,9 @@
 # Grimfall — Implementation Progress
 
-**Last updated:** 2026-12-13
+**Last updated:** 2026-12-14
 **Current phase:** 2 gate (playtests) running alongside 3. Art pipeline
 **Phase gate:** Does "one more run" kick in? / Does it look like Grimfall?
-**Next up:** Layered pieces for all six classes with the animation fixes (robes, capes, shields, correct frame ranges) are rendered and packed; not pushed. Next: the detail pass on pieces (whole outfits detailed on the user's PC, cut back into pieces), then skins as pieces. Old whole hero sheets still feed class pick, store and menus (camp sheets). Plan board: https://claude.ai/artifact/Mv3woDaz1Zt9VHvicH2Nbu.
+**Next up:** All art is finalised before anything is pushed (user, 2026-12-14). Skins as layered pieces: the pipeline works (`pieces.py --skin=skin_NNN`), Bloodforged (skin_000) is rendered, packed and reviewed; recipes for skins 001–017 are written and previewed (contact sheet sent to the user, waiting on approval). Next: render all 17 skins' pieces, then portraits as layered pieces, then the detail paint pass on every sprite piece and portrait, then switch class pick/store/menus to layered figures, then push. Plan board: https://claude.ai/artifact/Mv3woDaz1Zt9VHvicH2Nbu.
 
 Design source of truth: *Grimfall — Game Design Bible* (Claude Doc: https://claude.ai/artifact/1han3GQbGAP2C7tPaLLNKz; a Markdown export is in `Docs/`). Overview deck: https://claude.ai/artifact/KPsW2CTjTZhPDjWakrNcdT
 
@@ -127,6 +127,8 @@ Legend: `[x]` done · `[~]` started or partial · `[ ]` not started
 
 ## Known issues
 
+- Skin pieces render slowly on the cloud's 2 CPU cores (Bloodforged took about 3 h for both reaver poses, fight and camp); 17 more skins would take roughly 2 days there. The PC's GPU would be far faster.
+- Skin previews are judged at sprite size; fine surface detail (frost rime, bark grain, filigree) mostly shows only after the detail paint pass.
 
 - Pyromancer portraits (all three tiers) read as a man; the class is a sorceress (sprite, voice, skins all female). Huntress heavy portrait is borderline. Fix in the layered portrait rebuild.
 - Voice lines flagged by pitch (2026-12-13), likely wrong-voice takes from Qwen3-TTS: Reaver 8 lines (attack_2/4/5/6, death_1, low_life_1/3, victory_4 at 360-390 Hz), Templar 7, Gravecaller death_2, Shadowblade 4 low ones, merchant 3, Burning Abbot (all high), throne herald 3. User to listen; remake with voice cloning from each character's best take and a pitch check per take.
@@ -420,3 +422,4 @@ Legend: `[x]` done · `[~]` started or partial · `[ ]` not started
 | 2026-12-13 | D2-style layering built end to end for the Reaver (pieces.py from art/pieces.json, pack_pieces.mjs, data/looks.json, layered.ts in arena and camp); 1h, 2h and camp pieces rendered and packed; checked in the browser (fights in six outfits, camp figure). Review GIFs sent for the animation and weapon check. Not pushed. |
 | 2026-12-13 | All six classes rendered as layered pieces (fight + camp), packed (33 MB, loaded per worn piece) and checked in the browser; animation problems listed under Known issues. Not pushed. |
 | 2026-12-13 | Animation fixes at the user's request: robes/skirts/capes skinned to the rig, robes draw in when falling, shields lie flat in death; found and fixed wrong frame ranges for every class but the Reaver (animations stored in each .blend). All pieces re-rendered (about 65 minutes) and packed; checked in review GIFs and the browser. |
+| 2026-12-14 | Skins as layered pieces: `pieces.py --skin`, pack and client support skin pose folders (`skin_NNN_<class>_<pose>`); Bloodforged pieces rendered, packed, reviewed. Recipes for all 17 other skins (shared `_grave`, `_templar`, `_shadow`), new kit helpers: `add`, `rest_box`, `runes`, `antler`, `emblem` (sunburst/eye/flame on tabards and shields, replacing the cross), `cracks` (glowing seams), `tip(invert, glow)`, `dress_held`; `borrow` re-points skinned cloth to the local rig. Not pushed. |

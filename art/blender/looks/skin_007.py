@@ -16,8 +16,8 @@ MOON = '#9fd4ff'
 
 def apply(fig):
     M = {}
-    M['leather'] = K.stripes(K.material('Midnight leather', NIGHT, rough=0.65, grit=0.4, bump=0.3), SILVER,
-                             scale=30, width=0.96, twist=20)                          # thin silver filigree lines
+    M['leather'] = K.studs(K.material('Midnight leather', NIGHT, rough=0.65, grit=0.4, bump=0.3), SILVER,
+                           density=16, size=0.06)                                     # fine silver filigree points
     M['plain'] = K.material('Midnight leather (plain)', '#18203a', rough=0.65, grit=0.4, bump=0.3)
     M['hood'] = K.studs(K.material('Midnight hood', '#1c2648', rough=0.8, grit=0.4, bump=0.3, scale=70), PALE, density=34, size=0.1)
     M['studded'] = K.studs(K.material('Midnight studded leather', NIGHT, rough=0.65, grit=0.4, bump=0.3), PALE, density=30, size=0.12)
