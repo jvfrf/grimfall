@@ -4,7 +4,7 @@
   128,
   256
  ],
- "top": 204,
+ "top": 207,
  "fps": {
   "idle": 1
  },
@@ -23,7 +23,6 @@
   "head_light",
   "head_medium",
   "helm_heavy",
-  "main_bow",
   "torso_heavy",
   "torso_light",
   "torso_medium"
