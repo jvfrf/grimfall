@@ -1,0 +1,35 @@
+{
+ "cell": 256,
+ "anchor": [
+  128,
+  256
+ ],
+ "top": 174,
+ "fps": {
+  "idle": 1
+ },
+ "impact": 0,
+ "rows": {
+  "portrait:idle": {
+   "row": 0,
+   "frames": 1
+  }
+ },
+ "pieces": [
+  "arms_heavy",
+  "arms_light",
+  "arms_medium",
+  "hands_heavy",
+  "hands_light",
+  "hands_medium",
+  "head_heavy",
+  "head_light",
+  "head_medium",
+  "helm_heavy",
+  "helm_medium",
+  "off_orb",
+  "torso_heavy",
+  "torso_light",
+  "torso_medium"
+ ]
+}
