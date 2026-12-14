@@ -127,6 +127,8 @@ Legend: `[x]` done · `[~]` started or partial · `[ ]` not started
 
 ## Known issues
 
+- Animation check on the layered Reaver (2026-12-13): the heavy cape sticks out flat from his back while he lies dead (it is rigid on the spine); the tower shield stands upright under him in the front-left death. Both were in the whole sheets too. Waiting on the user's review of the GIFs before fixing.
+
 - Pyromancer portraits (all three tiers) read as a man; the class is a sorceress (sprite, voice, skins all female). Huntress heavy portrait is borderline. Fix in the layered portrait rebuild.
 - Voice lines flagged by pitch (2026-12-13), likely wrong-voice takes from Qwen3-TTS: Reaver 8 lines (attack_2/4/5/6, death_1, low_life_1/3, victory_4 at 360-390 Hz), Templar 7, Gravecaller death_2, Shadowblade 4 low ones, merchant 3, Burning Abbot (all high), throne herald 3. User to listen; remake with voice cloning from each character's best take and a pitch check per take.
 
@@ -413,3 +415,4 @@ Legend: `[x]` done · `[~]` started or partial · `[ ]` not started
 | 2026-12-13 | The user chose the full D2-style system: armour pieces, weapons, portraits, detail on every piece. Checked Blender figures (armour already separate objects per bone; skin body one mesh), voices (pitch screen: Reaver, Templar and others have wrong-sounding takes) and portraits (Pyromancer drawn as a man). Plan written. |
 | 2026-12-13 | Layered heroes Phase 1: pieces.py and rebuild.py; stacking rule settled after three tries (see decisions); weapon grips fixed after the user spotted the axe held a third of the way up. Reaver light/medium/heavy pieces rendered for idle + attack. |
 | 2026-12-13 | Weapon check on every class: grips, edges, wand, skull, orb and death fixes in the models (see decisions); started re-rendering all whole sheets, then stopped at the user's word to deliver through layered pieces instead. |
+| 2026-12-13 | D2-style layering built end to end for the Reaver (pieces.py from art/pieces.json, pack_pieces.mjs, data/looks.json, layered.ts in arena and camp); 1h, 2h and camp pieces rendered and packed; checked in the browser (fights in six outfits, camp figure). Review GIFs sent for the animation and weapon check. Not pushed. |
