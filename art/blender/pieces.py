@@ -222,6 +222,33 @@ PORTRAIT_ANGLE = -22.0       # as art/blender/portraits.py
 PORTRAIT_ELEV = 6.0
 
 
+HELD_PIVOTS = ('Axe', 'Mace', 'Bow', 'Javelin', 'Blade', 'Staff', 'Wand', 'Rod', 'Scepter', 'Katar.L', 'Katar.R',
+               'Off', 'Orb', 'Skull', 'Shield')
+
+
+def inflate_worn(amount=0.014):
+    """Portraits only (the sprites are never changed): everything worn over the body (clothes and armour, not the
+    head's hair or eyes, not what is held) is pushed out along its normals by `amount`, so skin that sits right at
+    or just through it (a shoulder in a sleeve, an elbow in mail) stays under it in a close-up. Run after a
+    skin's look is applied, so its own pieces count. Returns the number of things inflated."""
+    def held(o):
+        while o is not None:
+            if o.name in HELD_PIVOTS:
+                return True
+            o = o.parent
+        return False
+
+    n = 0
+    for o in bpy.data.objects:
+        if (o.type != 'MESH' or o.name == 'Body' or o.hide_render or held(o)
+                or o.name.startswith(('Eye', 'Brow', 'Mouth', 'Hair', 'Beard', 'Braid'))):
+            continue
+        m = o.modifiers.new('PortraitInflate', 'DISPLACE')
+        m.direction, m.mid_level, m.strength = 'NORMAL', 0.0, amount
+        n += 1
+    return n
+
+
 def portrait_camera(sc, facing, idle_start, angle):
     """Head and shoulders, framed on the neck the way art/blender/portraits.py framed the old portraits (feet
     on the floor at z = 0, so every .blend of a pose is framed the same)."""
@@ -263,6 +290,10 @@ def render_blend(path, dest, jobs, anims, facings, camp, samples, threads, full_
         log(f'  {os.path.basename(dest)}: {", ".join(f"{p}_{l}" for p, l in jobs.items())} already done')
         return
     jobs = left
+    if portrait:   # the portrait copy of the .blend (art/blender/portrait_blends.py), if there is one
+        alt = os.path.join(os.path.dirname(path), 'portrait', os.path.basename(path))
+        if os.path.exists(alt):
+            path = alt
     bpy.ops.wm.open_mainfile(filepath=path)
     if skin:
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'looks'))
@@ -294,8 +325,10 @@ def render_blend(path, dest, jobs, anims, facings, camp, samples, threads, full_
     facing = bpy.data.objects['Facing']
     if portrait:
         angles['portrait'] = PORTRAIT_ANGLE
-        portrait_camera(sc, facing, frames_of['idle'][0], PORTRAIT_ANGLE)
-        frames_of = {'idle': (frames_of['idle'][0], frames_of['idle'][0])}
+        at = frames_of.get('portrait', frames_of['idle'])[0]
+        portrait_camera(sc, facing, at, PORTRAIT_ANGLE)
+        frames_of = {'idle': (at, at)}
+        log(f'  inflated {inflate_worn()} worn things')
     cell, anchor = frame_meta(sc)
     if portrait:
         anchor = [cell / 2, cell]
