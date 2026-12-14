@@ -1,0 +1,42 @@
+{
+  "_doc": "Layered heroes: what art/blender/pieces.py renders for each class. A pose is a body animation (D2's weapon class); every weapon that uses it is drawn as a 'main' piece over the same body. tiers: the .blend giving the body pieces (head, helm, torso, arms, hands, legs, feet, belt) in each armour look. main: a .blend per weapon (its main piece). off: a .blend per off-hand item (its off piece). The game picks the pieces from data/looks.json. sheet: the whole-figure sprite whose speeds (fps) and impact frame (art/sprites.json) the pose uses.",
+  "reaver": {
+    "poses": {
+      "1h": {
+        "tiers": {
+          "light": "reaver_light",
+          "medium": "reaver_medium",
+          "heavy": "reaver_heavy"
+        },
+        "main": {
+          "axe": "reaver_medium",
+          "sword": "reaver_medium_sword",
+          "dagger": "reaver_medium_dagger",
+          "mace": "reaver_medium_mace"
+        },
+        "off": {
+          "buckler": "reaver_medium_off_buckler",
+          "kite": "reaver_medium_off_kite",
+          "tower": "reaver_medium_off_tower",
+          "axe": "reaver_medium_off_axe",
+          "sword": "reaver_medium_off_sword",
+          "dagger": "reaver_medium_off_dagger",
+          "mace": "reaver_medium_off_mace"
+        },
+        "sheet": "reaver_medium"
+      },
+      "2h": {
+        "tiers": {
+          "light": "reaver_light_great_axe",
+          "medium": "reaver_medium_great_axe",
+          "heavy": "reaver_heavy_great_axe"
+        },
+        "main": {
+          "great_axe": "reaver_medium_great_axe",
+          "maul": "reaver_medium_maul"
+        },
+        "sheet": "reaver_medium_great_axe"
+      }
+    }
+  }
+}

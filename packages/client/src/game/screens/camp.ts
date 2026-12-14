@@ -7,6 +7,7 @@
 import { stockMerchant } from '../act';
 import { BASES, currentOpponent, type RunState } from '@grimfall/core';
 import { heroSheets } from '../../looks';
+import { layeredCampArt, layeredCampReady, layeredLook } from '../../layered';
 import { artInfo } from '../../sprites';
 import { esc } from '../format';
 import { inventoryContext, inventoryHtml } from '../inventory';
@@ -49,11 +50,16 @@ const CAMP_LEFT = 420;
 function campSprite(name: string, fps = 6): string {
   const art = artInfo(name);
   if (!art) return '';
-  const { cell, anchor, rows } = art.json;
+  return campSpriteFrom(art.url, art.json, fps);
+}
+
+/** The same, from an image URL and its layout (a stacked layered figure). */
+function campSpriteFrom(url: string, json: { cell: number; anchor: [number, number]; rows: Record<string, { frames: number }> }, fps = 6): string {
+  const { cell, anchor, rows } = json;
   const frames = rows['front:idle']?.frames ?? 1;
   const style = [
     `left:${40 - anchor[0]}px`, `top:${110 - anchor[1]}px`, `width:${cell}px`, `height:${cell}px`,
-    `background-image:url('${art.url}')`, `--frames:${frames}`, `--cell:${cell}px`, `animation-duration:${(frames / fps).toFixed(2)}s`,
+    `background-image:url('${url}')`, `--frames:${frames}`, `--cell:${cell}px`, `animation-duration:${(frames / fps).toFixed(2)}s`,
   ].join(';');
   return `<span class="npc-sprite" style="${style}"></span>`;
 }
@@ -63,6 +69,24 @@ function playerSprite(run: RunState): string {
   const worn = Object.entries(run.inventory.equipped).map(([slot, it]) => ({ slot, baseId: it?.baseId }));
   // an armour dye (Ash shop) recolours the figure the same way it does in fights
   const dye = cosmeticCss(run.dye);
+  // a layered hero (D2-style pieces): stacked once for this gear; until then the whole sheet stands in
+  const look = run.skin ? undefined : layeredLook(run.classId, worn, true);
+  if (look) {
+    const ready = layeredCampReady(look.key);
+    if (ready) {
+      const html = campSpriteFrom(ready.url, ready.index, 6);
+      return dye ? html.replace('style="', `style="filter:${dye};`) : html;
+    }
+    void layeredCampArt(look).then((art) => {
+      const el = document.querySelector('.player-figure');
+      if (!art || !el) return;
+      const html = campSpriteFrom(art.url, art.index, 6);
+      el.querySelector('.npc-sprite')?.remove();
+      el.querySelector('.npc-figure')?.remove();
+      el.insertAdjacentHTML('beforeend', dye ? html.replace('style="', `style="filter:${dye};`) : html);
+      el.classList.add('has-sprite');
+    });
+  }
   for (const name of [...heroSheets(run.classId, worn, '_camp', run.skin).body, 'reaver_light_camp']) {
     const html = campSprite(name, 6);
     if (html) return dye ? html.replace('style="', `style="filter:${dye};`) : html;

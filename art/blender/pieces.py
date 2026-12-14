@@ -3,18 +3,21 @@ Layered heroes (D2-style): renders a hero figure as separate pieces, each with a
 game can stack any combination of pieces by depth (nearest pixel wins) instead of rendering every
 combination of gear as a whole figure.
 
-blender --background --python art/blender/pieces.py -- --blend=reaver_medium [--anims=idle,attack]
-        [--facings=ur,dl,front] [--pieces=head,helm,...] [--full] [--depth-only] [--threads=N]
+blender --background --python art/blender/pieces.py -- --class=reaver [--pose=1h,2h] [--camp] [--only=torso_heavy,main_sword]
+        [--anims=idle,attack,hit,death] [--samples=N] [--threads=N] [--full]
 
-Opens art/blender/<blend>.blend (made by reaver.py / heroes.py) and writes, for every piece,
-art/renders/pieces/<blend>/<piece>/<facing>_<anim>_<nn>.png (colour) and ..._<nn>_d.png (depth:
+What to render comes from art/pieces.json: for each class and pose (the body animation a weapon calls for, like
+D2's weapon classes), which .blend gives each armour tier's body pieces, each weapon (main) and each off-hand
+item (off). Writes art/renders/pieces/<class>_<pose>[_camp]/<piece>_<look>/<facing>_<anim>_<nn>.png (colour)
+and ..._<nn>_d.png (depth: the colour is straight, not darkened at its soft edge; 
 16-bit, red = distance from the camera mapped over DEPTH_RANGE, 0 = nearest; alpha = covered or not, one
 sample at the pixel's centre).
 
 Stacking rule (tested against whole-figure renders, tools in PROGRESS.md): a pixel takes its colour from the
 piece nearest the camera at the pixel's centre, and its coverage from all pieces together; pixels on the
 soft outer edge that no piece covers at the centre are layered far to near with each piece's nearest depth.
---full also renders the whole figure as today, to compare against (art/renders/pieces/<blend>/_full/).
+--full also renders each tier's whole figure, to compare against (<dest>/_full_<tier>/). meta.json in <dest> gives the
+cell and where the feet are. --camp renders the camp version (front, idle, the camp's camera) instead.
 
 How a figure is cut into pieces:
   - The skin body (one mesh skinned to the pivots) stays whole, so it shades and casts shadows exactly as
@@ -28,6 +31,7 @@ How a figure is cut into pieces:
 While one piece renders, every other object is hidden from the camera but still casts shadows and shows
 in reflections, so each piece is lit as it is on the whole figure.
 """
+import json
 import math
 import os
 import re
@@ -147,18 +151,41 @@ def depth_material():
     return mat
 
 
-def main():
-    blend = opt('blend', ['reaver_medium'])[0]
-    anims = opt('anims', ['idle', 'attack'])
-    facings = opt('facings', ['ur', 'dl', 'front'])
-    want = opt('pieces', None)
-    threads = int(opt('threads', ['0'])[0])
-    depth_only = '--depth-only' in args
-    bpy.ops.wm.open_mainfile(filepath=os.path.join(G.ROOT, 'art', 'blender', f'{blend}.blend'))
+BODY_PIECES = ('head', 'helm', 'torso', 'arms', 'hands', 'legs', 'feet', 'belt')
+
+
+def frame_meta(sc):
+    """Cell size and where the feet land, read back from the camera render_sprite set up."""
+    cam = sc.camera
+    cell = sc.render.resolution_x
+    px = cell / cam.data.ortho_scale
+    el = math.radians(G.ELEVATION)
+    target_z = cam.location.z - math.sin(el) * 40
+    return cell, [cell / 2, round(target_z * math.cos(el) * px + cell / 2)]
+
+
+def render_blend(path, dest, jobs, anims, facings, camp, samples, threads, full_as=None):
+    """jobs: {piece: look} to render from this .blend into dest/<piece>_<look>/."""
+    bpy.ops.wm.open_mainfile(filepath=path)
     sc = bpy.context.scene
     if threads:
         sc.render.threads_mode, sc.render.threads = 'FIXED', threads
-    out = os.path.join(G.ROOT, 'art', 'renders', 'pieces', blend)
+    sc.render.use_persistent_data = True        # the scene is synced once, not for every frame
+    if samples:
+        sc.cycles.samples = samples
+    for o in bpy.data.objects:                  # off-hand .blends keep the body as a holdout: not here
+        if o.type in ('MESH', 'META', 'CURVE'):
+            o.is_holdout = False
+    angles = dict(G.FACING_DEG)
+    if camp:                                    # as heroes.py / reaver.py --camp: front, idle, the camp's scale
+        cell, px, frac = 112, 42, 0.86
+        el = math.radians(G.ELEVATION)
+        anchor_y = round(cell * frac)
+        old = sc.camera
+        G.camera(cell, cell, (0, 0, (anchor_y - cell / 2) / (math.cos(el) * px)), px)
+        bpy.data.objects.remove(old, do_unlink=True)
+        angles['front'] = -10.0
+    cell, anchor = frame_meta(sc)
     facing = bpy.data.objects['Facing']
     body = bpy.data.objects['Body']
     others = [o for o in bpy.data.objects if o.type in ('MESH', 'META', 'CURVE') and not o.hide_render and o is not body]
@@ -171,8 +198,6 @@ def main():
     for p in faces:
         pieces.setdefault(p, [])
     obs_all = [o for obs in pieces.values() for o in obs]
-    print('pieces:', {p: [o.name for o in obs] + ([f'body {len(faces[p])} faces'] if p in faces else []) for p, obs in pieces.items()})
-
     me = body.data
     hide = me.attributes.new(HIDE, 'FLOAT', 'FACE')
     for slot in body.material_slots:
@@ -189,7 +214,7 @@ def main():
     def shoot(folder, depth):
         os.makedirs(folder, exist_ok=True)
         for f_name in facings:
-            facing.rotation_euler = Euler((0, 0, math.radians(G.FACING_DEG[f_name])))
+            facing.rotation_euler = Euler((0, 0, math.radians(angles[f_name])))
             for anim in anims:
                 s, e = ANIM_FRAMES[anim]
                 for f in range(s, e + 1):
@@ -207,37 +232,73 @@ def main():
             sc.render.filter_size = 0.01
             sc.view_settings.view_transform = 'Raw'
             sc.render.image_settings.color_depth = '16'
-            sc.render.resolution_percentage = 100 * DEPTH_SCALE
         else:
             vl.material_override = None
             sc.cycles.samples, sc.cycles.use_denoising = color['samples'], color['denoise']
             sc.render.filter_size = color['filt']
             sc.view_settings.view_transform = color['view']
             sc.render.image_settings.color_depth = '8'
-            sc.render.resolution_percentage = 100
 
-    if '--full' in args and not depth_only:
+    os.makedirs(dest, exist_ok=True)
+    with open(os.path.join(dest, 'meta.json'), 'w') as fh:
+        json.dump({'cell': cell, 'anchor': anchor, 'facings': list(facings),
+                   'anims': {a: ANIM_FRAMES[a][1] - ANIM_FRAMES[a][0] + 1 for a in anims}}, fh, indent=1)
+    if full_as:
         for o in obs_all:
             o.visible_camera, o.hide_render = True, False
         show_body(set(range(len(me.polygons))))
         set_mode(False)
-        shoot(os.path.join(out, '_full'), False)
-
-    for piece, obs in sorted(pieces.items()):
-        if want and piece not in want:
+        shoot(os.path.join(dest, f'_full_{full_as}'), False)
+    for piece, look in jobs.items():
+        if piece not in pieces:
+            print(f'  {os.path.basename(path)} has no {piece} piece: skipped')
             continue
+        obs = pieces[piece]
         show_body(faces.get(piece, set()))
-        for depth in ((True,) if depth_only else (False, True)):
+        unlit = {o for q in UNLIT_BY.get(piece, ()) for o in pieces.get(q, ())}
+        for depth in (False, True):
             set_mode(depth)
-            unlit = {o for q in UNLIT_BY.get(piece, ()) for o in pieces.get(q, ())}
             for o in obs_all:
                 o.visible_camera = o in obs
                 # depth: objects outside the piece are left out entirely (no shadows to draw)
                 o.hide_render = (depth and o not in obs) or o in unlit
-            shoot(os.path.join(out, piece), depth)
+            shoot(os.path.join(dest, f'{piece}_{look}'), depth)
         for o in obs_all:
             o.hide_render = False
-    print('DONE', blend)
+        print(f'  {piece}_{look} <- {os.path.basename(path)}', flush=True)
+
+
+def main():
+    plan = json.load(open(os.path.join(G.ROOT, 'art', 'pieces.json')))
+    cls = opt('class', [None])[0]
+    if cls not in plan:
+        raise SystemExit(f'--class= one of {[k for k in plan if not k.startswith("_")]}')
+    camp = '--camp' in args
+    anims = ['idle'] if camp else opt('anims', ['idle', 'attack', 'hit', 'death'])
+    facings = ['front'] if camp else opt('facings', ['ur', 'dl', 'front'])
+    only = set(opt('only', []))
+    samples = int(opt('samples', ['0'])[0])
+    threads = int(opt('threads', ['0'])[0])
+    for pose, spec in plan[cls]['poses'].items():
+        if opt('pose', None) and pose not in opt('pose', None):
+            continue
+        dest = os.path.join(G.ROOT, 'art', 'renders', 'pieces', f'{cls}_{pose}{"_camp" if camp else ""}')
+        work = {}                                  # blend -> {piece: look}
+        for tier, blend in spec['tiers'].items():
+            for piece in BODY_PIECES:
+                work.setdefault(blend, {})[piece] = tier
+        for weapon, blend in spec.get('main', {}).items():
+            work.setdefault(blend, {})['main'] = weapon
+        for item, blend in spec.get('off', {}).items():
+            work.setdefault(blend, {})['off'] = item
+        for blend, jobs in work.items():
+            jobs = {p: l for p, l in jobs.items() if not only or f'{p}_{l}' in only}
+            if not jobs:
+                continue
+            full_as = next((t for t, b in spec['tiers'].items() if b == blend), None) if '--full' in args else None
+            print(f'{cls}_{pose}: {blend}', flush=True)
+            render_blend(os.path.join(G.ROOT, 'art', 'blender', f'{blend}.blend'), dest, jobs, anims, facings, camp, samples, threads, full_as)
+    print('DONE', cls)
 
 
 main()

@@ -20,7 +20,8 @@ function crc32(buf) {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-/** Decodes a PNG into { width, height, data } with data as RGBA bytes. */
+/** Decodes a PNG into { width, height, data } with data as RGBA bytes. A 16-bit PNG (RGBA or grey) also
+ * gives data16, its RGBA samples at full precision (the depth images of layered pieces). */
 export function readPng(buf) {
   if (!buf.subarray(0, 8).equals(SIGNATURE)) throw new Error('Not a PNG');
   let pos = 8;
@@ -43,11 +44,12 @@ export function readPng(buf) {
     else if (kind === 'IEND') break;
     pos += 12 + len;
   }
-  if (depth !== 8 || interlace !== 0) throw new Error(`Unsupported PNG (bit depth ${depth}, interlace ${interlace})`);
+  if ((depth !== 8 && !(depth === 16 && type !== 3)) || interlace !== 0) throw new Error(`Unsupported PNG (bit depth ${depth}, interlace ${interlace})`);
   const channels = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[type];
   if (!channels) throw new Error(`Unsupported PNG colour type ${type}`);
   const raw = inflateSync(Buffer.concat(idat));
-  const stride = width * channels;
+  const bpp = channels * (depth / 8);
+  const stride = width * bpp;
   const pixels = Buffer.alloc(stride * height);
   for (let y = 0; y < height; y++) {
     const filter = raw[y * (stride + 1)];
@@ -55,9 +57,9 @@ export function readPng(buf) {
     const out = pixels.subarray(y * stride, (y + 1) * stride);
     const prev = y > 0 ? pixels.subarray((y - 1) * stride, y * stride) : null;
     for (let i = 0; i < stride; i++) {
-      const a = i >= channels ? out[i - channels] : 0;
+      const a = i >= bpp ? out[i - bpp] : 0;
       const b = prev ? prev[i] : 0;
-      const c = prev && i >= channels ? prev[i - channels] : 0;
+      const c = prev && i >= bpp ? prev[i - bpp] : 0;
       let v = line[i];
       if (filter === 1) v += a;
       else if (filter === 2) v += b;
@@ -69,6 +71,19 @@ export function readPng(buf) {
       }
       out[i] = v & 0xff;
     }
+  }
+  if (depth === 16) {
+    const data16 = new Uint16Array(width * height * 4);
+    const data = Buffer.alloc(width * height * 4);
+    for (let i = 0; i < width * height; i++) {
+      const v = (k) => pixels.readUInt16BE((i * channels + k) * 2);
+      const rgba = type === 6 ? [v(0), v(1), v(2), v(3)] : type === 2 ? [v(0), v(1), v(2), 65535] : type === 4 ? [v(0), v(0), v(0), v(1)] : [v(0), v(0), v(0), 65535];
+      for (let k = 0; k < 4; k++) {
+        data16[i * 4 + k] = rgba[k];
+        data[i * 4 + k] = rgba[k] >> 8;
+      }
+    }
+    return { width, height, data, data16 };
   }
   const data = Buffer.alloc(width * height * 4);
   for (let i = 0; i < width * height; i++) {

@@ -9,6 +9,7 @@
 import { MONSTERS, computeStats, monsterBuild, type Build, type DamageType, type FightResult, type SimEvent, type Team } from '@grimfall/core';
 import { AnimatedSprite, Application, Container, Graphics, Sprite, Text } from 'pixi.js';
 import { heroSheets, weaponLook } from './looks';
+import { buildLayered, layeredLook, layeredSheet } from './layered';
 import { play as playSound, swingCue } from './audio';
 import { loadSkin, loadSprites, skinIsLoaded, type Art, type Facing, type SpriteSheet } from './sprites';
 import { dyeFilter } from './cosmetics';
@@ -206,9 +207,14 @@ export class Arena {
     // A skin's sheets load the first time someone wears it; the fight starts once they're in.
     const skins = [...new Set([left, ...(Array.isArray(right) ? right : [right])].flatMap((b) => (b.skin ? [b.skin] : [])))];
     const missing = skins.filter((k) => !skinIsLoaded(k));
-    if (missing.length) {
+    // Layered heroes (D2-style pieces) are stacked the first time a set of gear is seen; the fight starts once they're in.
+    const looks = [left, ...(Array.isArray(right) ? right : [right])].flatMap((b) => {
+      const look = this.layered(b);
+      return look && !layeredSheet(look.key) ? [look] : [];
+    });
+    if (missing.length || looks.length) {
       this.finished = false;
-      void Promise.all(missing.map((k) => loadSkin(this.art, k))).then(() => this.play(result, left, right, options));
+      void Promise.all([...missing.map((k) => loadSkin(this.art, k)), ...looks.map((l) => buildLayered(l))]).then(() => this.play(result, left, right, options));
       return;
     }
     this.result = result;
@@ -467,10 +473,20 @@ export class Arena {
     if (id) playSound(`voice.boss.${id}.${which}`, { always: which !== 'phase' });
   }
 
-  /** The sprite sheet for a fighter: a monster's own, or its class in the tier of its body armour. */
+  /** The pieces a hero is stacked from, when their class has layered art (a skin keeps its whole sheets for now). */
+  private layered(build: Build): ReturnType<typeof layeredLook> {
+    if (monsterId(build) || build.skin) return undefined;
+    return layeredLook(build.classId, build.items);
+  }
+
+  /** The sprite sheet for a fighter: a monster's own, a hero stacked from the pieces of what they wear, or (a class
+   * without layered art yet) its class in the tier of its body armour. */
   private sheetFor(build: Build): SpriteSheet | undefined {
     const monster = monsterId(build);
     if (monster) return this.art.sheets.get(monster);
+    const look = this.layered(build);
+    const stacked = look && layeredSheet(look.key);
+    if (stacked) return stacked;
     for (const name of heroSheets(build.classId, build.items, '', build.skin).body) {
       const sheet = this.art.sheets.get(name);
       if (sheet) return sheet;
@@ -481,6 +497,8 @@ export class Arena {
   /** The shield layer for a hero, if the class has art for the shield they carry with this body. */
   private layerFor(build: Build, body: SpriteSheet): SpriteSheet | undefined {
     if (monsterId(build)) return undefined;
+    const look = this.layered(build);
+    if (look && layeredSheet(look.key) === body) return undefined; // the off hand is one of its pieces
     const name = heroSheets(build.classId, build.items).shield;
     const sheet = name ? this.art.sheets.get(name) : undefined;
     // the layer was drawn for the one-handed body: same cell, same frame counts

@@ -1,0 +1,12 @@
+{
+  "_doc": "How worn gear shows on a layered hero (D2-style pieces, see art/pieces.json and PROGRESS.md). items: the look each helm, glove, belt and boot base draws (light, medium or heavy, matching the armour tiers); body armour and weapons use their base's own 'look' in bases.json. classes: each class's default weapon and the poses (body animations) its weapons use; offPoses: the poses that can hold an off-hand item. Looks only, no rules: not part of the game version.",
+  "items": {
+    "cap": "light", "skull_cap": "medium", "death_mask": "medium", "great_helm": "heavy", "crown": "heavy",
+    "leather_gloves": "light", "heavy_gloves": "medium", "gauntlets": "heavy", "war_gauntlets": "heavy",
+    "sash": "light", "mesh_belt": "medium", "war_belt": "heavy", "plated_belt": "heavy",
+    "boots": "light", "heavy_boots": "medium", "greaves": "heavy", "war_boots": "heavy"
+  },
+  "classes": {
+    "reaver": { "default": "axe", "poses": { "1h": ["axe", "sword", "dagger", "mace"], "2h": ["great_axe", "maul"] }, "offPoses": ["1h"] }
+  }
+}
