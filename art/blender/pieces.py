@@ -5,7 +5,7 @@ combination of gear as a whole figure.
 
 blender --background --python art/blender/pieces.py -- --class=reaver [--pose=1h,2h] [--camp] [--only=torso_heavy,main_sword]
         [--skin=skin_000]
-        [--anims=idle,attack,hit,death] [--samples=N] [--threads=N] [--full]
+        [--anims=idle,attack,hit,death] [--samples=N] [--threads=N] [--full] [--gpu] [--redo]
 
 What to render comes from art/pieces.json: for each class and pose (the body animation a weapon calls for, like
 D2's weapon classes), which .blend gives each armour tier's body pieces, each weapon (main) and each off-hand
@@ -19,6 +19,11 @@ piece nearest the camera at the pixel's centre, and its coverage from all pieces
 soft outer edge that no piece covers at the centre are layered far to near with each piece's nearest depth.
 --skin=skin_NNN runs the skin's look recipe (art/blender/looks/skin_NNN.py) on each .blend first and writes to
 art/renders/pieces/skin_NNN_<class>_<pose>[_camp]/ (the class comes from data/skins.json): the same pieces in the skin.
+--gpu renders on the graphics card (OptiX on an RTX card, else CUDA, HIP or Metal; the CPU if there is none).
+Resuming: a run can be stopped (or crash) and started again with the same command. Each finished piece gets a
+.done file in its folder and is skipped next time (a .blend whose pieces are all done isn't even opened); in a
+piece that was cut off, the frames already written whole are kept and only the rest are rendered. --redo
+renders everything again (after changing a look recipe). Progress goes to art/renders/pieces/_progress.log.
 --full also renders each tier's whole figure, to compare against (<dest>/_full_<tier>/). meta.json in <dest> gives the
 cell and where the feet are. --camp renders the camp version (front, idle, the camp's camera) instead.
 
@@ -46,6 +51,55 @@ import bpy  # noqa: E402
 from mathutils import Euler  # noqa: E402
 
 args = G.script_args()
+REDO = '--redo' in args
+PROGRESS = os.path.join(G.ROOT, 'art', 'renders', 'pieces', '_progress.log')
+
+
+def log(msg):
+    """Print, and add a timestamped line to the progress log (to follow a long run, or see where it stopped)."""
+    import time
+    print(msg, flush=True)
+    os.makedirs(os.path.dirname(PROGRESS), exist_ok=True)
+    with open(PROGRESS, 'a', encoding='utf-8') as fh:
+        fh.write(f'{time.strftime("%Y-%m-%d %H:%M:%S")}  {msg}\n')
+
+
+def use_gpu():
+    """Cycles on the graphics card if there is one: OptiX (RTX), else CUDA, HIP or Metal."""
+    prefs = bpy.context.preferences.addons['cycles'].preferences
+    for kind in ('OPTIX', 'CUDA', 'HIP', 'METAL', 'ONEAPI'):
+        try:
+            prefs.compute_device_type = kind
+        except TypeError:
+            continue
+        prefs.get_devices()
+        gpus = [d for d in prefs.devices if d.type == kind]
+        if gpus:
+            for d in prefs.devices:
+                d.use = d.type == kind
+            log(f'rendering on {kind}: ' + ', '.join(d.name for d in gpus))
+            return True
+    log('no GPU found for Cycles: rendering on the CPU')
+    return False
+
+
+GPU = '--gpu' in args and use_gpu()
+
+
+def whole_png(path):
+    """A PNG written to the end (its last chunk is IEND), so a frame cut off mid-write is rendered again."""
+    try:
+        if os.path.getsize(path) < 64:
+            return False
+        with open(path, 'rb') as fh:
+            fh.seek(-12, 2)
+            return fh.read()[4:8] == b'IEND'
+    except OSError:
+        return False
+
+
+def piece_done(folder):
+    return not REDO and os.path.exists(os.path.join(folder, '.done'))
 
 
 def opt(name, default):
@@ -172,12 +226,19 @@ def frame_meta(sc):
 
 def render_blend(path, dest, jobs, anims, facings, camp, samples, threads, full_as=None, skin=None):
     """jobs: {piece: look} to render from this .blend into dest/<piece>_<look>/."""
+    left = {p: l for p, l in jobs.items() if not piece_done(os.path.join(dest, f'{p}_{l}'))}
+    if not left and not full_as:
+        log(f'  {os.path.basename(dest)}: {", ".join(f"{p}_{l}" for p, l in jobs.items())} already done')
+        return
+    jobs = left
     bpy.ops.wm.open_mainfile(filepath=path)
     if skin:
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'looks'))
         import kit as K
         K.apply(skin, os.path.basename(path)[:-len('.blend')])
     sc = bpy.context.scene
+    if GPU:
+        sc.cycles.device = 'GPU'
     if threads:
         sc.render.threads_mode, sc.render.threads = 'FIXED', threads
     sc.render.use_persistent_data = True        # the scene is synced once, not for every frame
@@ -231,8 +292,11 @@ def render_blend(path, dest, jobs, anims, facings, camp, samples, threads, full_
             for anim in anims:
                 s, e = frames_of[anim]
                 for f in range(s, e + 1):
+                    out = os.path.join(folder, f'{f_name}_{anim}_{f - s:02d}{"_d" if depth else ""}.png')
+                    if not REDO and whole_png(out):         # written by a run that was stopped: keep it
+                        continue
                     sc.frame_set(f)
-                    sc.render.filepath = os.path.join(folder, f'{f_name}_{anim}_{f - s:02d}{"_d" if depth else ""}.png')
+                    sc.render.filepath = out
                     bpy.ops.render.render(write_still=True)
 
     def set_mode(depth):
@@ -264,7 +328,7 @@ def render_blend(path, dest, jobs, anims, facings, camp, samples, threads, full_
         shoot(os.path.join(dest, f'_full_{full_as}'), False)
     for piece, look in jobs.items():
         if piece not in pieces:
-            print(f'  {os.path.basename(path)} has no {piece} piece: skipped')
+            log(f'  {os.path.basename(path)} has no {piece} piece: skipped')
             continue
         obs = pieces[piece]
         show_body(faces.get(piece, set()))
@@ -278,7 +342,9 @@ def render_blend(path, dest, jobs, anims, facings, camp, samples, threads, full_
             shoot(os.path.join(dest, f'{piece}_{look}'), depth)
         for o in obs_all:
             o.hide_render = False
-        print(f'  {piece}_{look} <- {os.path.basename(path)}', flush=True)
+        with open(os.path.join(dest, f'{piece}_{look}', '.done'), 'w') as fh:
+            fh.write(os.path.basename(path) + '\n')
+        log(f'  {os.path.basename(dest)}/{piece}_{look} <- {os.path.basename(path)}')
 
 
 def main():
@@ -312,9 +378,9 @@ def main():
             if not jobs:
                 continue
             full_as = next((t for t, b in spec['tiers'].items() if b == blend), None) if '--full' in args else None
-            print(f'{cls}_{pose}: {blend}', flush=True)
+            log(f'{os.path.basename(dest)}: {blend}')
             render_blend(os.path.join(G.ROOT, 'art', 'blender', f'{blend}.blend'), dest, jobs, anims, facings, camp, samples, threads, full_as, skin)
-    print('DONE', skin or cls)
+    log(f'DONE {skin or cls}{" camp" if camp else ""}')
 
 
 main()
