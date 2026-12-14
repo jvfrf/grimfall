@@ -16,7 +16,7 @@
 // and packages/client/src/pieces/palette.json (the shared palette, for the game's edge darkening).
 // Portrait poses (<pose>_portrait: one big frame, art/blender/pieces.py --portrait) keep their full colour: no
 // palette, no dither; the game uses the stacked coverage as a soft alpha for them.
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readPng, writePng } from './png.mjs';
 
@@ -118,6 +118,9 @@ for (const pose of readdirSync(SRC)) {
     writeFileSync(join(out, `${piece}_d.png`), writePng(dep));
   }
   const kept = pieces.filter((p) => !empty.has(p));
+  for (const f of readdirSync(out)) {      // pieces packed before that aren't in this pose any more (or are empty now)
+    if (f.endsWith('.png') && !kept.includes(f.replace(/(_d)?\.png$/, ''))) unlinkSync(join(out, f));
+  }
   const index = {};
   rows.forEach((r, ri) => (index[`${r.facing}:${r.anim}`] = { row: ri, frames: r.count }));
   const { fps, impact } = poseInfo(pose);
