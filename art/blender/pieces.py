@@ -26,6 +26,9 @@ piece that was cut off, the frames already written whole are kept and only the r
 renders everything again (after changing a look recipe). Progress goes to art/renders/pieces/_progress.log.
 --full also renders each tier's whole figure, to compare against (<dest>/_full_<tier>/). meta.json in <dest> gives the
 cell and where the feet are. --camp renders the camp version (front, idle, the camp's camera) instead.
+--portrait renders the portrait version instead: one frame (the first of idle), head and shoulders from a little
+above eye level, turned as art/blender/portraits.py turned the old whole portraits, PORTRAIT_SIZE square, only
+the pieces that reach the bust (PORTRAIT_PIECES), to <dest>_portrait/.
 
 How a figure is cut into pieces:
   - The skin body (one mesh skinned to the pivots) stays whole, so it shades and casts shadows exactly as
@@ -122,6 +125,7 @@ OFF_PIVOTS = ('Shield', 'Off', 'Orb', 'Skull', 'Quiver')
 # each animation's frames are read from the .blend (grim.render_sprite and rebuild.py store them): attacks differ in
 # length by pose (7 to 10 frames), so the frames after them move too
 DEPTH_RANGE = (38.0, 42.0)     # metres from the camera (it sits 40 m from the figure's middle)
+PORTRAIT_DEPTH_RANGE = (29.0, 31.0)   # the portrait camera sits 30 m away
 DEPTH_SCALE = 1               # depth renders at this many times the size (1: one sample at each pixel's centre is enough)
 HIDE = 'pc_hide'               # face attribute: 1 = this face is hidden from the camera in the piece being drawn
 
@@ -194,7 +198,7 @@ def mask_material(mat):
     camera_mask(nt, src, out.inputs['Surface'])
 
 
-def depth_material():
+def depth_material(depth_range=DEPTH_RANGE):
     mat = bpy.data.materials.new('_Depth')
     mat.use_nodes = True
     nt = mat.node_tree
@@ -202,7 +206,7 @@ def depth_material():
         nt.nodes.remove(n)
     cam = nt.nodes.new('ShaderNodeCameraData')
     mr = nt.nodes.new('ShaderNodeMapRange')
-    mr.inputs['From Min'].default_value, mr.inputs['From Max'].default_value = DEPTH_RANGE
+    mr.inputs['From Min'].default_value, mr.inputs['From Max'].default_value = depth_range
     em = nt.nodes.new('ShaderNodeEmission')
     out = nt.nodes.new('ShaderNodeOutputMaterial')
     nt.links.new(cam.outputs['View Z Depth'], mr.inputs['Value'])
@@ -212,6 +216,34 @@ def depth_material():
 
 
 BODY_PIECES = ('head', 'helm', 'torso', 'arms', 'hands', 'legs', 'feet', 'belt')
+PORTRAIT_PIECES = ('head', 'helm', 'torso', 'arms', 'hands', 'main', 'off')
+PORTRAIT_SIZE = 256          # the game shows portraits at up to 128 px: twice that, for the detail pass and HiDPI
+PORTRAIT_ANGLE = -22.0       # as art/blender/portraits.py
+PORTRAIT_ELEV = 6.0
+
+
+def portrait_camera(sc, facing, idle_start, angle):
+    """Head and shoulders, framed on the neck the way art/blender/portraits.py framed the old portraits (feet
+    on the floor at z = 0, so every .blend of a pose is framed the same)."""
+    from mathutils import Vector
+    sc.frame_set(idle_start)
+    facing.rotation_euler = Euler((0, 0, math.radians(angle)))
+    bpy.context.view_layer.update()
+    neck = bpy.data.objects['Neck'].matrix_world.translation.copy()
+    h = max(0.5, neck.z)
+    old = sc.camera
+    cam = bpy.data.objects.new('PortraitCamera', bpy.data.cameras.new('PortraitCamera'))
+    sc.collection.objects.link(cam)
+    cam.data.type = 'ORTHO'
+    cam.data.ortho_scale = 0.52 * h
+    el = math.radians(PORTRAIT_ELEV)
+    cam.location = Vector((neck.x, neck.y, neck.z + 0.09 * h)) + Vector((0, -math.cos(el), math.sin(el))) * 30
+    cam.rotation_euler = Euler((math.radians(90 - PORTRAIT_ELEV), 0, 0))
+    cam.data.clip_end = 100
+    sc.camera = cam
+    if old is not None:
+        bpy.data.objects.remove(old, do_unlink=True)
+    sc.render.resolution_x = sc.render.resolution_y = PORTRAIT_SIZE
 
 
 def frame_meta(sc):
@@ -224,7 +256,7 @@ def frame_meta(sc):
     return cell, [cell / 2, round(target_z * math.cos(el) * px + cell / 2)]
 
 
-def render_blend(path, dest, jobs, anims, facings, camp, samples, threads, full_as=None, skin=None):
+def render_blend(path, dest, jobs, anims, facings, camp, samples, threads, full_as=None, skin=None, portrait=False):
     """jobs: {piece: look} to render from this .blend into dest/<piece>_<look>/."""
     left = {p: l for p, l in jobs.items() if not piece_done(os.path.join(dest, f'{p}_{l}'))}
     if not left and not full_as:
@@ -256,11 +288,17 @@ def render_blend(path, dest, jobs, anims, facings, camp, samples, threads, full_
         G.camera(cell, cell, (0, 0, (anchor_y - cell / 2) / (math.cos(el) * px)), px)
         bpy.data.objects.remove(old, do_unlink=True)
         angles['front'] = -10.0
-    cell, anchor = frame_meta(sc)
     if 'grimfall_anims' not in sc:
         raise SystemExit(f'{path} has no animation ranges: rebuild it (art/blender/rebuild.py)')
     frames_of = {k: tuple(v) for k, v in json.loads(sc['grimfall_anims']).items()}
     facing = bpy.data.objects['Facing']
+    if portrait:
+        angles['portrait'] = PORTRAIT_ANGLE
+        portrait_camera(sc, facing, frames_of['idle'][0], PORTRAIT_ANGLE)
+        frames_of = {'idle': (frames_of['idle'][0], frames_of['idle'][0])}
+    cell, anchor = frame_meta(sc)
+    if portrait:
+        anchor = [cell / 2, cell]
     body = bpy.data.objects['Body']
     others = [o for o in bpy.data.objects if o.type in ('MESH', 'META', 'CURVE') and not o.hide_render and o is not body]
     pieces = {}
@@ -279,7 +317,7 @@ def render_blend(path, dest, jobs, anims, facings, camp, samples, threads, full_
             mask_material(slot.material)
     color = dict(samples=sc.cycles.samples, denoise=sc.cycles.use_denoising, view=sc.view_settings.view_transform,
                  filt=sc.render.filter_size)
-    dmat = depth_material()
+    dmat = depth_material(PORTRAIT_DEPTH_RANGE if portrait else DEPTH_RANGE)
 
     def show_body(face_set):
         hide.data.foreach_set('value', [0.0 if i in face_set else 1.0 for i in range(len(me.polygons))])
@@ -356,15 +394,16 @@ def main():
     if cls not in plan:
         raise SystemExit(f'--class= one of {[k for k in plan if not k.startswith("_")]}')
     camp = '--camp' in args
-    anims = ['idle'] if camp else opt('anims', ['idle', 'attack', 'hit', 'death'])
-    facings = ['front'] if camp else opt('facings', ['ur', 'dl', 'front'])
+    portrait = '--portrait' in args
+    anims = ['idle'] if camp or portrait else opt('anims', ['idle', 'attack', 'hit', 'death'])
+    facings = ['portrait'] if portrait else ['front'] if camp else opt('facings', ['ur', 'dl', 'front'])
     only = set(opt('only', []))
     samples = int(opt('samples', ['0'])[0])
     threads = int(opt('threads', ['0'])[0])
     for pose, spec in plan[cls]['poses'].items():
         if opt('pose', None) and pose not in opt('pose', None):
             continue
-        dest = os.path.join(G.ROOT, 'art', 'renders', 'pieces', f'{skin + "_" if skin else ""}{cls}_{pose}{"_camp" if camp else ""}')
+        dest = os.path.join(G.ROOT, 'art', 'renders', 'pieces', f'{skin + "_" if skin else ""}{cls}_{pose}{"_camp" if camp else "_portrait" if portrait else ""}')
         work = {}                                  # blend -> {piece: look}
         for tier, blend in spec['tiers'].items():
             for piece in BODY_PIECES:
@@ -374,13 +413,13 @@ def main():
         for item, blend in spec.get('off', {}).items():
             work.setdefault(blend, {})['off'] = item
         for blend, jobs in work.items():
-            jobs = {p: l for p, l in jobs.items() if not only or f'{p}_{l}' in only}
+            jobs = {p: l for p, l in jobs.items() if (not only or f'{p}_{l}' in only) and (not portrait or p in PORTRAIT_PIECES)}
             if not jobs:
                 continue
             full_as = next((t for t, b in spec['tiers'].items() if b == blend), None) if '--full' in args else None
             log(f'{os.path.basename(dest)}: {blend}')
-            render_blend(os.path.join(G.ROOT, 'art', 'blender', f'{blend}.blend'), dest, jobs, anims, facings, camp, samples, threads, full_as, skin)
-    log(f'DONE {skin or cls}{" camp" if camp else ""}')
+            render_blend(os.path.join(G.ROOT, 'art', 'blender', f'{blend}.blend'), dest, jobs, anims, facings, camp, samples, threads, full_as, skin, portrait)
+    log(f'DONE {skin or cls}{" camp" if camp else " portrait" if portrait else ""}')
 
 
 main()

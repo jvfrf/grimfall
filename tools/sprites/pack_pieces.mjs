@@ -14,6 +14,8 @@
 //                         alpha 255 where the piece covers the pixel's centre
 //   index.json            cell, anchor, top, fps, impact, rows (as the whole sheets) and the pieces packed
 // and packages/client/src/pieces/palette.json (the shared palette, for the game's edge darkening).
+// Portrait poses (<pose>_portrait: one big frame, art/blender/pieces.py --portrait) keep their full colour: no
+// palette, no dither; the game uses the stacked coverage as a soft alpha for them.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readPng, writePng } from './png.mjs';
@@ -50,6 +52,7 @@ function quantize(r, g, b, x, y) {
 }
 
 function poseInfo(pose) {
+  if (pose.endsWith('_portrait')) return { fps: { idle: 1 }, impact: 0 };
   const camp = pose.endsWith('_camp');
   const base = (camp ? pose.slice(0, -5) : pose).replace(/^skin_\d+_/, '');   // a skin's pieces time like the class's own
   const [cls, ...rest] = base.split('_');
@@ -67,6 +70,7 @@ for (const pose of readdirSync(SRC)) {
   if (!existsSync(join(dir, 'meta.json'))) continue;
   const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8'));
   const cell = meta.cell;
+  const portrait = pose.endsWith('_portrait');
   const rows = [];
   for (const facing of meta.facings) for (const [anim, count] of Object.entries(meta.anims)) rows.push({ facing, anim, count });
   const cols = Math.max(...rows.map((r) => r.count));
@@ -80,6 +84,7 @@ for (const pose of readdirSync(SRC)) {
     .filter((n) => !n.startsWith('_') && existsSync(join(dir, n, `${stemOf(rows[0], 0)}.png`)) && existsSync(join(dir, n, `${stemOf(last, last.count - 1)}_d.png`)))
     .sort();
   let top = cell;
+  const empty = new Set();
   for (const piece of pieces) {
     const col = { width: W, height: H, data: Buffer.alloc(W * H * 4) };
     const dep = { width: W, height: H, data: Buffer.alloc(W * H * 4) };
@@ -94,7 +99,7 @@ for (const pose of readdirSync(SRC)) {
             const di = ((ri * cell + y) * W + fi * cell + x) * 4;
             const a = c.data[si + 3];
             if (a >= MIN_ALPHA) {
-              const p = quantize(c.data[si], c.data[si + 1], c.data[si + 2], x, y);
+              const p = portrait ? [c.data[si], c.data[si + 1], c.data[si + 2]] : quantize(c.data[si], c.data[si + 1], c.data[si + 2], x, y);
               col.data[di] = p[0]; col.data[di + 1] = p[1]; col.data[di + 2] = p[2]; col.data[di + 3] = a;
               if (ri === 0 && row.anim === 'idle' && a / 255 >= ALPHA_CUT) top = Math.min(top, y);
             }
@@ -105,13 +110,18 @@ for (const pose of readdirSync(SRC)) {
           }
       }
     });
+    if (!col.data.some((v, i) => (i & 3) === 3 && v)) {         // nothing in frame (a sword below a portrait)
+      empty.add(piece);
+      continue;
+    }
     writeFileSync(join(out, `${piece}.png`), writePng(col));
     writeFileSync(join(out, `${piece}_d.png`), writePng(dep));
   }
+  const kept = pieces.filter((p) => !empty.has(p));
   const index = {};
   rows.forEach((r, ri) => (index[`${r.facing}:${r.anim}`] = { row: ri, frames: r.count }));
   const { fps, impact } = poseInfo(pose);
-  const json = { cell, anchor: meta.anchor, top: Math.round(meta.anchor[1] - top), fps, impact, rows: index, pieces };
+  const json = { cell, anchor: meta.anchor, top: Math.round(meta.anchor[1] - top), fps, impact, rows: index, pieces: kept };
   writeFileSync(join(out, 'index.json'), JSON.stringify(json, null, 1) + '\n');
-  console.log(`${pose}: ${pieces.length} pieces, ${rows.length} rows × ${cols} frames -> packages/client/src/pieces/${pose}/`);
+  console.log(`${pose}: ${kept.length} pieces${empty.size ? ` (${empty.size} empty, left out)` : ''}, ${rows.length} rows × ${cols} frames -> packages/client/src/pieces/${pose}/`);
 }

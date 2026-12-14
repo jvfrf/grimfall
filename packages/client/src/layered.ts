@@ -37,10 +37,20 @@ function has(pose: string, piece: string): boolean {
 
 /** The pieces for a hero in what they wear (and their skin: the same pieces in the skin's look, when it has
  * them), or undefined when the class has no layered art yet. */
-export function layeredLook(classId: string, items: Parameters<typeof heroLook>[1], camp = false, skin?: string): (HeroLook & { key: string }) | undefined {
-  const look = heroLook(classId, items, (pose, piece) => has(`${classId}_${pose}${camp ? '_camp' : ''}`, piece));
+export function layeredLook(
+  classId: string,
+  items: Parameters<typeof heroLook>[1],
+  variant: boolean | 'camp' | 'portrait' = false,
+  skin?: string,
+): (HeroLook & { key: string }) | undefined {
+  const suffix = variant === true || variant === 'camp' ? '_camp' : variant === 'portrait' ? '_portrait' : '';
+  const look = heroLook(classId, items, (pose, piece) => has(`${classId}_${pose}${suffix}`, piece));
   if (!look) return undefined;
-  const base = `${classId}_${look.pose}${camp ? '_camp' : ''}`;
+  const base = `${classId}_${look.pose}${suffix}`;
+  if (variant === 'portrait') {
+    // a portrait shows only the pieces that reach the bust (the rest were left out when packed)
+    look.pieces = look.pieces.filter((p) => has(base, p) || (skin !== undefined && has(`${skin}_${base}`, p)));
+  }
   const skinned = skin ? `${skin}_${base}` : undefined;
   const pose = skinned && look.pieces.every((p) => has(skinned, p)) ? skinned : base;
   return { ...look, pose, key: `${pose}:${look.pieces.join(',')}` };
@@ -83,8 +93,9 @@ async function pixels(url: string): Promise<ImageData> {
   return ctx.getImageData(0, 0, canvas.width, canvas.height);
 }
 
-/** Stacks the pieces into one sheet image (see the top of this file). */
-export async function stackPieces(pose: string, pieces: string[]): Promise<HTMLCanvasElement> {
+/** Stacks the pieces into one sheet image (see the top of this file). `soft` (portraits): full colour, with the
+ * stacked coverage as a soft alpha, instead of the cut and palette-matched edge of the sprites. */
+export async function stackPieces(pose: string, pieces: string[], soft = false): Promise<HTMLCanvasElement> {
   const layers = await Promise.all(
     pieces.map(async (p) => {
       const c = urls[`./pieces/${pose}/${p}.png`];
@@ -128,6 +139,15 @@ export async function stackPieces(pose: string, pieces: string[]): Promise<HTMLC
         }
       }
       const cover = 1 - clear;
+      if (soft) {
+        if (best < 0) continue;
+        const src = layers[win >= 0 ? win : best]!.col;
+        o[i] = src[i]!;
+        o[i + 1] = src[i + 1]!;
+        o[i + 2] = src[i + 2]!;
+        o[i + 3] = Math.round(cover * 255);
+        continue;
+      }
       if (cover < ALPHA_CUT) continue;
       const src = layers[win >= 0 ? win : best]!.col;
       let r = src[i]!;
@@ -217,4 +237,35 @@ export function layeredCampArt(look: { pose: string; pieces: string[]; key: stri
 /** A stacked camp figure that is already built (for drawing the camp without waiting). */
 export function layeredCampReady(key: string): { url: string; index: PoseIndex } | undefined {
   return campReady.get(key);
+}
+
+const portraitUrls = new Map<string, Promise<string | undefined>>();
+const portraitReady = new Map<string, string>();
+
+/** A stacked portrait (head and shoulders, art/blender/pieces.py --portrait) as an image URL. */
+export function layeredPortrait(look: { pose: string; pieces: string[]; key: string }): Promise<string | undefined> {
+  let p = portraitUrls.get(look.key);
+  if (!p) {
+    p = (async () => {
+      if (!POSES.get(look.pose) || !look.pieces.length) return undefined;
+      try {
+        const canvas = await stackPieces(look.pose, look.pieces, true);
+        const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res));
+        if (!blob) return undefined;
+        const url = URL.createObjectURL(blob);
+        portraitReady.set(look.key, url);
+        return url;
+      } catch (err) {
+        console.warn('Layered portrait failed to stack', look.key, err);
+        return undefined;
+      }
+    })();
+    portraitUrls.set(look.key, p);
+  }
+  return p;
+}
+
+/** A stacked portrait that is already built. */
+export function layeredPortraitReady(key: string): string | undefined {
+  return portraitReady.get(key);
 }
