@@ -55,7 +55,8 @@ def opt(name, default):
 PIECE_OF_PIVOT = {'Neck': 'head', 'Spine': 'torso', 'Shoulder.L': 'arms', 'Shoulder.R': 'arms',
                   'Elbow.L': 'hands', 'Elbow.R': 'hands', 'Hand.L': 'hands', 'Hand.R': 'hands',
                   'Hips': 'legs', 'Thigh.L': 'legs', 'Thigh.R': 'legs', 'Knee.L': 'feet', 'Knee.R': 'feet'}
-NAME_RULES = [(r'^(Helm|HelmRim|HelmCrest|Horn|NoseGuard|Coif|Visor|Slit|Gorget|Crest)', 'helm'),
+# helmets, crowns and circlets are the helm slot; hoods, cowls and masks belong to the body armour (head piece)
+NAME_RULES = [(r'^(Helm|HelmRim|HelmCrest|Horn|NoseGuard|Coif|Visor|Slit|Gorget|Crest|Wing|Circlet|Crown|BoneCrown)', 'helm'),
               (r'^(Belt|Buckle|Pouch)', 'belt')]
 # pieces that may be left off: while the piece under them renders, they cast no shadow (a bare head must not
 # carry the shadow of a helm that isn't there; under a worn helm the difference is hidden)

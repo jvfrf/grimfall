@@ -1,12 +1,130 @@
 {
-  "_doc": "How worn gear shows on a layered hero (D2-style pieces, see art/pieces.json and PROGRESS.md). items: the look each helm, glove, belt and boot base draws (light, medium or heavy, matching the armour tiers); body armour and weapons use their base's own 'look' in bases.json. classes: each class's default weapon and the poses (body animations) its weapons use; offPoses: the poses that can hold an off-hand item. Looks only, no rules: not part of the game version.",
-  "items": {
-    "cap": "light", "skull_cap": "medium", "death_mask": "medium", "great_helm": "heavy", "crown": "heavy",
-    "leather_gloves": "light", "heavy_gloves": "medium", "gauntlets": "heavy", "war_gauntlets": "heavy",
-    "sash": "light", "mesh_belt": "medium", "war_belt": "heavy", "plated_belt": "heavy",
-    "boots": "light", "heavy_boots": "medium", "greaves": "heavy", "war_boots": "heavy"
+ "_doc": "How worn gear shows on a layered hero (D2-style pieces, see art/pieces.json and PROGRESS.md). items: the look each helm, glove, belt and boot base draws (light, medium or heavy, matching the armour tiers); body armour and weapons use their base's own 'look' in bases.json. classes: each class's default weapon and the poses (body animations) its weapons use; offPoses: the poses that can hold an off-hand item; off: the class's own off-hand piece (Templar's shield, Pyromancer's orb, Gravecaller's skull), shown whatever off-hand item is worn, as in the whole sheets. Looks only, no rules: not part of the game version.",
+ "items": {
+  "cap": "light",
+  "skull_cap": "medium",
+  "death_mask": "medium",
+  "great_helm": "heavy",
+  "crown": "heavy",
+  "leather_gloves": "light",
+  "heavy_gloves": "medium",
+  "gauntlets": "heavy",
+  "war_gauntlets": "heavy",
+  "sash": "light",
+  "mesh_belt": "medium",
+  "war_belt": "heavy",
+  "plated_belt": "heavy",
+  "boots": "light",
+  "heavy_boots": "medium",
+  "greaves": "heavy",
+  "war_boots": "heavy"
+ },
+ "classes": {
+  "reaver": {
+   "default": "axe",
+   "poses": {
+    "1h": [
+     "axe",
+     "sword",
+     "dagger",
+     "mace"
+    ],
+    "2h": [
+     "great_axe",
+     "maul"
+    ]
+   },
+   "offPoses": [
+    "1h"
+   ]
   },
-  "classes": {
-    "reaver": { "default": "axe", "poses": { "1h": ["axe", "sword", "dagger", "mace"], "2h": ["great_axe", "maul"] }, "offPoses": ["1h"] }
+  "huntress": {
+   "default": "bow",
+   "poses": {
+    "bow": [
+     "bow"
+    ],
+    "javelin": [
+     "javelin"
+    ],
+    "melee": [
+     "sword",
+     "axe",
+     "dagger",
+     "mace"
+    ]
+   },
+   "offPoses": []
+  },
+  "pyromancer": {
+   "default": "staff",
+   "poses": {
+    "caster": [
+     "staff",
+     "rod"
+    ],
+    "melee": [
+     "sword",
+     "axe",
+     "dagger",
+     "mace"
+    ]
+   },
+   "offPoses": [
+    "caster",
+    "melee"
+   ],
+   "off": "orb"
+  },
+  "gravecaller": {
+   "default": "wand",
+   "poses": {
+    "caster": [
+     "wand"
+    ],
+    "melee": [
+     "sword",
+     "axe",
+     "dagger",
+     "mace"
+    ]
+   },
+   "offPoses": [
+    "caster",
+    "melee"
+   ],
+   "off": "head"
+  },
+  "templar": {
+   "default": "mace",
+   "poses": {
+    "melee": [
+     "mace",
+     "scepter",
+     "sword",
+     "axe",
+     "dagger"
+    ]
+   },
+   "offPoses": [
+    "melee"
+   ],
+   "off": "kite"
+  },
+  "shadowblade": {
+   "default": "katar",
+   "poses": {
+    "katar": [
+     "katar"
+    ],
+    "melee": [
+     "sword",
+     "axe",
+     "dagger",
+     "mace"
+    ]
+   },
+   "offPoses": []
   }
+ }
 }

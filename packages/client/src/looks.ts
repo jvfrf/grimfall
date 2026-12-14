@@ -41,6 +41,8 @@ interface ClassLooks {
   default: string;
   poses: Record<string, string[]>;
   offPoses?: string[];
+  /** The class's own off-hand piece, shown whatever off-hand item is worn (the Templar's shield). */
+  off?: string;
 }
 const LOOKS = looksJson as unknown as { items: Record<string, string>; classes: Record<string, ClassLooks> };
 
@@ -97,7 +99,10 @@ export function heroLook(classId: string, items: Worn[], has: (pose: string, pie
   }
   if (weapon && has(pose, `main_${weapon}`)) pieces.push(`main_${weapon}`);
   else if (has(pose, `main_${cls.default}`)) pieces.push(`main_${cls.default}`);
-  const offLook = base('offHand')?.base?.look;
-  if (offLook && (cls.offPoses ?? []).includes(pose) && !base('mainHand')?.base?.twoHanded && has(pose, `off_${offLook}`)) pieces.push(`off_${offLook}`);
+  if ((cls.offPoses ?? []).includes(pose) && !base('mainHand')?.base?.twoHanded) {
+    const worn = base('offHand')?.base?.look;
+    const off = [worn, cls.off].find((l) => l && has(pose!, `off_${l}`));
+    if (off) pieces.push(`off_${off}`);
+  }
   return { pose, pieces };
 }

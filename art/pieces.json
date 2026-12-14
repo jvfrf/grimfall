@@ -38,5 +38,167 @@
         "sheet": "reaver_medium_great_axe"
       }
     }
+  },
+  "huntress": {
+    "poses": {
+      "bow": {
+        "sheet": "huntress_medium",
+        "tiers": {
+          "light": "huntress_light",
+          "medium": "huntress_medium",
+          "heavy": "huntress_heavy"
+        },
+        "main": {
+          "bow": "huntress_medium"
+        }
+      },
+      "javelin": {
+        "sheet": "huntress_medium_javelin",
+        "tiers": {
+          "light": "huntress_light_javelin",
+          "medium": "huntress_medium_javelin",
+          "heavy": "huntress_heavy_javelin"
+        },
+        "main": {
+          "javelin": "huntress_medium_javelin"
+        }
+      },
+      "melee": {
+        "sheet": "huntress_medium_sword",
+        "tiers": {
+          "light": "huntress_light_sword",
+          "medium": "huntress_medium_sword",
+          "heavy": "huntress_heavy_sword"
+        },
+        "main": {
+          "sword": "huntress_medium_sword",
+          "axe": "huntress_medium_axe",
+          "dagger": "huntress_medium_dagger",
+          "mace": "huntress_medium_mace"
+        }
+      }
+    }
+  },
+  "pyromancer": {
+    "poses": {
+      "caster": {
+        "sheet": "pyromancer_medium",
+        "tiers": {
+          "light": "pyromancer_light",
+          "medium": "pyromancer_medium",
+          "heavy": "pyromancer_heavy"
+        },
+        "main": {
+          "staff": "pyromancer_medium",
+          "rod": "pyromancer_medium_rod"
+        },
+        "off": {
+          "orb": "pyromancer_medium"
+        }
+      },
+      "melee": {
+        "sheet": "pyromancer_medium_sword",
+        "tiers": {
+          "light": "pyromancer_light_sword",
+          "medium": "pyromancer_medium_sword",
+          "heavy": "pyromancer_heavy_sword"
+        },
+        "main": {
+          "sword": "pyromancer_medium_sword",
+          "axe": "pyromancer_medium_axe",
+          "dagger": "pyromancer_medium_dagger",
+          "mace": "pyromancer_medium_mace"
+        },
+        "off": {
+          "orb": "pyromancer_medium_sword"
+        }
+      }
+    }
+  },
+  "gravecaller": {
+    "poses": {
+      "caster": {
+        "sheet": "gravecaller_medium",
+        "tiers": {
+          "light": "gravecaller_light",
+          "medium": "gravecaller_medium",
+          "heavy": "gravecaller_heavy"
+        },
+        "main": {
+          "wand": "gravecaller_medium"
+        },
+        "off": {
+          "head": "gravecaller_medium"
+        }
+      },
+      "melee": {
+        "sheet": "gravecaller_medium_sword",
+        "tiers": {
+          "light": "gravecaller_light_sword",
+          "medium": "gravecaller_medium_sword",
+          "heavy": "gravecaller_heavy_sword"
+        },
+        "main": {
+          "sword": "gravecaller_medium_sword",
+          "axe": "gravecaller_medium_axe",
+          "dagger": "gravecaller_medium_dagger",
+          "mace": "gravecaller_medium_mace"
+        },
+        "off": {
+          "head": "gravecaller_medium_sword"
+        }
+      }
+    }
+  },
+  "templar": {
+    "poses": {
+      "melee": {
+        "sheet": "templar_medium",
+        "tiers": {
+          "light": "templar_light",
+          "medium": "templar_medium",
+          "heavy": "templar_heavy"
+        },
+        "main": {
+          "mace": "templar_medium",
+          "scepter": "templar_medium_scepter",
+          "sword": "templar_medium_sword",
+          "axe": "templar_medium_axe",
+          "dagger": "templar_medium_dagger"
+        },
+        "off": {
+          "kite": "templar_medium"
+        }
+      }
+    }
+  },
+  "shadowblade": {
+    "poses": {
+      "katar": {
+        "sheet": "shadowblade_medium",
+        "tiers": {
+          "light": "shadowblade_light",
+          "medium": "shadowblade_medium",
+          "heavy": "shadowblade_heavy"
+        },
+        "main": {
+          "katar": "shadowblade_medium"
+        }
+      },
+      "melee": {
+        "sheet": "shadowblade_medium_sword",
+        "tiers": {
+          "light": "shadowblade_light_sword",
+          "medium": "shadowblade_medium_sword",
+          "heavy": "shadowblade_heavy_sword"
+        },
+        "main": {
+          "sword": "shadowblade_medium_sword",
+          "axe": "shadowblade_medium_axe",
+          "dagger": "shadowblade_medium_dagger",
+          "mace": "shadowblade_medium_mace"
+        }
+      }
+    }
   }
 }

@@ -33,6 +33,8 @@ export interface SpriteSheet {
 }
 
 const jsons = import.meta.glob<SheetJson>('./sprites/*.json', { eager: true, import: 'default' });
+/** Classes drawn from layered pieces (src/pieces/<class>_<pose>/): their whole sheets aren't loaded. */
+const LAYERED = new Set(Object.keys(import.meta.glob('./pieces/*/index.json')).map((p) => p.split('/')[2]!.split('_')[0]!));
 const pngs = import.meta.glob<string>('./sprites/*.png', { eager: true, query: '?url', import: 'default' });
 
 export interface Art {
@@ -58,7 +60,8 @@ export function loadSprites(): Promise<Art> {
     const backdrops = new Map<string, Texture>();
     const todo = Object.entries(jsons)
       .map(([path, json]) => [path.replace(/^.*\//, '').replace(/\.json$/, ''), json] as const)
-      .filter(([name]) => !isCampArt(name) && !name.startsWith('skin_')); // the camp is plain HTML; skins load when worn
+      // the camp is plain HTML; skins load when worn; layered classes are stacked from pieces when a fighter needs them
+      .filter(([name]) => !isCampArt(name) && !name.startsWith('skin_') && !LAYERED.has(name.split('_')[0]!));
     // Backdrops first: the arena can show its floor while the figures arrive.
     todo.sort(([, a], [, b]) => Number(b.type === 'backdrop') - Number(a.type === 'backdrop'));
     progress.total = todo.length;
