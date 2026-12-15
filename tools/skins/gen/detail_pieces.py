@@ -293,7 +293,12 @@ def main() -> None:
             owner, rendered = owners(plan, pose)
             home = home_of(plan, owner, rendered)
             target = Pose(pose) if a.apply else None
-            for outfit in order_of(plan):
+            names = order_of(plan)
+            if not a.apply and not only:     # a trial: a bare head, its tier with the helm, and one weapon
+                tiers = [n for n in names if not n.endswith("_bare")]
+                names = names[:1] + tiers[:1] + [n for n in names if "_off_" not in n][-1:]
+                names = list(dict.fromkeys(names))
+            for outfit in names:
                 if only and outfit not in only:
                     continue
                 if target and target.log["done"].get(outfit) == how:
