@@ -1,3 +1,5 @@
 @echo off
-rem Zips the rendered skin pieces for Claude: .\tools\skins\gen\zip_pieces.bat
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0zip_pieces.ps1"
+rem Zips renders for Claude to bring across, into _outgoing\:
+rem   .\tools\skins\gen\zip_pieces.bat            the rendered skin pieces, one zip per skin
+rem   .\tools\skins\gen\zip_pieces.bat painted    the detail pass: painted pieces (one zip per pose) and the trial pictures
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0zip_pieces.ps1" %*
