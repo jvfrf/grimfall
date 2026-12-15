@@ -24,6 +24,9 @@ Resuming: a run can be stopped (or crash) and started again with the same comman
 .done file in its folder and is skipped next time (a .blend whose pieces are all done isn't even opened); in a
 piece that was cut off, the frames already written whole are kept and only the rest are rendered. --redo
 renders everything again (after changing a look recipe). Progress goes to art/renders/pieces/_progress.log.
+--outfits [--hd=7] renders, instead of pieces, every .blend of each pose as a whole figure (and each armour tier
+also bare-headed) at hd times the game's size (default 7, 3 for portraits: about 700-800 px) into art/renders/outfits/<pose>/<outfit>/, with outfits.json: the
+frames the detail pass paints (tools/skins/gen/detail_pieces.py). Resumable like the pieces.
 --full also renders each tier's whole figure, to compare against (<dest>/_full_<tier>/). meta.json in <dest> gives the
 cell and where the feet are. --camp renders the camp version (front, idle, the camp's camera) instead.
 --portrait renders the portrait version instead: one frame (the first of idle), head and shoulders from a little
@@ -128,6 +131,8 @@ DEPTH_RANGE = (38.0, 42.0)     # metres from the camera (it sits 40 m from the f
 PORTRAIT_DEPTH_RANGE = (29.0, 31.0)   # the portrait camera sits 30 m away
 DEPTH_SCALE = 1               # depth renders at this many times the size (1: one sample at each pixel's centre is enough)
 HIDE = 'pc_hide'               # face attribute: 1 = this face is hidden from the camera in the piece being drawn
+# the detail pass's piece map (an outfit's *_id.png): red = PIECE_IDS.index(piece) * 20 + 20, 0 = nothing
+PIECE_IDS = ('head', 'helm', 'torso', 'arms', 'hands', 'legs', 'feet', 'belt', 'main', 'off')
 
 
 def piece_of(ob):
@@ -148,8 +153,9 @@ def piece_of(ob):
     return None
 
 
-def body_faces(body):
-    """{piece: set of face indices it shows}: its own faces plus one ring around them."""
+def body_faces(body, owners=None):
+    """{piece: set of face indices it shows}: its own faces plus one ring around them. owners: a list to fill with
+    each face's own piece."""
     me = body.data
     names = {g.index: g.name for g in body.vertex_groups}
     dom = []
@@ -162,6 +168,8 @@ def body_faces(body):
         for vi in p.vertices:
             counts[dom[vi]] = counts.get(dom[vi], 0) + 1
         owner.append(max(counts, key=counts.get))
+    if owners is not None:
+        owners[:] = owner
     faces = {}
     for piece in sorted(set(o for o in owner if o)):
         owned = set()
@@ -283,10 +291,17 @@ def frame_meta(sc):
     return cell, [cell / 2, round(target_z * math.cos(el) * px + cell / 2)]
 
 
-def render_blend(path, dest, jobs, anims, facings, camp, samples, threads, full_as=None, skin=None, portrait=False):
+def render_blend(path, dest, jobs, anims, facings, camp, samples, threads, full_as=None, skin=None, portrait=False,
+                 outfits=None, hd=4):
     """jobs: {piece: look} to render from this .blend into dest/<piece>_<look>/."""
+    if outfits is not None:     # whole figures for the detail pass: {name: pieces hidden}, into dest/<name>/
+        outfits = {n: h for n, h in outfits.items() if not piece_done(os.path.join(dest, n))}
+        if not outfits:
+            log(f'  {os.path.basename(dest)}: outfits from {os.path.basename(path)} already done')
+            return
+        jobs = {}
     left = {p: l for p, l in jobs.items() if not piece_done(os.path.join(dest, f'{p}_{l}'))}
-    if not left and not full_as:
+    if not left and not full_as and not outfits:
         log(f'  {os.path.basename(dest)}: {", ".join(f"{p}_{l}" for p, l in jobs.items())} already done')
         return
     jobs = left
@@ -339,7 +354,8 @@ def render_blend(path, dest, jobs, anims, facings, camp, samples, threads, full_
         p = piece_of(o)
         if p:
             pieces.setdefault(p, []).append(o)
-    faces = body_faces(body)
+    owners = []
+    faces = body_faces(body, owners)
     for p in faces:
         pieces.setdefault(p, [])
     obs_all = [o for obs in pieces.values() for o in obs]
@@ -370,6 +386,54 @@ def render_blend(path, dest, jobs, anims, facings, camp, samples, threads, full_
                     sc.render.filepath = out
                     bpy.ops.render.render(write_still=True)
 
+    def id_pass(folder, hidden):
+        mats = {}
+        for i, pc in enumerate(PIECE_IDS):
+            m = bpy.data.materials.new(f'_id_{pc}')
+            m.use_nodes = True
+            nt = m.node_tree
+            nt.nodes.clear()
+            em = nt.nodes.new('ShaderNodeEmission')
+            em.inputs['Color'].default_value = ((i * 20 + 20) / 255, 0, 0, 1)
+            outn = nt.nodes.new('ShaderNodeOutputMaterial')
+            nt.links.new(em.outputs[0], outn.inputs['Surface'])
+            mats[pc] = m
+        saved = {o.name: [sl.material for sl in o.material_slots] for o in obs_all + [body]}
+        saved_idx = [p.material_index for p in me.polygons]
+        for o in obs_all:
+            pc = piece_of(o)
+            for sl in o.material_slots:
+                sl.material = mats.get(pc)
+        body_slots = list(PIECE_IDS)
+        me.materials.clear()
+        for pc in body_slots:
+            me.materials.append(mats[pc])
+        me.polygons.foreach_set('material_index', [body_slots.index(o) if o in body_slots else 0 for o in owners])
+        sc.cycles.samples, sc.cycles.use_denoising = 1, False
+        sc.render.filter_size = 0.01
+        sc.view_settings.view_transform = 'Raw'
+        vl = bpy.context.view_layer
+        for f_name in facings:
+            facing.rotation_euler = Euler((0, 0, math.radians(angles[f_name])))
+            for anim in anims:
+                s, e = frames_of[anim]
+                for f in range(s, e + 1):
+                    out = os.path.join(folder, f'{f_name}_{anim}_{f - s:02d}_id.png')
+                    if not REDO and whole_png(out):
+                        continue
+                    sc.frame_set(f)
+                    sc.render.filepath = out
+                    bpy.ops.render.render(write_still=True)
+        me.materials.clear()
+        for m in saved[body.name]:
+            me.materials.append(m)
+        me.polygons.foreach_set('material_index', saved_idx)
+        for o in obs_all:
+            for sl, m in zip(o.material_slots, saved[o.name]):
+                sl.material = m
+        for m in mats.values():
+            bpy.data.materials.remove(m)
+
     def set_mode(depth):
         vl = bpy.context.view_layer
         if depth:
@@ -391,6 +455,26 @@ def render_blend(path, dest, jobs, anims, facings, camp, samples, threads, full_
     with open(os.path.join(dest, 'meta.json'), 'w') as fh:
         json.dump({'cell': cell, 'anchor': anchor, 'facings': list(facings),
                    'anims': {a: frames_of[a][1] - frames_of[a][0] + 1 for a in anims}}, fh, indent=1)
+    if outfits:
+        # the whole figure as worn (nothing masked), `hd` times the game's size, for the detail pass to paint; the
+        # painted frames are cut back into the pieces (tools/skins/gen/detail_pieces.py)
+        sc.render.resolution_percentage = 100 * hd
+        set_mode(False)
+        show_body(set(range(len(me.polygons))))
+        for name, hidden in outfits.items():
+            for o in obs_all:
+                o.visible_camera = True
+                o.hide_render = piece_of(o) in hidden
+            shoot(os.path.join(dest, name), False)
+            # at the game's size, which piece each pixel shows (flat colours, sampled at the pixel's centre)
+            sc.render.resolution_percentage = 100
+            id_pass(os.path.join(dest, name), hidden)
+            sc.render.resolution_percentage = 100 * hd
+            set_mode(False)
+            with open(os.path.join(dest, name, '.done'), 'w') as fh:
+                fh.write(os.path.basename(path) + '\n')
+            log(f'  {os.path.basename(dest)}/{name} (whole, x{hd}) <- {os.path.basename(path)}')
+        sc.render.resolution_percentage = 100
     if full_as:
         for o in obs_all:
             o.visible_camera, o.hide_render = True, False
@@ -436,7 +520,36 @@ def main():
     for pose, spec in plan[cls]['poses'].items():
         if opt('pose', None) and pose not in opt('pose', None):
             continue
-        dest = os.path.join(G.ROOT, 'art', 'renders', 'pieces', f'{skin + "_" if skin else ""}{cls}_{pose}{"_camp" if camp else "_portrait" if portrait else ""}')
+        posedir = f'{skin + "_" if skin else ""}{cls}_{pose}{"_camp" if camp else "_portrait" if portrait else ""}'
+        dest = os.path.join(G.ROOT, 'art', 'renders', 'pieces', posedir)
+        if '--outfits' in args:
+            # every .blend of the pose whole, and each armour tier's also bare-headed: the outfits the detail pass
+            # paints. outfits.json says which pieces each one shows, for cutting the paint back into them.
+            hd = int(opt('hd', ['3' if portrait else '7'])[0])   # about 700-800 px a frame, what SDXL paints well
+            odest = os.path.join(G.ROOT, 'art', 'renders', 'outfits', posedir)
+            blends = list(dict.fromkeys(list(spec['tiers'].values()) + list(spec.get('main', {}).values())
+                                        + list(spec.get('off', {}).values())))
+            plan_out = {}
+            for blend in blends:
+                outfits = {blend: ()}
+                if blend in spec['tiers'].values():
+                    outfits[f'{blend}_bare'] = ('helm',)
+                if only:
+                    outfits = {n: h for n, h in outfits.items() if n in only}
+                if not outfits:
+                    continue
+                for n, h in outfits.items():
+                    plan_out[n] = {'blend': blend, 'hidden': list(h)}
+                log(f'{posedir} outfits: {blend}')
+                render_blend(os.path.join(G.ROOT, 'art', 'blender', f'{blend}.blend'), odest, {}, anims, facings, camp,
+                             samples, threads, None, skin, portrait, outfits=outfits, hd=hd)
+            os.makedirs(odest, exist_ok=True)
+            known = os.path.join(odest, 'outfits.json')
+            if os.path.exists(known):                  # outfits rendered by an earlier run (--only) stay listed
+                plan_out = {**json.load(open(known))['outfits'], **plan_out}
+            with open(known, 'w') as fh:
+                json.dump({'hd': hd, 'pose': posedir, 'outfits': plan_out}, fh, indent=1)
+            continue
         work = {}                                  # blend -> {piece: look}
         for tier, blend in spec['tiers'].items():
             for piece in BODY_PIECES:

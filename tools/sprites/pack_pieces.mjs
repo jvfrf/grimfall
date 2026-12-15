@@ -4,6 +4,7 @@
 //
 //   node tools/sprites/pack_pieces.mjs                 every pose in art/renders/pieces/
 //   node tools/sprites/pack_pieces.mjs --only=reaver_1h,reaver_1h_camp
+//   node tools/sprites/pack_pieces.mjs --src=art/renders/pieces_painted        the painted pieces (tools/skins/gen/detail_pieces.py)
 //
 // For each pose folder art/renders/pieces/<class>_<pose>[_camp]/ (meta.json, <piece>_<look>/<facing>_<anim>_<nn>.png
 // and _d.png) it writes packages/client/src/pieces/<pose>/:
@@ -21,7 +22,9 @@ import { join } from 'node:path';
 import { readPng, writePng } from './png.mjs';
 
 const ROOT = join(import.meta.dirname, '..', '..');
-const SRC = join(ROOT, 'art', 'renders', 'pieces');
+const SRC_ARG = process.argv.find((a) => a.startsWith('--src='))?.slice(6);
+// --src=art/renders/pieces_painted: pack the detail pass's painted copies instead of the plain renders
+const SRC = SRC_ARG ? join(ROOT, SRC_ARG) : join(ROOT, 'art', 'renders', 'pieces');
 const OUT = join(ROOT, 'packages', 'client', 'src', 'pieces');
 const SPRITES = JSON.parse(readFileSync(join(ROOT, 'art', 'sprites.json'), 'utf8'));
 const PLAN = JSON.parse(readFileSync(join(ROOT, 'art', 'pieces.json'), 'utf8'));
