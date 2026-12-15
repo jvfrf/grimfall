@@ -34,7 +34,7 @@ import { store } from '../store';
 import { confirm, toast } from '../ui';
 import { hall, hallHtml, onHallClick, openHall } from './kinghall';
 import { boards, boardsHtml, onBoardsAction, openBoards } from './boards';
-import { accent, figure, lookPreview, onShopAction, openShop, shop, shopHtml } from './shop';
+import { accent, heroFigure, lookPreview, onShopAction, openShop, shop, shopHtml } from './shop';
 import { admin, adminHtml, onAdminAction, openAdmin } from './admin';
 
 /** The terms and privacy policy, served with the web build. */
@@ -311,7 +311,7 @@ function campStage(me: Me, cur: RunState | null): string {
   const dye = cosmeticCss(me.cosmetics?.dye);
   return `<div class="dash-camp">
       ${fireScene(me.cosmetics?.fire, 'big-ish')}
-      ${figure(`${classId}_medium_camp`, 1.7, dye)}
+      ${heroFigure(classId, 1.7, { filter: dye, skin: cur?.skin, ...(cur ? { worn: Object.entries(cur.inventory.equipped).map(([slot, it]) => ({ slot, baseId: it?.baseId })) } : {}) })}
     </div>`;
 }
 
@@ -319,7 +319,7 @@ function campStage(me: Me, cur: RunState | null): string {
 function shopFigures(): string {
   const picks = ['skin_012', 'skin_008', 'skin_017'].map((id) => [id, SKINS[id]] as const).filter(([, k]) => k);
   return picks
-    .map(([id, k]) => figure(`${id}_${k!.class}_medium_camp`, 0.85) || figure(`${k!.class}_medium_camp`, 0.85, `brightness(0) drop-shadow(0 0 3px ${accent(k!.palette ?? [])})`))
+    .map(([id, k]) => (k!.forSale ? heroFigure(k!.class, 0.85, { skin: id }) : heroFigure(k!.class, 0.85, { filter: `brightness(0) drop-shadow(0 0 3px ${accent(k!.palette ?? [])})` })))
     .join('');
 }
 

@@ -21,7 +21,7 @@ interface Worn {
 }
 
 /** Some body armour of a tier, for a portrait when only the tier is known. */
-function tierArmor(tier: string): string | undefined {
+export function tierArmor(tier: string): string | undefined {
   return Object.values(BASES).find((b) => b.slot === 'armor' && b.look === tier)?.id;
 }
 

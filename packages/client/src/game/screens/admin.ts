@@ -1,8 +1,9 @@
 /**
  * The admin page (online, ADMIN_USER_IDS only): numbers at a glance, runs the server had to correct,
- * and moderation: find a player, rename them, give them Ash (for testing), retire a King, start the next
+ * and moderation: find a player, rename them, give them Ash or skins (for testing), retire a King, start the next
  * season early.
  */
+import { SKINS } from '@grimfall/core';
 import { esc } from '../format';
 import { api, online } from '../online';
 import { confirm, toast } from '../ui';
@@ -64,6 +65,7 @@ export function adminHtml(): string {
         <table class="board">${admin.found.map((p) => `<tr><td>${esc(String(p.name ?? ''))}</td><td class="muted small">${esc(String(p.email ?? (p.guest ? 'guest' : '')))}</td><td class="muted small">${esc(String(p.id))}</td><td>${p.owns_online ? 'owner' : ''}</td><td>${esc(String(p.runs ?? 0))} runs</td></tr>`).join('')}</table>
         <div class="acc-row"><input id="adm-uid" type="text" placeholder="Account id" /><input id="adm-name" type="text" placeholder="New name" maxlength="32" /><button data-action="adm-rename">Rename</button></div>
         <div class="acc-row"><input id="adm-ash-uid" type="text" placeholder="Account id" value="${esc(online.me?.user.id ?? '')}" title="Your own account, unless you change it" /><input id="adm-ash" type="number" placeholder="Ash (minus takes away)" /><button data-action="adm-ash">Give Ash</button></div>
+        <div class="acc-row"><input id="adm-skin-uid" type="text" placeholder="Account id" value="${esc(online.me?.user.id ?? '')}" title="Your own account, unless you change it" /><select id="adm-skin"><option value="all">Every skin</option>${Object.entries(SKINS).map(([id, k]) => `<option value="${esc(id)}">${esc(k.name)}</option>`).join('')}</select><button data-action="adm-skins">Give skins</button></div>
         <div class="acc-row"><input id="adm-king" type="text" placeholder="King id (from the King hall or a board)" /><button data-action="adm-retire">Retire this King</button></div>
       </div>`;
   return `<div class="screen title-screen online-screen"><div class="title-block boards admin">
@@ -105,6 +107,9 @@ export async function onAdminAction(action: string | undefined, render: () => vo
       return true;
     case 'adm-ash':
       await call('/admin/ash', { userId: value('adm-ash-uid'), amount: Number(value('adm-ash')) }, 'Ash given', render);
+      return true;
+    case 'adm-skins':
+      await call('/admin/skins', { userId: value('adm-skin-uid'), skinId: value('adm-skin') }, 'Skins given: pick one in the Ash store', render);
       return true;
     case 'adm-retire':
       await call('/admin/retire', { kingId: value('adm-king') }, 'King retired', render);

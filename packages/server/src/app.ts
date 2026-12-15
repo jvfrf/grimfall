@@ -25,7 +25,7 @@
  *   POST /api/shop/wear-cosmetic      { kind, id | null } wears an owned cosmetic of that kind, or none
  *   GET  /api/me/export               a copy of everything kept about the player (JSON)
  *   POST /api/me/delete               { confirm: 'DELETE' } deletes the account and all its data
- *   *    /api/admin/*                 the admin page (ADMIN_USER_IDS or players.admin): stats, flags, find, rename, ash, retire, season
+ *   *    /api/admin/*                 the admin page (ADMIN_USER_IDS or players.admin): stats, flags, find, rename, ash, skins, retire, season
  */
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -38,7 +38,7 @@ import { abandonRun, applyActions, currentRun, doAction, startRun } from './runs
 import { board, boardBuild, parseBoardQuery } from './boards.js';
 import { dailyBoard, dailyInfo, startDaily } from './daily.js';
 import { deleteAccount, exportAccount } from './account.js';
-import { adminFind, adminFlags, adminGiveAsh, isAdmin, adminNewSeason, adminRename, adminRetireKing, adminStats, type AdminResult } from './admin.js';
+import { adminFind, adminFlags, adminGiveAsh, adminGiveSkins, isAdmin, adminNewSeason, adminRename, adminRetireKing, adminStats, type AdminResult } from './admin.js';
 import { buyCosmetic, buySkin, buyTitle, rolloverIfDue, wearCosmetic, wearSkin, seasonInfo, shopView, wearTitle, wornCosmetics } from './seasons.js';
 import { RENOWN, defenseReplay, fortuneOf, hasCrowned, kingHall, markNewsSeen, renownLevel, throneNews } from './throne.js';
 
@@ -167,6 +167,10 @@ export function createApp(config: Config, pool: pg.Pool, auth: Auth): Hono<Env> 
   app.post('/api/admin/ash', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     return done(c, await adminGiveAsh(pool, String(body.userId ?? ''), Number(body.amount)));
+  });
+  app.post('/api/admin/skins', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    return done(c, await adminGiveSkins(pool, String(body.userId ?? ''), String(body.skinId ?? 'all')));
   });
   app.post('/api/admin/retire', async (c) => {
     const body = await c.req.json().catch(() => ({}));

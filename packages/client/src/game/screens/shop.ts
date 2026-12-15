@@ -6,7 +6,7 @@
  */
 import { CLASSES } from '@grimfall/core';
 import { ashMarkStyle, bannerSvg, chestFigure, chestStyle, cosmeticCss, fireScene } from '../../cosmetics';
-import { artInfo } from '../../sprites';
+import { figure, heroFigure } from '../figures';
 import { esc } from '../format';
 import { api, online, refreshMe } from '../online';
 import { toast } from '../ui';
@@ -91,18 +91,7 @@ export async function openShop(render: () => void, tab?: Tab): Promise<void> {
 const CLASS_IDS = (): string[] => Object.keys(CLASSES);
 const className = (id: string): string => CLASSES[id]?.name ?? id;
 
-/** An idling camp figure, scaled, optionally recoloured or shown as a dark shape. */
-export function figure(name: string, scale: number, filter = ''): string {
-  const art = artInfo(name);
-  if (!art) return '';
-  const { cell, rows } = art.json;
-  const frames = rows['front:idle']?.frames ?? 1;
-  const style = [
-    `width:${cell}px`, `height:${cell}px`, `background-image:url('${art.url}')`, `--frames:${frames}`, `--cell:${cell}px`,
-    `animation-duration:${(frames / 6).toFixed(2)}s`, filter ? `filter:${filter}` : '',
-  ].filter(Boolean).join(';');
-  return `<span class="store-fig" style="--s:${scale}"><span class="npc-sprite" style="${style}"></span></span>`;
-}
+export { figure, heroFigure };
 
 /** The palette colour that stands out most (for a dark shape's glow). */
 export function accent(palette: string[]): string {
@@ -118,11 +107,10 @@ export function accent(palette: string[]): string {
   return best;
 }
 
-/** A skin's own figure if its art is in; otherwise its class's, as a dark shape lit in the skin's colours. */
+/** A skin's own figure once it's on sale (or owned); before that, its class's as a dark shape lit in the skin's colours. */
 function skinFigure(k: ShopSkin, scale: number): string {
-  const own = figure(`${k.id}_${k.classId}_medium_camp`, scale);
-  if (own) return own;
-  return figure(`${k.classId}_medium_camp`, scale, `brightness(0) drop-shadow(0 0 ${Math.round(3 * scale)}px ${accent(k.palette)})`);
+  if (skinReady(k)) return heroFigure(k.classId, scale, { skin: k.id });
+  return heroFigure(k.classId, scale, { filter: `brightness(0) drop-shadow(0 0 ${Math.round(3 * scale)}px ${accent(k.palette)})` });
 }
 
 const skinReady = (k: ShopSkin): boolean => k.forSale || k.owned;
@@ -194,7 +182,7 @@ const KIND_LABEL: Record<Kind, [string, string]> = {
 export function lookPreview(c: { id: string; kind: Kind }, big = false): string {
   switch (c.kind) {
     case 'dye':
-      return figure(`${shop.dyeClass}_medium_camp`, big ? 2 : 0.8, cosmeticCss(c.id));
+      return heroFigure(shop.dyeClass, big ? 2 : 0.8, { filter: cosmeticCss(c.id) });
     case 'fire':
       return fireScene(c.id, big ? 'big' : '');
     case 'chest':

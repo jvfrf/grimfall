@@ -80,6 +80,16 @@ describe('the admin page', () => {
       expect((await a.call('POST', '/api/admin/ash', { userId: id, amount: 500 })).status).toBe(200);
       expect((await a.call('POST', '/api/admin/ash', { userId: id, amount: 1.5 })).status).toBe(400);
       expect((await a.call('GET', '/api/shop')).json.ash).toBe(500);
+      // skins for testing: one, then all, even off sale or behind a crown; wearing one stays the player's choice
+      expect((await a.call('POST', '/api/admin/skins', { userId: id, skinId: 'skin_nope' })).status).toBe(400);
+      expect((await a.call('POST', '/api/admin/skins', { userId: id, skinId: 'skin_000' })).status).toBe(200);
+      expect((await a.call('POST', '/api/admin/skins', { userId: id, skinId: 'all' })).status).toBe(200);
+      const skins = (await a.call('GET', '/api/shop')).json.skins as { id: string; owned: boolean; worn: boolean; classId: string }[];
+      expect(skins.every((k) => k.owned)).toBe(true);
+      expect(skins.some((k) => k.worn)).toBe(false);
+      expect((await a.call('POST', '/api/shop/wear-skin', { classId: 'reaver', id: 'skin_012' })).status).toBe(200);
+      expect((await a.call('GET', '/api/shop')).json.skins.find((k: { id: string }) => k.id === 'skin_012').worn).toBe(true);
+      expect((await a.call('GET', '/api/shop')).json.ash).toBe(500);
       const before = stats.season.number;
       expect((await a.call('POST', '/api/admin/season', { twist: 'season_of_sets' })).status).toBe(400);
       expect((await a.call('POST', '/api/admin/season', { confirm: 'NEW SEASON', twist: 'season_of_sets' })).status).toBe(200);

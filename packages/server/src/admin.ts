@@ -1,10 +1,10 @@
 /**
  * The admin page's numbers and tools: how many play and own the game, key codes left, runs the server
  * had to correct (a sign of tampering, or of a bug), and moderation (rename a player, retire a King,
- * start the next season early, give Ash for testing). Admins: account ids in ADMIN_USER_IDS, or players
+ * start the next season early, give Ash or skins for testing). Admins: account ids in ADMIN_USER_IDS, or players
  * with admin = true in the database.
  */
-import { TWISTS } from '@grimfall/core';
+import { SKINS, TWISTS } from '@grimfall/core';
 import type pg from 'pg';
 import { seasonInfo, startSeason } from './seasons.js';
 import { cleanName } from './throne.js';
@@ -82,6 +82,16 @@ export async function adminGiveAsh(pool: pg.Pool, userId: string, amount: number
   if (!Number.isInteger(amount) || amount === 0 || Math.abs(amount) > 100_000) return { ok: false, status: 400, reason: 'Give a whole number of Ash, at most 100000' };
   const res = await pool.query('UPDATE players SET ash = GREATEST(0, ash + $2) WHERE user_id = $1', [userId, amount]);
   return res.rowCount ? { ok: true } : { ok: false, status: 404, reason: 'No such player' };
+}
+
+/** Gives a player a skin, or every skin ('all'), for testing: even ones not on sale or behind a crown. Nothing is
+ * worn by this; they pick it in the Ash store ("Use it"). */
+export async function adminGiveSkins(pool: pg.Pool, userId: string, skinId: string): Promise<AdminResult> {
+  const ids = skinId === 'all' ? Object.keys(SKINS) : SKINS[skinId] ? [skinId] : [];
+  if (!ids.length) return { ok: false, status: 400, reason: 'No such skin' };
+  if (!(await pool.query('SELECT 1 FROM players WHERE user_id = $1', [userId])).rowCount) return { ok: false, status: 404, reason: 'No such player' };
+  await pool.query('INSERT INTO player_skins (user_id, skin_id) SELECT $1, unnest($2::text[]) ON CONFLICT DO NOTHING', [userId, ids]);
+  return { ok: true };
 }
 
 export async function adminRetireKing(pool: pg.Pool, kingId: string): Promise<AdminResult> {
