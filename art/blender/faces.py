@@ -10,10 +10,14 @@ grit carry over untouched, and the cavity shading of the grit pass darkens the s
 Used by art/blender/pieces.py for every hero figure, and by the previews.
 """
 import math
+import os
 
 import bmesh
 import bpy
 from mathutils import Vector
+
+
+FEMALE = ('huntress', 'pyromancer')   # the classes built as women (as the voices)
 
 
 def _rest(ob):
@@ -62,14 +66,18 @@ def apply():
     done already)."""
     objs = bpy.data.objects
     body = objs.get('Body')
-    eyes = [o for o in objs if o.name in ('Eye.1', 'Eye.-1')]
-    if body is None or body.type != 'MESH' or len(eyes) != 2 or body.get('face_carved'):
+    if body is None or body.type != 'MESH' or 'Neck' not in objs or body.get('face_carved'):
         return 0
-    e = [_rest(o) for o in eyes]
-    ex = abs(e[0].x)
-    ez = (e[0].z + e[1].z) / 2
+    eyes = [o for o in objs if o.name in ('Eye.1', 'Eye.-1')]
+    if len(eyes) == 2:
+        e = [_rest(o) for o in eyes]
+        ex, ez = abs(e[0].x), (e[0].z + e[1].z) / 2
+    else:   # a model built without eyes (the Reaver's heavy tier, always helmed): where every hero has them
+        nz = _rest(objs['Neck']).z
+        ex, ez, eyes = 0.035 * nz / 1.6, nz * 1.0969, []
     k = ex / 0.035
-    female = ex < 0.0345 and 'Beard' not in objs
+    name = os.path.basename(bpy.data.filepath)
+    female = name.startswith(FEMALE)
     masked = any(o.name.startswith(('Mask', 'Veil')) for o in objs)   # covers the lower face
 
     me = body.data

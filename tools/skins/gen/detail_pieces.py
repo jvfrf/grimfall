@@ -19,7 +19,8 @@ outfit); other outfits only fill what that one couldn't see. What no outfit show
   detail_pieces.py reaver_1h --apply                 paint a pose into art/renders/pieces_painted/
   detail_pieces.py reaver_1h --apply --only=reaver_medium_bare,reaver_medium --anims=attack     a part of it
   detail_pieces.py all --apply                       every pose with outfits (base, skins, camp, portraits)
-  --strength=0.3 (sprites)  --portrait-strength=0.55 (portraits: enough to paint faces)  --steps=24  --batch=2
+  detail_pieces.py portraits --apply                 every portrait pose (the game paints only portraits)
+  --strength=0.3 (sprites)  --portrait-strength=0.7 (portraits: the D2 look, chosen 2026-12-14)  --steps=24  --batch=2
   detail_pieces.py reaver --sweep                    a trial at several strengths, step counts and ControlNet settings,
                                                      one row each, timed (sweep__*.png): to choose the settings
   --redo                                             start the poses over from the plain pieces (after a change of
@@ -240,7 +241,20 @@ def poses_for(target: str) -> list[str]:
     all_poses = sorted(p.name for p in OUTFITS.iterdir() if (p / "outfits.json").exists()) if OUTFITS.exists() else []
     if target == "all":
         return all_poses
+    if target == "portraits":
+        return [p for p in all_poses if p.endswith("_portrait")]
     return [p for p in all_poses if p == target or p.startswith(target + "_")]
+
+
+def look_of(folder: Path) -> str | None:
+    """The look a render folder was made in (pieces.py stamps it: grit and faces), None for older renders."""
+    f = folder / ".look"
+    return f.read_text().strip() if f.exists() else None
+
+
+def plain_look(pose: str) -> str | None:
+    looks = {look_of(d) for d in (PLAIN / pose).iterdir() if d.is_dir()}
+    return looks.pop() if len(looks) == 1 else None
 
 
 def run_with_retries(comfy, graph, tries: int = 3):
@@ -371,7 +385,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("target", help="a pose (reaver_1h, skin_006_reaver_2h_camp), a class or skin prefix, or all")
     ap.add_argument("--strength", type=float, default=0.30)
-    ap.add_argument("--portrait-strength", type=float, default=0.55)
+    ap.add_argument("--portrait-strength", type=float, default=0.70)
     ap.add_argument("--steps", type=int, default=24)
     ap.add_argument("--batch", type=int, default=2, help="frames painted together (2 fits 8 GB of video memory)")
     ap.add_argument("--control", type=float, default=0.8)
@@ -393,6 +407,15 @@ def main() -> None:
         if missing:
             sys.exit(f"The plain pieces aren't here for: {', '.join(missing)} (art/renders/pieces/<pose>/): "
                      "the paint is cut back into them. Ask Claude to copy them over.")
+        # the pieces and the outfits must be rendered in the same look (grit, faces), or the paint won't fit them
+        for p in poses:
+            pl = plain_look(p)
+            if pl is None:
+                sys.exit(f"{p}: the plain pieces aren't all rendered in one look yet: finish render_pieces.bat first")
+            stale = [d.name for d in (OUTFITS / p).iterdir() if d.is_dir() and look_of(d) != pl]
+            if stale:
+                sys.exit(f"{p}: outfits {', '.join(stale[:4])} aren't rendered in the pieces' look ({pl}): "
+                         "run render_outfits.bat again first")
     comfy = sg.Comfy([], log_path=TRIAL / "comfy_log.txt")
     TRIAL.mkdir(parents=True, exist_ok=True)
     t0, n_frames = time.time(), 0
@@ -401,12 +424,17 @@ def main() -> None:
         for pose in poses:
             plan = json.load(open(OUTFITS / pose / "outfits.json"))
             portrait = pose.endswith("_portrait")
-            how = {"strength": a.portrait_strength if portrait else a.strength, "steps": a.steps, "control": a.control}
+            how = {"strength": a.portrait_strength if portrait else a.strength, "steps": a.steps, "control": a.control,
+                   "look": plain_look(pose) if a.apply else None}
             owner, rendered = owners(plan, pose)
             home = home_of(plan, owner, rendered)
             target = None
             if a.apply:
                 if a.redo:
+                    shutil.rmtree(PAINTED / pose, ignore_errors=True)
+                if (PAINTED / pose).exists() and {look_of(d) for d in (PAINTED / pose).iterdir() if d.is_dir()} != {how["look"]}:
+                    # the painted copy was made from pieces in another look (rendered again since): start it over
+                    print(f"{pose}: the pieces were re-rendered since it was painted: starting it over", flush=True)
                     shutil.rmtree(PAINTED / pose, ignore_errors=True)
                 target = Pose(pose)
                 if target.log.setdefault("how", how) != how:
@@ -461,6 +489,9 @@ def main() -> None:
                             if all(f in target.done(o) or not (OUTFITS / pose / o / f).exists() for o in plan["outfits"])}
                 if complete:
                     print(f"{pose}: filled {target.finish(complete)} rim pixels", flush=True)
+            if target and all(set(frames(OUTFITS / pose / o)) <= target.done(o) for o in plan["outfits"]
+                              if (OUTFITS / pose / o).is_dir()):
+                (target.dir / ".painted").write_text(json.dumps(how) + "\n")   # every frame of every outfit painted
     finally:
         comfy.stop()
     note(f"Done {a.target}: {n_frames} frames in {(time.time() - t0) / 60:.1f} min")

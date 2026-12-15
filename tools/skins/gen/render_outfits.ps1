@@ -3,7 +3,7 @@
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 if ($args.Count -lt 1) {
-  Write-Host 'Name a class, a skin or all, e.g.  .\tools\skins\gen\render_outfits.bat reaver'
+  Write-Host 'Name a class, a skin, portraits or all, e.g.  .\tools\skins\gen\render_outfits.bat reaver'
   exit 1
 }
 $who = [string]$args[0]
@@ -35,7 +35,12 @@ function Render-One([string]$w, [string[]]$extra) {
   }
 }
 
-if ($who -eq 'all') {
+if ($who -eq 'portraits') {   # every class's and skin's portraits: the only outfits the game paints
+  $list = @('reaver', 'huntress', 'pyromancer', 'gravecaller', 'templar', 'shadowblade')
+  $list += Get-ChildItem (Join-Path $root 'art\blender\looks') -Filter 'skin_*.py' | Sort-Object Name | ForEach-Object { $_.BaseName }
+  foreach ($w in $list) { Render-One $w (@('--portrait') + $more) }
+  Write-Host '=== All portrait outfits rendered. ==='
+} elseif ($who -eq 'all') {
   $list = @('reaver', 'huntress', 'pyromancer', 'gravecaller', 'templar', 'shadowblade')
   $list += Get-ChildItem (Join-Path $root 'art\blender\looks') -Filter 'skin_*.py' | Sort-Object Name | ForEach-Object { $_.BaseName }
   foreach ($w in $list) {

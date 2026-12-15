@@ -108,8 +108,34 @@ def whole_png(path):
         return False
 
 
+# The look a folder was rendered in. A folder made in another look (plain renders from before the grit, say) counts
+# as not started: its frames are rendered again and its .done is ignored, but a run in the same look that was
+# stopped still carries on where it left off.
+LOOK = f'grit={GRIT or "none"} faces={int(FACES)}'
+_keep = {}
+
+
+def _look_of(folder):
+    try:
+        with open(os.path.join(folder, '.look')) as fh:
+            return fh.read().strip()
+    except OSError:
+        return None
+
+
+def keep_frames(folder):
+    """Whether whole frames already in the folder may be kept; decided once per folder per run, and the folder is
+    stamped with this run's look."""
+    if folder not in _keep:
+        _keep[folder] = not REDO and _look_of(folder) == LOOK
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, '.look'), 'w') as fh:
+            fh.write(LOOK + '\n')
+    return _keep[folder]
+
+
 def piece_done(folder):
-    return not REDO and os.path.exists(os.path.join(folder, '.done'))
+    return not REDO and os.path.exists(os.path.join(folder, '.done')) and _look_of(folder) == LOOK
 
 
 def opt(name, default):
@@ -390,7 +416,7 @@ def render_blend(path, dest, jobs, anims, facings, camp, samples, threads, full_
                 s, e = frames_of[anim]
                 for f in range(s, e + 1):
                     out = os.path.join(folder, f'{f_name}_{anim}_{f - s:02d}{"_d" if depth else ""}.png')
-                    if not REDO and whole_png(out):         # written by a run that was stopped: keep it
+                    if keep_frames(folder) and whole_png(out):     # written by a stopped run in this look: keep it
                         continue
                     sc.frame_set(f)
                     sc.render.filepath = out
@@ -429,7 +455,7 @@ def render_blend(path, dest, jobs, anims, facings, camp, samples, threads, full_
                 s, e = frames_of[anim]
                 for f in range(s, e + 1):
                     out = os.path.join(folder, f'{f_name}_{anim}_{f - s:02d}_id.png')
-                    if not REDO and whole_png(out):
+                    if keep_frames(folder) and whole_png(out):
                         continue
                     sc.frame_set(f)
                     sc.render.filepath = out
