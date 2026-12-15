@@ -19,6 +19,7 @@ piece nearest the camera at the pixel's centre, and its coverage from all pieces
 soft outer edge that no piece covers at the centre are layered far to near with each piece's nearest depth.
 --skin=skin_NNN runs the skin's look recipe (art/blender/looks/skin_NNN.py) on each .blend first and writes to
 art/renders/pieces/skin_NNN_<class>_<pose>[_camp]/ (the class comes from data/skins.json): the same pieces in the skin.
+--grit[=heavy|light] puts the D2 grit on every material first (art/blender/grit.py; heavy is the game's look).
 --gpu renders on the graphics card (OptiX on an RTX card, else CUDA, HIP or Metal; the CPU if there is none).
 Resuming: a run can be stopped (or crash) and started again with the same command. Each finished piece gets a
 .done file in its folder and is skipped next time (a .blend whose pieces are all done isn't even opened); in a
@@ -90,6 +91,7 @@ def use_gpu():
 
 
 GPU = '--gpu' in args and use_gpu()
+GRIT = next((a.split('=', 1)[1] if '=' in a else 'heavy' for a in args if a.startswith('--grit')), None)
 
 
 def whole_png(path):
@@ -314,6 +316,9 @@ def render_blend(path, dest, jobs, anims, facings, camp, samples, threads, full_
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'looks'))
         import kit as K
         K.apply(skin, os.path.basename(path)[:-len('.blend')])
+    if GRIT:    # the D2 grit on every material (art/blender/grit.py): after the skin, before the camera masks
+        import grit
+        log(f'  grit ({GRIT}) on {grit.apply(GRIT)} materials')
     sc = bpy.context.scene
     if GPU:
         sc.cycles.device = 'GPU'
@@ -452,9 +457,17 @@ def render_blend(path, dest, jobs, anims, facings, camp, samples, threads, full_
             sc.render.image_settings.color_depth = '8'
 
     os.makedirs(dest, exist_ok=True)
-    with open(os.path.join(dest, 'meta.json'), 'w') as fh:
-        json.dump({'cell': cell, 'anchor': anchor, 'facings': list(facings),
-                   'anims': {a: frames_of[a][1] - frames_of[a][0] + 1 for a in anims}}, fh, indent=1)
+    meta = {'cell': cell, 'anchor': anchor, 'facings': list(facings),
+            'anims': {a: frames_of[a][1] - frames_of[a][0] + 1 for a in anims}}
+    known = os.path.join(dest, 'meta.json')
+    if os.path.exists(known):
+        # a run limited to some animations or facings (--anims, --facings) keeps the others listed
+        old = json.load(open(known))
+        if old.get('cell') == cell:
+            meta['facings'] = list(dict.fromkeys(old.get('facings', []) + meta['facings']))
+            meta['anims'] = {**old.get('anims', {}), **meta['anims']}
+    with open(known, 'w') as fh:
+        json.dump(meta, fh, indent=1)
     if outfits:
         # the whole figure as worn (nothing masked), `hd` times the game's size, for the detail pass to paint; the
         # painted frames are cut back into the pieces (tools/skins/gen/detail_pieces.py)

@@ -28,7 +28,7 @@ Write-Host "Blender: $blender"
 function Render-One([string]$w, [string[]]$extra) {
   $sel = if ($w -like 'skin_*') { "--skin=$w" } else { "--class=$w" }
   Write-Host "=== $w $($extra -join ' ') ==="
-  & $blender --background --factory-startup --python-exit-code 1 --python "$root\art\blender\pieces.py" '--' $sel '--outfits' '--gpu' '--samples=32' @extra
+  & $blender --background --factory-startup --python-exit-code 1 --python "$root\art\blender\pieces.py" '--' $sel '--outfits' '--gpu' '--grit=heavy' '--samples=32' @extra
   if ($LASTEXITCODE -ne 0) {
     Write-Host "=== Stopped with an error at $w $($extra -join ' '): run the same command again to carry on. ==="
     exit 1

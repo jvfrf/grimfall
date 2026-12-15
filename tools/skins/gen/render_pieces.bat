@@ -39,7 +39,7 @@ echo.
 for %%S in (%SKINS%) do (
   for %%C in ("" "--camp") do (
     echo === %%S %%~C ===
-    "%BLENDER_EXE%" --background --factory-startup --python-exit-code 1 --python "%ROOT%\art\blender\pieces.py" -- --skin=%%S --gpu --samples=32 %%~C%MORE%
+    "%BLENDER_EXE%" --background --factory-startup --python-exit-code 1 --python "%ROOT%\art\blender\pieces.py" -- --skin=%%S --gpu --grit=heavy --samples=32 %%~C%MORE%
     if errorlevel 1 (
       echo.
       echo === Rendering stopped with an error at %%S %%~C: see the messages above. ===

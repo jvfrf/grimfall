@@ -68,6 +68,10 @@ FACING = {  # what the camera sees; and what must not appear
 }
 
 
+D2_NEGATIVE = ("photorealistic, photo, modern game, highly detailed, intricate, sharp, clean, glossy, shiny, vibrant, "
+               "saturated colours, cinematic lighting, " + sg.SDXL_NEGATIVE)
+
+
 def prompt_for(pose: str, outfit: str, facing: str) -> tuple[str, str]:
     skins = json.load(open(sg.DATA_DIR / "skins.json", encoding="utf-8"))
     parts = pose.split("_")
@@ -80,14 +84,15 @@ def prompt_for(pose: str, outfit: str, facing: str) -> tuple[str, str]:
         look = f"{s['look']}; {s.get(tier, '')}; {s.get('weapon', '')}"
     view, avoid = FACING.get(facing, ("", ""))
     pos = ", ".join(x for x in [
-        "dark fantasy action RPG character, painterly, gritty, detailed, Diablo II style",
+        # the look of Diablo II (2000): pre-rendered 3D Studio Max characters cut to a dark 256-colour palette
+        "Diablo II pre-rendered 3D character from 1999, 3D Studio Max render, gritty, grimy, worn and dirty",
+        "dark muted earthy colours, low saturation, dull metal, harsh light from the upper left, deep shadows",
         WHO.get(cls, cls), TIER[tier], look,
         "bare head" if outfit.endswith("_bare") else "",
         view,
-        "fine detail: worn leather, rivets, stitching, engraved metal, scratches, cloth folds",
-        "lit from the upper left, pure black background",
+        "pure black background",
     ] if x)
-    return pos, avoid + sg.SDXL_NEGATIVE
+    return pos, avoid + D2_NEGATIVE
 
 
 def owners(plan: dict, pose: str) -> tuple[dict, dict]:
@@ -294,10 +299,10 @@ def note(line: str) -> None:
         fh.write(time.strftime("%Y-%m-%d %H:%M:%S  ") + line + "\n")
 
 
-SWEEP_SPRITE = [(0.30, 24, 0.8), (0.45, 24, 0.8), (0.60, 24, 0.8), (0.75, 24, 0.8), (0.45, 12, 0.8), (0.45, 24, 0.0),
-                (0.60, 24, 0.0)]
-SWEEP_PORTRAIT = [(0.55, 24, 0.8), (0.70, 24, 0.8), (0.85, 24, 0.8), (0.70, 24, 0.4), (0.85, 24, 0.4), (0.70, 12, 0.8),
-                  (0.70, 24, 0.0)]
+SWEEP_SPRITE = [(0.25, 24, 0.8), (0.35, 24, 0.8), (0.45, 24, 0.8), (0.35, 12, 0.8), (0.45, 12, 0.8), (0.35, 24, 0.0),
+                (0.45, 12, 0.0)]
+SWEEP_PORTRAIT = [(0.50, 24, 0.8), (0.60, 24, 0.8), (0.70, 24, 0.8), (0.60, 24, 0.6), (0.70, 24, 0.6), (0.60, 12, 0.8),
+                  (0.70, 12, 0.8)]
 
 
 def sweep(comfy, a, pose: str, outfit: str, fs: list[str], src: Path, portrait: bool) -> None:
@@ -323,6 +328,13 @@ def sweep(comfy, a, pose: str, outfit: str, fs: list[str], src: Path, portrait: 
         for c, f in enumerate(fs):
             im = on_black(src / f) if got is None else got[f]
             sheet.paste(im.resize((size, size), Image.LANCZOS), (c * size, y + 24))
+            # and as the game shows it: game size (x2 here), in the corner
+            cell = Image.open(src / (f[:-4] + "_id.png")).size
+            if portrait:                     # shown at 128 px in the game
+                small = im.resize((128, 128), Image.LANCZOS)
+            else:
+                small = im.resize(cell, Image.LANCZOS).resize((cell[0] * 2, cell[1] * 2), Image.NEAREST)
+            sheet.paste(small, (c * size + size - small.width, y + 24 + size - small.height))
     sheet.save(TRIAL / f"sweep__{pose}__{outfit}.png")
 
 
