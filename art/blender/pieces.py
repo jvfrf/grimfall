@@ -20,6 +20,7 @@ soft outer edge that no piece covers at the centre are layered far to near with 
 --skin=skin_NNN runs the skin's look recipe (art/blender/looks/skin_NNN.py) on each .blend first and writes to
 art/renders/pieces/skin_NNN_<class>_<pose>[_camp]/ (the class comes from data/skins.json): the same pieces in the skin.
 --grit[=heavy|light] puts the D2 grit on every material first (art/blender/grit.py; heavy is the game's look).
+--grit also carves simple faces into the heads (art/blender/faces.py); --no-faces leaves them blank.
 --gpu renders on the graphics card (OptiX on an RTX card, else CUDA, HIP or Metal; the CPU if there is none).
 Resuming: a run can be stopped (or crash) and started again with the same command. Each finished piece gets a
 .done file in its folder and is skipped next time (a .blend whose pieces are all done isn't even opened); in a
@@ -92,6 +93,7 @@ def use_gpu():
 
 GPU = '--gpu' in args and use_gpu()
 GRIT = next((a.split('=', 1)[1] if '=' in a else 'heavy' for a in args if a.startswith('--grit')), None)
+FACES = bool(GRIT) and '--no-faces' not in args   # simple carved faces (art/blender/faces.py) come with the grit look
 
 
 def whole_png(path):
@@ -316,6 +318,9 @@ def render_blend(path, dest, jobs, anims, facings, camp, samples, threads, full_
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'looks'))
         import kit as K
         K.apply(skin, os.path.basename(path)[:-len('.blend')])
+    if FACES:   # a brow, sockets, nose, mouth and chin carved into the head (art/blender/faces.py), before grit
+        import faces as F
+        log(f'  face: {F.apply()} vertices carved')
     if GRIT:    # the D2 grit on every material (art/blender/grit.py): after the skin, before the camera masks
         import grit
         log(f'  grit ({GRIT}) on {grit.apply(GRIT)} materials')
