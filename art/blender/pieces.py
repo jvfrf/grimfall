@@ -464,8 +464,12 @@ def render_blend(path, dest, jobs, anims, facings, camp, samples, threads, full_
         # a run limited to some animations or facings (--anims, --facings) keeps the others listed
         old = json.load(open(known))
         if old.get('cell') == cell:
-            meta['facings'] = list(dict.fromkeys(old.get('facings', []) + meta['facings']))
-            meta['anims'] = {**old.get('anims', {}), **meta['anims']}
+            fs = set(old.get('facings', [])) | set(meta['facings'])
+            meta['facings'] = [f for f in ('ur', 'dl', 'front', 'portrait') if f in fs] + sorted(
+                fs - {'ur', 'dl', 'front', 'portrait'})
+            an = {**old.get('anims', {}), **meta['anims']}
+            meta['anims'] = {a: an[a] for a in ('idle', 'attack', 'hit', 'death') if a in an} | {
+                a: n for a, n in an.items() if a not in ('idle', 'attack', 'hit', 'death')}
     with open(known, 'w') as fh:
         json.dump(meta, fh, indent=1)
     if outfits:
