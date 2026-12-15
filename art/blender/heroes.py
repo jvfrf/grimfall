@@ -512,7 +512,9 @@ def gravecaller(fig, tier, weapon='default'):
 
 
 def templar(fig, tier, weapon='default'):
-    body(fig, 'skin', bulk=1.05, limb_r=1.05)
+    # in plate he wears mail under it from head to foot: what shows between the plates (elbows, knees, hips) is
+    # mail, not skin; bare-headed (no helm worn) it reads as a mail coif
+    body(fig, 'chain' if tier == 'heavy' else 'skin', bulk=1.05, limb_r=1.05)
     eyes(fig)
     hz = head_z(fig)
     if tier == 'light':
@@ -548,7 +550,8 @@ def templar(fig, tier, weapon='default'):
         tabard(fig, 'tabard', 0.50, mark='royal')
         pauldrons(fig, 'white_steel', 0.15, layers=2, trim='gold')
         cape(fig, 'royal', 1.05, 0.56)
-        thighs(fig, 'white_steel')
+        sleeves(fig, 'white_steel', 0.115, 0.25)       # rerebraces: plate on the upper arm, no skin between
+        thighs(fig, 'white_steel', 0.15)               # cuisses wide enough to cover the thigh
         arms_legs(fig, boot='white_steel', bracer='white_steel', shin='white_steel', gloves='white_steel')
     scepter(fig) if weapon == 'scepter' else generic_weapon(fig, weapon) if weapon in GENERIC else mace(fig)
     kite_shield(fig)

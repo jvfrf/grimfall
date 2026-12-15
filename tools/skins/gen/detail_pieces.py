@@ -13,13 +13,17 @@ Blender ones, so nothing moves and the stacking in the game is unchanged.
 A piece takes its paint from its own outfit first (the .blend it was rendered from; a head from its bare-headed
 outfit); other outfits only fill what that one couldn't see. What no outfit shows stays plain.
 
-  detail_pieces.py reaver_1h                         one pose (a trial: a few frames, side by side, in art/renders/detail_trial/)
-  detail_pieces.py reaver_1h --apply                 paint the whole pose into art/renders/pieces_painted/
+  detail_pieces.py reaver                            a trial: three outfits of each reaver pose (the whole attack seen
+                                                     from the front-left, or the portrait), before and after side by
+                                                     side and as a GIF at game size, timed: art/renders/detail_trial/
+  detail_pieces.py reaver_1h --apply                 paint a pose into art/renders/pieces_painted/
+  detail_pieces.py reaver_1h --apply --only=reaver_medium_bare,reaver_medium --anims=attack     a part of it
   detail_pieces.py all --apply                       every pose with outfits (base, skins, camp, portraits)
-  detail_pieces.py skin_006 --apply                  every pose of a skin
-  --strength=0.3 (sprites)  --portrait-strength=0.55 (portraits: enough to paint faces)  --steps=24  --batch=4
-Stopping and resuming: run the same command again; finished outfits are skipped (_detail.json in each pose's
-painted folder lists what's done). Then pack:  node tools/sprites/pack_pieces.mjs --src=art/renders/pieces_painted
+  --strength=0.3 (sprites)  --portrait-strength=0.55 (portraits: enough to paint faces)  --steps=24  --batch=2
+  --redo                                             start the poses over from the plain pieces (after a change of
+                                                     strength or steps; a different setting is refused without it)
+Stopping and resuming: run the same command again; frames already painted are skipped (_detail.json in each pose's
+painted folder, saved after every batch). Then pack:  node tools/sprites/pack_pieces.mjs --src=art/renders/pieces_painted
 Run it with the skin generator's Python (tools/skins/gen/detail_pieces.bat does that).
 """
 from __future__ import annotations
@@ -159,7 +163,16 @@ class Pose:
                     shutil.copytree(f, self.dir / f.name, dirs_exist_ok=True)
             shutil.copy(PLAIN / pose / "meta.json", self.dir / "meta.json")
         self.log_path = self.dir / "_detail.json"
-        self.log = json.load(open(self.log_path)) if self.log_path.exists() else {"done": {}}
+        self.log = json.load(open(self.log_path)) if self.log_path.exists() else {}
+        self.log.setdefault("done", {})                       # {outfit: [frames painted]}
+
+    def done(self, outfit: str) -> set:
+        return set(self.log["done"].get(outfit, []))
+
+    def save(self) -> None:
+        tmp = self.log_path.with_suffix(".tmp")
+        json.dump(self.log, open(tmp, "w"), indent=1)
+        tmp.replace(self.log_path)
 
     def paint(self, folder: str, frame: str, colour: np.ndarray, where: np.ndarray, own: bool) -> int:
         """Put `colour` (h, w, 3) into a piece's frame where `where` is true and (unless it's the piece's own
@@ -178,11 +191,14 @@ class Pose:
         Image.fromarray(((mask | sel) * 255).astype(np.uint8), "L").save(mpath)
         return int(sel.sum())
 
-    def finish(self) -> int:
+    def finish(self, frames: set) -> int:
         """Edge pixels no outfit painted (a piece's soft rim, where the map gave the pixel to its neighbour) take
-        the mean of their painted neighbours, two pixels deep, so a painted piece has no plain rim."""
+        the mean of their painted neighbours, two pixels deep, so a painted piece has no plain rim. Only for the
+        given frames (once each: run when every outfit has painted them)."""
         n = 0
         for mpath in self.dir.glob("*/*_m.png"):
+            if mpath.name[:-6] + ".png" not in frames:
+                continue
             path = mpath.with_name(mpath.name[:-6] + ".png")
             im = np.asarray(Image.open(path).convert("RGBA")).copy()
             mask = np.asarray(Image.open(mpath)) > 0
@@ -208,10 +224,9 @@ class Pose:
             Image.fromarray((mask * 255).astype(np.uint8), "L").save(mpath)
         return n
 
-    def mark(self, outfit: str, how: dict) -> None:
-        self.log["done"][outfit] = how
-        self.log["finished"] = False
-        json.dump(self.log, open(self.log_path, "w"), indent=1)
+    def mark(self, outfit: str, frames: list[str]) -> None:
+        self.log["done"][outfit] = sorted(self.done(outfit) | set(frames))
+        self.save()
 
 
 def poses_for(target: str) -> list[str]:
@@ -235,8 +250,9 @@ def run_with_retries(comfy, graph, tries: int = 3):
                 comfy.start()
 
 
-def paint_frames(comfy, a, pose: str, outfit: str, fs: list[str], src: Path, portrait: bool) -> dict:
-    """SDXL over the frames, a facing-and-animation at a time (same noise across them). {frame: painted image}."""
+def paint_frames(comfy, a, pose: str, outfit: str, fs: list[str], src: Path, portrait: bool, each=None) -> dict:
+    """SDXL over the frames, a facing-and-animation at a time (same noise across them). {frame: painted image}.
+    each(chunk dict): called after every batch (to cut it back and log it at once, so a stop loses little)."""
     out = {}
     groups = {}
     for f in fs:
@@ -249,8 +265,10 @@ def paint_frames(comfy, a, pose: str, outfit: str, fs: list[str], src: Path, por
             ups = [comfy.upload(on_black(src / f), f"{pose}_{outfit}_{f}") for f in chunk]
             graph = sg.graph_sdxl_batch(ups, pos, SEED, [], a.steps, prefix=f"skingen/dp_{pose}", denoise=strength,
                                         same_noise=True, controls=ups, cn_strength=a.control, cn_end=1.0, negative=neg)
-            for f, img in zip(chunk, run_with_retries(comfy, graph)):
-                out[f] = img
+            got = dict(zip(chunk, run_with_retries(comfy, graph)))
+            out.update(got)
+            if each:
+                each(got)
     return out
 
 
@@ -264,23 +282,60 @@ def cut_back(painted: Image.Image, id_path: Path) -> tuple[np.ndarray, np.ndarra
     return small, k
 
 
+def trial_output(pose: str, outfit: str, fs: list[str], src: Path, painted: dict) -> None:
+    """Side by side, plain and painted: a sheet at the painted size, and an animated GIF at game size (x3), to
+    judge detail and flicker."""
+    sheet = Image.new("RGB", (min(len(fs), 6) * 2 * 256, 256 * ((len(fs) + 5) // 6)), (30, 26, 24))
+    for i, f in enumerate(fs):
+        x, y = (i % 6) * 512, (i // 6) * 256
+        sheet.paste(on_black(src / f).resize((256, 256)), (x, y))
+        sheet.paste(painted[f].resize((256, 256)), (x + 256, y))
+    sheet.save(TRIAL / f"{pose}__{outfit}.png")
+    gif = []
+    for f in fs:
+        ids = Image.open(src / (f[:-4] + "_id.png"))
+        cell = ids.size
+        plain = Image.open(src / f).convert("RGBA")
+        alpha = plain.getchannel("A").resize(cell, Image.LANCZOS)
+        a_small = plain.resize(cell, Image.LANCZOS)
+        p_small = painted[f].convert("RGB").resize(cell, Image.LANCZOS).convert("RGBA")
+        p_small.putalpha(alpha)
+        frame = Image.new("RGBA", (cell[0] * 2, cell[1]), (40, 34, 30, 255))
+        frame.alpha_composite(a_small, (0, 0))
+        frame.alpha_composite(p_small, (cell[0], 0))
+        gif.append(frame.convert("RGB").resize((cell[0] * 6, cell[1] * 3), Image.NEAREST))
+    gif[0].save(TRIAL / f"{pose}__{outfit}.gif", save_all=True, append_images=gif[1:], duration=110, loop=0)
+    small_dir = TRIAL / pose / outfit
+    small_dir.mkdir(parents=True, exist_ok=True)
+    for f, img in painted.items():
+        img.save(small_dir / f)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("target", help="a pose (reaver_1h, skin_006_reaver_2h_camp), a class or skin prefix, or all")
     ap.add_argument("--strength", type=float, default=0.30)
     ap.add_argument("--portrait-strength", type=float, default=0.55)
     ap.add_argument("--steps", type=int, default=24)
-    ap.add_argument("--batch", type=int, default=4)
+    ap.add_argument("--batch", type=int, default=2, help="frames painted together (2 fits 8 GB of video memory)")
     ap.add_argument("--control", type=float, default=0.8)
-    ap.add_argument("--apply", action="store_true")
+    ap.add_argument("--apply", action="store_true", help="paint into art/renders/pieces_painted (else a trial)")
+    ap.add_argument("--redo", action="store_true", help="with --apply: start the poses over from the plain pieces")
     ap.add_argument("--only", default="", help="outfits, comma-separated")
+    ap.add_argument("--anims", default="", help="only these animations, comma-separated (e.g. attack)")
     a = ap.parse_args()
     if not sg.model_ready("sdxl"):
         sys.exit("SDXL isn't downloaded: run tools\\skins\\gen\\setup.bat -Sdxl")
     poses = poses_for(a.target)
     if not poses:
-        sys.exit(f"No outfits for {a.target}: render them with art/blender/pieces.py --outfits")
+        sys.exit(f"No outfits for {a.target}: render them with tools\\skins\\gen\\render_outfits.bat")
     only = [x for x in a.only.split(",") if x]
+    anims = [x for x in a.anims.split(",") if x]
+    if a.apply:
+        missing = [p for p in poses if not (PLAIN / p / "meta.json").exists()]
+        if missing:
+            sys.exit(f"The plain pieces aren't here for: {', '.join(missing)} (art/renders/pieces/<pose>/): "
+                     "the paint is cut back into them. Ask Claude to copy them over.")
     comfy = sg.Comfy([], log_path=TRIAL / "comfy_log.txt")
     TRIAL.mkdir(parents=True, exist_ok=True)
     t0, n_frames = time.time(), 0
@@ -292,49 +347,57 @@ def main() -> None:
             how = {"strength": a.portrait_strength if portrait else a.strength, "steps": a.steps, "control": a.control}
             owner, rendered = owners(plan, pose)
             home = home_of(plan, owner, rendered)
-            target = Pose(pose) if a.apply else None
+            target = None
+            if a.apply:
+                if a.redo:
+                    shutil.rmtree(PAINTED / pose, ignore_errors=True)
+                target = Pose(pose)
+                if target.log.setdefault("how", how) != how:
+                    sys.exit(f"{pose} was painted with {target.log['how']}, not {how}: add --redo to start it over")
             names = order_of(plan)
-            if not a.apply and not only:     # a trial: a bare head, its tier with the helm, and one weapon
-                tiers = [n for n in names if not n.endswith("_bare")]
-                names = names[:1] + tiers[:1] + [n for n in names if "_off_" not in n][-1:]
-                names = list(dict.fromkeys(names))
+            if not a.apply and not only:     # a trial: the medium tier bare-headed and helmed, and one weapon
+                mid = [n for n in names if "_medium" in n] or names
+                bare = [n for n in mid if n.endswith("_bare")][:1]
+                tier = [n for n in mid if n + "_bare" in names][:1]
+                weapon = [n for n in mid if n not in bare + tier and "_off_" not in n][-1:]
+                names = list(dict.fromkeys(bare + tier + weapon)) or names[:3]
+            painted_now = set()
             for outfit in names:
                 if only and outfit not in only:
                     continue
-                if target and target.log["done"].get(outfit) == how:
-                    print(f"{pose}/{outfit}: already painted")
-                    continue
                 src = OUTFITS / pose / outfit
-                fs = frames(src)
-                if not a.apply:     # a trial: four frames of each facing's attack (or the portrait)
-                    fs = [f for f in fs if "_attack_" in f or portrait][:: 3][:8] or fs[:4]
+                fs = [f for f in frames(src) if not anims or f.split("_")[1] in anims]
+                if not a.apply and not portrait:   # a trial: one facing's whole attack, frame after frame
+                    fs = [f for f in fs if f.startswith("dl_attack_")] or [f for f in fs if f.startswith("dl_")][:10]
+                if target:
+                    fs = [f for f in fs if f not in target.done(outfit)]
+                    if not fs:
+                        print(f"{pose}/{outfit}: already painted")
+                        continue
                 t1 = time.time()
-                painted = paint_frames(comfy, a, pose, outfit, fs, src, portrait)
+
+                def cut(chunk, outfit=outfit, src=src):
+                    for f, img in chunk.items():
+                        small, k = cut_back(img, src / (f[:-4] + "_id.png"))
+                        for i, pid in enumerate(PIECE_IDS):
+                            folder = owner[outfit].get(pid)
+                            if folder:
+                                target.paint(folder, f, small, k == i, home.get(folder) == outfit)
+                    target.mark(outfit, list(chunk))
+
+                painted = paint_frames(comfy, a, pose, outfit, fs, src, portrait, each=cut if target else None)
+                painted_now |= set(painted)
                 n_frames += len(painted)
                 print(f"{pose}/{outfit}: {len(painted)} frames in {time.time() - t1:.0f} s "
                       f"({(time.time() - t1) / max(1, len(painted)):.1f} s a frame)", flush=True)
                 if not a.apply:
-                    sheet = Image.new("RGB", (len(fs) * 2 * 256, 256), (30, 26, 24))
-                    for i, f in enumerate(fs):
-                        sheet.paste(on_black(src / f).resize((256, 256)), (i * 512, 0))
-                        sheet.paste(painted[f].resize((256, 256)), (i * 512 + 256, 0))
-                    sheet.save(TRIAL / f"{pose}__{outfit}.png")
-                    small_dir = TRIAL / pose / outfit
-                    small_dir.mkdir(parents=True, exist_ok=True)
-                    for f, img in painted.items():
-                        img.save(small_dir / f)
-                    continue
-                for f, img in painted.items():
-                    small, k = cut_back(img, src / (f[:-4] + "_id.png"))
-                    for i, pid in enumerate(PIECE_IDS):
-                        folder = owner[outfit].get(pid)
-                        if folder:
-                            target.paint(folder, f, small, k == i, home.get(folder) == outfit)
-                target.mark(outfit, how)
-            if target and all(target.log["done"].get(o) == how for o in plan["outfits"]) and not target.log.get("finished"):
-                print(f"{pose}: filled {target.finish()} rim pixels", flush=True)
-                target.log["finished"] = True
-                json.dump(target.log, open(target.log_path, "w"), indent=1)
+                    trial_output(pose, outfit, fs, src, painted)
+            if target and painted_now:
+                # rims of the frames every outfit has painted now
+                complete = {f for f in painted_now
+                            if all(f in target.done(o) or not (OUTFITS / pose / o / f).exists() for o in plan["outfits"])}
+                if complete:
+                    print(f"{pose}: filled {target.finish(complete)} rim pixels", flush=True)
     finally:
         comfy.stop()
     print(f"Done: {n_frames} frames in {(time.time() - t0) / 60:.1f} min")
