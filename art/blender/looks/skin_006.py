@@ -85,7 +85,7 @@ def apply(fig):
             for i, (x, y, lean) in enumerate(((-0.09, -0.05, -18), (-0.045, 0.02, -8), (0.0, -0.06, 0), (0.045, 0.02, 8), (0.09, -0.05, 18),
                                               (-0.06, 0.08, -12), (0.06, 0.08, 12))):
                 fig.add(f'Icicle.{i}', K.G.cone(0.02, 0.0, 0.13 - 0.02 * (i % 2), segs=6), M['ice'], 'Neck',
-                        (x, y, 1.96 - 0.01 * abs(x) * 10), rot=(0, lean, 0), smooth=False)
+                        (x, y, 1.96 - 0.01 * abs(x) * 10), rot=(0, lean, 0), smooth=False, piece='helm')
 
     fig.swap('Leather', M['leather'])
     fig.swap('Strap', M['leather'])

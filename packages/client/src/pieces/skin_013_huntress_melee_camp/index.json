@@ -1,0 +1,46 @@
+{
+ "cell": 112,
+ "anchor": [
+  56,
+  96
+ ],
+ "top": 72,
+ "fps": {
+  "idle": 6
+ },
+ "impact": 0,
+ "rows": {
+  "front:idle": {
+   "row": 0,
+   "frames": 8
+  }
+ },
+ "pieces": [
+  "arms_heavy",
+  "arms_light",
+  "arms_medium",
+  "belt_heavy",
+  "belt_light",
+  "belt_medium",
+  "feet_heavy",
+  "feet_light",
+  "feet_medium",
+  "hands_heavy",
+  "hands_light",
+  "hands_medium",
+  "head_heavy",
+  "head_light",
+  "head_medium",
+  "helm_heavy",
+  "legs_heavy",
+  "legs_light",
+  "legs_medium",
+  "main_axe",
+  "main_dagger",
+  "main_mace",
+  "main_sword",
+  "torso_heavy",
+  "torso_light",
+  "torso_medium"
+ ]
+}

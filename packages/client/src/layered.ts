@@ -47,12 +47,12 @@ export function layeredLook(
   const look = heroLook(classId, items, (pose, piece) => has(`${classId}_${pose}${suffix}`, piece));
   if (!look) return undefined;
   const base = `${classId}_${look.pose}${suffix}`;
-  if (variant === 'portrait') {
-    // a portrait shows only the pieces that reach the bust (the rest were left out when packed)
-    look.pieces = look.pieces.filter((p) => has(base, p) || (skin !== undefined && has(`${skin}_${base}`, p)));
-  }
+  // the skin's own pieces when it has this pose. A skin can leave a piece out on purpose (the Cinder Prophet's
+  // hood takes the place of the circlet), and portraits leave out pieces that don't reach the bust, so a pose
+  // draws the pieces it has.
   const skinned = skin ? `${skin}_${base}` : undefined;
-  const pose = skinned && look.pieces.every((p) => has(skinned, p)) ? skinned : base;
+  const pose = skinned && POSES.has(skinned) ? skinned : base;
+  look.pieces = look.pieces.filter((p) => has(pose, p));
   return { ...look, pose, key: `${pose}:${look.pieces.join(',')}` };
 }
 

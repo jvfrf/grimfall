@@ -40,8 +40,8 @@ def apply(fig):
 
     fig.swap('Red hair', M['hair'])
     fig.swap('Hair', M['hair'])
-    # feathers in her braid, and an antler circlet (bare head only: under a hood or a helm the hood's and the
-    # helm's own antlers show instead)
+    # feathers in her braid, and an antler circlet (light tier, in the head piece: under a helm the helm's own
+    # antlers show instead)
     if fig.has('Braid'):
         lo, hi = fig.rest_box('Braid')
         for i, dx in enumerate((-0.025, 0.02)):
@@ -50,7 +50,7 @@ def apply(fig):
     if fig.tier == 'light':
         for side in (1, -1):
             fig.antler(f'Antler.{side}', M['antler'], 'Neck', (0.075 * side, -0.02, 1.84), side, size=0.8)
-        fig.add('Circlet', K.G.torus(0.098, 0.007, scale=(1.0, 1.12, 1.0)), M['strap'], 'Neck', (0.0, 0.005, 1.8))
+        fig.add('AntlerBand', K.G.torus(0.098, 0.007, scale=(1.0, 1.12, 1.0)), M['strap'], 'Neck', (0.0, 0.005, 1.8))
 
     if fig.tier == 'light':
         fig.dress('Chest', M['moss'])
@@ -84,7 +84,8 @@ def apply(fig):
         if fig.has('Helm'):
             lo, hi = fig.rest_box('Helm')
             for side in (1, -1):
-                fig.antler(f'Antler.{side}', M['antler'], 'Neck', (0.06 * side, (lo.y + hi.y) / 2 - 0.03, hi.z - 0.03), side, size=0.9)
+                fig.antler(f'Antler.{side}', M['antler'], 'Neck', (0.06 * side, (lo.y + hi.y) / 2 - 0.03, hi.z - 0.03), side, size=0.9,
+                           piece='helm')
 
     fig.swap('Leather', M['moss'])
     fig.swap('Fur', M['leafcloth'])

@@ -41,4 +41,4 @@ def apply(fig):
         for i in range(5):                                  # a spiked crest: spikes along the ridge
             y = lo.y + (hi.y - lo.y) * (0.1 + 0.2 * i)
             fig.add(f'CrestSpike.{i}', K.G.cone(0.012, 0.0, 0.07 - 0.008 * abs(i - 2), segs=6), silver, 'Neck',
-                    ((lo.x + hi.x) / 2, y, hi.z + 0.025), rot=(-15 + 7.5 * i, 0, 0), smooth=False)
+                    ((lo.x + hi.x) / 2, y, hi.z + 0.025), rot=(-15 + 7.5 * i, 0, 0), smooth=False, piece='helm')

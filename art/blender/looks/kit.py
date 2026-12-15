@@ -101,18 +101,18 @@ class Figure:
                     sl.material = new
 
     # ---- adding new pieces
-    def antler(self, name, mat, pivot, base, side, size=1.0, tines=2):
+    def antler(self, name, mat, pivot, base, side, size=1.0, tines=2, piece=None):
         """A small antler on a head (a circlet, a hood): a curved main beam rising and leaning out from `base`
         (rest coordinates) on `side` (+1 left of the figure, -1 right), with `tines` short points off it."""
         made = []
         b = Vector(base)
         beam = [b, b + Vector((0.035 * side, 0.01, 0.05)) * size, b + Vector((0.06 * side, 0.03, 0.11)) * size,
                 b + Vector((0.07 * side, 0.06, 0.16)) * size]
-        made.append(self.add(f'{name}.beam', G.tube([p - b for p in beam], 0.009 * size, r_end=0.003 * size), mat, pivot, b, subsurf=1))
+        made.append(self.add(f'{name}.beam', G.tube([p - b for p in beam], 0.009 * size, r_end=0.003 * size), mat, pivot, b, subsurf=1, piece=piece))
         for t in range(tines):
             p0 = beam[1 + t]
             tip = p0 + Vector((0.015 * side, -0.02, 0.05)) * size
-            made.append(self.add(f'{name}.tine{t}', G.tube([Vector((0, 0, 0)), tip - p0], 0.006 * size, r_end=0.002 * size), mat, pivot, p0, subsurf=1))
+            made.append(self.add(f'{name}.tine{t}', G.tube([Vector((0, 0, 0)), tip - p0], 0.006 * size, r_end=0.002 * size), mat, pivot, p0, subsurf=1, piece=piece))
         return made
 
     def rest_of(self, pivot):
@@ -132,10 +132,11 @@ class Figure:
         cs = [base + m @ Vector(c) for c in ob.bound_box]
         return (Vector([min(c[i] for c in cs) for i in range(3)]), Vector([max(c[i] for c in cs) for i in range(3)]))
 
-    def add(self, name, bm, mat, pivot, loc, rot=(0, 0, 0), smooth=True, subsurf=0, bevel=0.0, scale=None):
+    def add(self, name, bm, mat, pivot, loc, rot=(0, 0, 0), smooth=True, subsurf=0, bevel=0.0, scale=None, piece=None):
         """A new part made from a grim mesh (G.sphere, G.cone, G.slab, ...) with material `mat`, hung on a pivot,
         placed in rest coordinates like the build scripts' parts (loc in metres, rot in degrees). It moves with
-        the pivot in every frame. Returns the object."""
+        the pivot in every frame. piece: which layered piece it belongs to ('helm' for anything on a helmet),
+        when its name and pivot would say otherwise (art/blender/pieces.py piece_of). Returns the object."""
         me = bpy.data.meshes.new(name)
         bm.to_mesh(me)
         bm.free()
@@ -156,6 +157,8 @@ class Figure:
         if subsurf:
             m = ob.modifiers.new('subsurf', 'SUBSURF')
             m.levels = m.render_levels = subsurf
+        if piece:
+            ob['piece'] = piece
         return ob
 
     def runes(self, target, mat, count=3, prefix='Rune'):
