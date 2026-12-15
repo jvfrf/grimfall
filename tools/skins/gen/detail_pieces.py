@@ -20,6 +20,8 @@ outfit); other outfits only fill what that one couldn't see. What no outfit show
   detail_pieces.py reaver_1h --apply --only=reaver_medium_bare,reaver_medium --anims=attack     a part of it
   detail_pieces.py all --apply                       every pose with outfits (base, skins, camp, portraits)
   --strength=0.3 (sprites)  --portrait-strength=0.55 (portraits: enough to paint faces)  --steps=24  --batch=2
+  detail_pieces.py reaver --sweep                    a trial at several strengths, step counts and ControlNet settings,
+                                                     one row each, timed (sweep__*.png): to choose the settings
   --redo                                             start the poses over from the plain pieces (after a change of
                                                      strength or steps; a different setting is refused without it)
 Stopping and resuming: run the same command again; frames already painted are skipped (_detail.json in each pose's
@@ -250,21 +252,23 @@ def run_with_retries(comfy, graph, tries: int = 3):
                 comfy.start()
 
 
-def paint_frames(comfy, a, pose: str, outfit: str, fs: list[str], src: Path, portrait: bool, each=None) -> dict:
+def paint_frames(comfy, cfg: dict, pose: str, outfit: str, fs: list[str], src: Path, each=None) -> dict:
     """SDXL over the frames, a facing-and-animation at a time (same noise across them). {frame: painted image}.
-    each(chunk dict): called after every batch (to cut it back and log it at once, so a stop loses little)."""
+    cfg: strength, steps, control (0: no ControlNet), batch. each(chunk dict): called after every batch (to cut
+    it back and log it at once, so a stop loses little)."""
     out = {}
     groups = {}
     for f in fs:
         groups.setdefault("_".join(f.split("_")[:2]), []).append(f)
-    strength = a.portrait_strength if portrait else a.strength
     for key, gfs in groups.items():
         pos, neg = prompt_for(pose, outfit, key.split("_")[0])
-        for i in range(0, len(gfs), a.batch):
-            chunk = gfs[i:i + a.batch]
+        for i in range(0, len(gfs), cfg["batch"]):
+            chunk = gfs[i:i + cfg["batch"]]
             ups = [comfy.upload(on_black(src / f), f"{pose}_{outfit}_{f}") for f in chunk]
-            graph = sg.graph_sdxl_batch(ups, pos, SEED, [], a.steps, prefix=f"skingen/dp_{pose}", denoise=strength,
-                                        same_noise=True, controls=ups, cn_strength=a.control, cn_end=1.0, negative=neg)
+            graph = sg.graph_sdxl_batch(ups, pos, SEED, [], cfg["steps"], prefix=f"skingen/dp_{pose}",
+                                        denoise=cfg["strength"], same_noise=True,
+                                        controls=ups if cfg["control"] > 0 else None, cn_strength=cfg["control"],
+                                        cn_end=1.0, negative=neg)
             got = dict(zip(chunk, run_with_retries(comfy, graph)))
             out.update(got)
             if each:
@@ -280,6 +284,46 @@ def cut_back(painted: Image.Image, id_path: Path) -> tuple[np.ndarray, np.ndarra
     k = np.rint(ids[..., 0] / 20.0).astype(int) - 1
     k[(ids[..., 3] == 0) | (k < 0) | (k >= len(PIECE_IDS))] = -1
     return small, k
+
+
+def note(line: str) -> None:
+    """Print, and keep in art/renders/detail_trial/timings.txt (for Claude to read)."""
+    print(line, flush=True)
+    TRIAL.mkdir(parents=True, exist_ok=True)
+    with open(TRIAL / "timings.txt", "a", encoding="utf-8") as fh:
+        fh.write(time.strftime("%Y-%m-%d %H:%M:%S  ") + line + "\n")
+
+
+SWEEP_SPRITE = [(0.30, 24, 0.8), (0.45, 24, 0.8), (0.60, 24, 0.8), (0.75, 24, 0.8), (0.45, 12, 0.8), (0.45, 24, 0.0),
+                (0.60, 24, 0.0)]
+SWEEP_PORTRAIT = [(0.55, 24, 0.8), (0.70, 24, 0.8), (0.85, 24, 0.8), (0.70, 24, 0.4), (0.85, 24, 0.4), (0.70, 12, 0.8),
+                  (0.70, 24, 0.0)]
+
+
+def sweep(comfy, a, pose: str, outfit: str, fs: list[str], src: Path, portrait: bool) -> None:
+    """The same frames at several settings (strength, steps, ControlNet), one row each, timed: a sheet in
+    art/renders/detail_trial/sweep__<pose>__<outfit>.png, to choose the settings for the full run."""
+    from PIL import ImageDraw
+    fs = fs[:1] if portrait else fs[3:7]
+    rows = [("plain", None, None)]
+    for strength, steps, control in (SWEEP_PORTRAIT if portrait else SWEEP_SPRITE):
+        cfg = {"strength": strength, "steps": steps, "control": control, "batch": a.batch}
+        t1 = time.time()
+        got = paint_frames(comfy, cfg, pose, outfit, fs, src)
+        per = (time.time() - t1) / max(1, len(got))
+        label = f"strength {strength}  steps {steps}  control {control}:  {per:.1f} s a frame"
+        note(f"sweep {pose}/{outfit}: {label}")
+        rows.append((label, got, per))
+    size = 384
+    sheet = Image.new("RGB", (len(fs) * size, len(rows) * (size + 24)), (20, 18, 16))
+    d = ImageDraw.Draw(sheet)
+    for r, (label, got, _) in enumerate(rows):
+        y = r * (size + 24)
+        d.text((6, y + 5), label, fill=(235, 215, 170))
+        for c, f in enumerate(fs):
+            im = on_black(src / f) if got is None else got[f]
+            sheet.paste(im.resize((size, size), Image.LANCZOS), (c * size, y + 24))
+    sheet.save(TRIAL / f"sweep__{pose}__{outfit}.png")
 
 
 def trial_output(pose: str, outfit: str, fs: list[str], src: Path, painted: dict) -> None:
@@ -323,6 +367,7 @@ def main() -> None:
     ap.add_argument("--redo", action="store_true", help="with --apply: start the poses over from the plain pieces")
     ap.add_argument("--only", default="", help="outfits, comma-separated")
     ap.add_argument("--anims", default="", help="only these animations, comma-separated (e.g. attack)")
+    ap.add_argument("--sweep", action="store_true", help="a trial at several settings side by side, timed")
     a = ap.parse_args()
     if not sg.model_ready("sdxl"):
         sys.exit("SDXL isn't downloaded: run tools\\skins\\gen\\setup.bat -Sdxl")
@@ -361,6 +406,8 @@ def main() -> None:
                 tier = [n for n in mid if n + "_bare" in names][:1]
                 weapon = [n for n in mid if n not in bare + tier and "_off_" not in n][-1:]
                 names = list(dict.fromkeys(bare + tier + weapon)) or names[:3]
+                if a.sweep:                  # one outfit: bare-headed for a portrait (the face), else with the helm
+                    names = (bare if portrait else tier) or names[:1]
             painted_now = set()
             for outfit in names:
                 if only and outfit not in only:
@@ -385,11 +432,15 @@ def main() -> None:
                                 target.paint(folder, f, small, k == i, home.get(folder) == outfit)
                     target.mark(outfit, list(chunk))
 
-                painted = paint_frames(comfy, a, pose, outfit, fs, src, portrait, each=cut if target else None)
+                cfg = {**how, "batch": a.batch}
+                if a.sweep and not a.apply:
+                    sweep(comfy, a, pose, outfit, fs, src, portrait)
+                    continue
+                painted = paint_frames(comfy, cfg, pose, outfit, fs, src, each=cut if target else None)
                 painted_now |= set(painted)
                 n_frames += len(painted)
-                print(f"{pose}/{outfit}: {len(painted)} frames in {time.time() - t1:.0f} s "
-                      f"({(time.time() - t1) / max(1, len(painted)):.1f} s a frame)", flush=True)
+                note(f"{pose}/{outfit}: {len(painted)} frames in {time.time() - t1:.0f} s "
+                     f"({(time.time() - t1) / max(1, len(painted)):.1f} s a frame) at {how}")
                 if not a.apply:
                     trial_output(pose, outfit, fs, src, painted)
             if target and painted_now:
@@ -400,7 +451,7 @@ def main() -> None:
                     print(f"{pose}: filled {target.finish(complete)} rim pixels", flush=True)
     finally:
         comfy.stop()
-    print(f"Done: {n_frames} frames in {(time.time() - t0) / 60:.1f} min")
+    note(f"Done {a.target}: {n_frames} frames in {(time.time() - t0) / 60:.1f} min")
 
 
 if __name__ == "__main__":
